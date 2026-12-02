@@ -146,7 +146,7 @@ export function clearSession(): void {
   notifySessionChange();
 }
 
-export function isEnvelopeOk<T>(env: GasEnvelope<T> | null | undefined): env is GasEnvelope<T> {
+export function isEnvelopeOk<T>(env: GasEnvelope<T> | null | undefined): boolean {
   return Boolean(env && env.status === 'success' && env.code === 'OK');
 }
 
