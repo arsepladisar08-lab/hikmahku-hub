@@ -1,0 +1,826 @@
+/**
+ * Single Headless Transport Client for Hikmahku Hub (GASLY v2.1.0)
+ * - HTTP POST Content-Type: text/plain;charset=utf-8 (redirect: follow)
+ * - Strict envelope check: status === "success" && code === "OK"
+ * - Session token stored in JS memory (+ optional sessionStorage only)
+ * - clearSession() called ONLY when envelope.meta?.sessionExpired === true
+ * - Simulation mode isolated strictly when VITE_GAS_EXEC_URL is empty (Gate W-09)
+ */
+
+import type {
+  ActivityCommentRecord,
+  AllowlistMember,
+  DocumentRecord,
+  GasAction,
+  GasEnvelope,
+  ProjectRecord,
+  SessionUser,
+  TaskRecord
+} from '../types/contract';
+import { ENUMS } from '../types/contract';
+
+const SESSION_TOKEN_KEY = 'hikmahku_session_token_v1';
+const SESSION_USER_KEY = 'hikmahku_session_user_v1';
+const RUNTIME_EXEC_URL_KEY = 'hikmahku_sim_exec_url_v1';
+const REQUEST_TIMEOUT_MS = 20000;
+
+let memoryToken: string | null = null;
+let memoryUser: SessionUser | null = null;
+let sessionChangeListeners: Array<() => void> = [];
+
+const MUTATION_ACTIONS: ReadonlySet<GasAction> = new Set([
+  'auth.setCredentials',
+  'projects.create',
+  'projects.update',
+  'projects.delete',
+  'tasks.create',
+  'tasks.update',
+  'tasks.moveStatus',
+  'tasks.delete',
+  'docs.create',
+  'docs.update',
+  'docs.delete',
+  'comments.create',
+  'file.upload',
+  'file.replace',
+  'file.delete',
+  'team.upsert',
+  'admin.purgeSeed'
+]);
+
+export function onSessionChange(listener: () => void): () => void {
+  sessionChangeListeners.push(listener);
+  return () => {
+    sessionChangeListeners = sessionChangeListeners.filter((fn) => fn !== listener);
+  };
+}
+
+function notifySessionChange(): void {
+  for (const fn of sessionChangeListeners) {
+    fn();
+  }
+}
+
+export function getConfiguredExecUrl(): string {
+  const envUrl = String(import.meta.env.VITE_GAS_EXEC_URL || '').trim();
+  if (envUrl) return envUrl;
+  try {
+    return String(window.sessionStorage.getItem(RUNTIME_EXEC_URL_KEY) || '').trim();
+  } catch {
+    return '';
+  }
+}
+
+export function isSimulationMode(): boolean {
+  const envUrl = String(import.meta.env.VITE_GAS_EXEC_URL || '').trim();
+  return envUrl.length === 0;
+}
+
+export function setSimulationExecUrl(url: string): void {
+  if (!isSimulationMode()) return;
+  try {
+    const clean = url.trim();
+    if (clean) {
+      window.sessionStorage.setItem(RUNTIME_EXEC_URL_KEY, clean);
+    } else {
+      window.sessionStorage.removeItem(RUNTIME_EXEC_URL_KEY);
+    }
+  } catch {
+    // Ignore storage restriction
+  }
+}
+
+export function getGoogleClientId(): string {
+  return String(import.meta.env.VITE_GOOGLE_CLIENT_ID || '').trim();
+}
+
+export function setSession(token: string, user: SessionUser): void {
+  memoryToken = token;
+  memoryUser = user;
+  try {
+    window.sessionStorage.setItem(SESSION_TOKEN_KEY, token);
+    window.sessionStorage.setItem(SESSION_USER_KEY, JSON.stringify(user));
+  } catch {
+    // Fallback to memory only
+  }
+  notifySessionChange();
+}
+
+export function getSessionToken(): string | null {
+  if (memoryToken) return memoryToken;
+  try {
+    const saved = window.sessionStorage.getItem(SESSION_TOKEN_KEY);
+    if (saved) {
+      memoryToken = saved;
+      return saved;
+    }
+  } catch {
+    // Ignore
+  }
+  return null;
+}
+
+export function getSessionUser(): SessionUser | null {
+  if (memoryUser) return memoryUser;
+  try {
+    const raw = window.sessionStorage.getItem(SESSION_USER_KEY);
+    if (raw) {
+      memoryUser = JSON.parse(raw) as SessionUser;
+      return memoryUser;
+    }
+  } catch {
+    // Ignore
+  }
+  return null;
+}
+
+export function clearSession(): void {
+  memoryToken = null;
+  memoryUser = null;
+  try {
+    window.sessionStorage.removeItem(SESSION_TOKEN_KEY);
+    window.sessionStorage.removeItem(SESSION_USER_KEY);
+  } catch {
+    // Ignore
+  }
+  notifySessionChange();
+}
+
+export function isEnvelopeOk<T>(env: GasEnvelope<T> | null | undefined): env is GasEnvelope<T> {
+  return Boolean(env && env.status === 'success' && env.code === 'OK');
+}
+
+function generateIdemKey(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return 'idem-' + Date.now().toString(36) + '-' + performance.now().toString(36).replace('.', '');
+}
+
+export async function callGas<T = Record<string, unknown>>(
+  action: GasAction,
+  payload: Record<string, unknown> = {},
+  options?: { idem?: string; skipAuth?: boolean }
+): Promise<GasEnvelope<T>> {
+  const execUrl = getConfiguredExecUrl();
+  const requireIdem = MUTATION_ACTIONS.has(action);
+  const idem = requireIdem ? (options?.idem || generateIdemKey()) : null;
+  const auth = options?.skipAuth ? null : getSessionToken();
+
+  // Simulation fallback ONLY when no /exec URL is configured
+  if (!execUrl && isSimulationMode()) {
+    return runSimulationAction<T>(action, payload, auth);
+  }
+
+  const bodyString = JSON.stringify({
+    action,
+    v: 1,
+    auth,
+    idem,
+    payload
+  });
+
+  const canRetry = !requireIdem || Boolean(idem);
+  const maxRetries = canRetry ? 2 : 0;
+  let attempt = 0;
+
+  while (true) {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+    try {
+      const response = await fetch(execUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        redirect: 'follow',
+        body: bodyString,
+        signal: controller.signal
+      });
+      window.clearTimeout(timer);
+
+      const rawText = await response.text();
+      let envelope: GasEnvelope<T>;
+      try {
+        envelope = JSON.parse(rawText) as GasEnvelope<T>;
+      } catch {
+        return {
+          status: 'error',
+          data: null as T,
+          message: 'Respons server bukan JSON valid. Periksa deployment Web App /exec.',
+          code: 'INTERNAL_ERROR',
+          meta: { schemaVersion: '1.0.0', timestamp: new Date().toISOString() }
+        };
+      }
+
+      // Hanya bersihkan sesi bila server menandai sessionExpired === true
+      if (envelope.code === 'FORBIDDEN' && envelope.meta?.sessionExpired === true) {
+        clearSession();
+      }
+
+      if (envelope.code === 'LOCK_TIMEOUT' && attempt < maxRetries) {
+        attempt += 1;
+        await new Promise((r) => window.setTimeout(r, 400 * Math.pow(2, attempt)));
+        continue;
+      }
+
+      return envelope;
+    } catch (err) {
+      window.clearTimeout(timer);
+      if (attempt < maxRetries) {
+        attempt += 1;
+        await new Promise((r) => window.setTimeout(r, 400 * Math.pow(2, attempt)));
+        continue;
+      }
+      const isAbort = err instanceof DOMException && err.name === 'AbortError';
+      return {
+        status: 'error',
+        data: null as T,
+        message: isAbort
+          ? 'Permintaan melebihi batas waktu 20 detik. Silakan coba lagi.'
+          : 'Gagal terhubung ke server Apps Script. Periksa koneksi jaringan Anda.',
+        code: 'INTERNAL_ERROR',
+        meta: { schemaVersion: '1.0.0', timestamp: new Date().toISOString() }
+      };
+    }
+  }
+}
+
+/* ============================================================================
+ * IN-MEMORY SIMULATION STORE (Active ONLY when VITE_GAS_EXEC_URL is empty)
+ * ============================================================================ */
+
+const simNowIso = () => new Date().toISOString();
+const simDatePlus = (days: number) => {
+  const d = new Date(Date.now() + days * 86400000);
+  return d.toISOString().slice(0, 10);
+};
+
+const simDb: {
+  allowlist: AllowlistMember[];
+  projects: ProjectRecord[];
+  tasks: TaskRecord[];
+  documents: DocumentRecord[];
+  activity: ActivityCommentRecord[];
+} = {
+  allowlist: [
+    {
+      id: 'USR-20261202-0001',
+      email: 'admin.demo@hikmahku.internal',
+      full_name: 'Admin Hikmahku (Simulasi)',
+      role: 'ADMIN',
+      department: 'Operasional',
+      status: 'ACTIVE',
+      created_at: simNowIso(),
+      updated_at: simNowIso(),
+      is_seed: true
+    },
+    {
+      id: 'USR-20261202-0002',
+      email: 'lead.demo@hikmahku.internal',
+      full_name: 'Project Lead (Simulasi)',
+      role: 'LEAD',
+      department: 'Produk',
+      status: 'ACTIVE',
+      created_at: simNowIso(),
+      updated_at: simNowIso(),
+      is_seed: true
+    },
+    {
+      id: 'USR-20261202-0003',
+      email: 'member.demo@hikmahku.internal',
+      full_name: 'Anggota Tim (Simulasi)',
+      role: 'MEMBER',
+      department: 'Kreatif & Teknis',
+      status: 'ACTIVE',
+      created_at: simNowIso(),
+      updated_at: simNowIso(),
+      is_seed: true
+    }
+  ],
+  projects: [
+    {
+      id: 'PRJ-20261202-0001',
+      project_code: 'HIKOPS',
+      name: 'Operasional Konten Internal',
+      description: 'Koordinasi produksi materi, SOP editorial, dan publikasi rutin tim internal.',
+      lead_email: 'lead.demo@hikmahku.internal',
+      status: 'ACTIVE',
+      start_date: simDatePlus(0),
+      target_end_date: simDatePlus(30),
+      task_count: 3,
+      completed_task_count: 1,
+      is_archived: false,
+      created_by: 'admin.demo@hikmahku.internal',
+      created_at: simNowIso(),
+      updated_at: simNowIso(),
+      is_seed: true
+    },
+    {
+      id: 'PRJ-20261202-0002',
+      project_code: 'HIKSYS',
+      name: 'Digitalisasi SOP & Arsip Drive',
+      description: 'Penataan basis data dokumen Markdown dan standar folder lampiran Drive Private.',
+      lead_email: 'lead.demo@hikmahku.internal',
+      status: 'ACTIVE',
+      start_date: simDatePlus(0),
+      target_end_date: simDatePlus(45),
+      task_count: 2,
+      completed_task_count: 0,
+      is_archived: false,
+      created_by: 'admin.demo@hikmahku.internal',
+      created_at: simNowIso(),
+      updated_at: simNowIso(),
+      is_seed: true
+    }
+  ],
+  tasks: [
+    {
+      id: 'TSK-20261202-0001',
+      project_id: 'PRJ-20261202-0001',
+      task_key: 'HIKOPS-1',
+      title: 'Susun daftar periksa publikasi mingguan',
+      description: 'Buat panduan standar pemeriksaan konten sebelum jadwal terbit.',
+      status: 'DONE',
+      priority: 'MEDIUM',
+      assignee_email: 'member.demo@hikmahku.internal',
+      assignee_name: 'Anggota Tim (Simulasi)',
+      due_date: simDatePlus(5),
+      auto_deadline_rule: 'PRIORITY_SLA',
+      sla_days: 5,
+      board_order: 1,
+      file_id: '',
+      file_url: '',
+      file_name: '',
+      comment_count: 1,
+      is_archived: false,
+      created_by: 'lead.demo@hikmahku.internal',
+      created_at: simNowIso(),
+      updated_at: simNowIso(),
+      is_seed: true
+    },
+    {
+      id: 'TSK-20261202-0002',
+      project_id: 'PRJ-20261202-0001',
+      task_key: 'HIKOPS-2',
+      title: 'Review draf panduan onboarding anggota baru',
+      description: 'Periksa kejelasan langkah akses workspace dan konvensi penamaan tugas.',
+      status: 'IN_REVIEW',
+      priority: 'HIGH',
+      assignee_email: 'lead.demo@hikmahku.internal',
+      assignee_name: 'Project Lead (Simulasi)',
+      due_date: simDatePlus(2),
+      auto_deadline_rule: 'PRIORITY_SLA',
+      sla_days: 3,
+      board_order: 1,
+      file_id: '',
+      file_url: '',
+      file_name: '',
+      comment_count: 1,
+      is_archived: false,
+      created_by: 'admin.demo@hikmahku.internal',
+      created_at: simNowIso(),
+      updated_at: simNowIso(),
+      is_seed: true
+    },
+    {
+      id: 'TSK-20261202-0003',
+      project_id: 'PRJ-20261202-0001',
+      task_key: 'HIKOPS-3',
+      title: 'Finalisasi jadwal kalender konten bulan depan',
+      description: 'Kumpulkan usulan topik lintas divisi dan tetapkan penanggung jawab.',
+      status: 'IN_PROGRESS',
+      priority: 'URGENT',
+      assignee_email: 'member.demo@hikmahku.internal',
+      assignee_name: 'Anggota Tim (Simulasi)',
+      due_date: simDatePlus(-1),
+      auto_deadline_rule: 'PRIORITY_SLA',
+      sla_days: 1,
+      board_order: 1,
+      file_id: '',
+      file_url: '',
+      file_name: '',
+      comment_count: 0,
+      is_archived: false,
+      created_by: 'lead.demo@hikmahku.internal',
+      created_at: simNowIso(),
+      updated_at: simNowIso(),
+      is_seed: true
+    },
+    {
+      id: 'TSK-20261202-0004',
+      project_id: 'PRJ-20261202-0002',
+      task_key: 'HIKSYS-1',
+      title: 'Pindahkan SOP operasional ke Basis Data Dokumen',
+      description: 'Konversi catatan SOP lama ke format Markdown terstruktur per kategori.',
+      status: 'TODO',
+      priority: 'HIGH',
+      assignee_email: 'member.demo@hikmahku.internal',
+      assignee_name: 'Anggota Tim (Simulasi)',
+      due_date: simDatePlus(3),
+      auto_deadline_rule: 'PRIORITY_SLA',
+      sla_days: 3,
+      board_order: 1,
+      file_id: '',
+      file_url: '',
+      file_name: '',
+      comment_count: 0,
+      is_archived: false,
+      created_by: 'lead.demo@hikmahku.internal',
+      created_at: simNowIso(),
+      updated_at: simNowIso(),
+      is_seed: true
+    },
+    {
+      id: 'TSK-20261202-0005',
+      project_id: 'PRJ-20261202-0002',
+      task_key: 'HIKSYS-2',
+      title: 'Verifikasi hak akses Private folder root Drive',
+      description: 'Pastikan hanya akun tim internal yang memiliki izin pada folder root.',
+      status: 'BACKLOG',
+      priority: 'MEDIUM',
+      assignee_email: 'admin.demo@hikmahku.internal',
+      assignee_name: 'Admin Hikmahku (Simulasi)',
+      due_date: simDatePlus(5),
+      auto_deadline_rule: 'PRIORITY_SLA',
+      sla_days: 5,
+      board_order: 1,
+      file_id: '',
+      file_url: '',
+      file_name: '',
+      comment_count: 0,
+      is_archived: false,
+      created_by: 'admin.demo@hikmahku.internal',
+      created_at: simNowIso(),
+      updated_at: simNowIso(),
+      is_seed: true
+    }
+  ],
+  documents: [
+    {
+      id: 'DOC-20261202-0001',
+      project_id: 'PRJ-20261202-0001',
+      parent_doc_id: '',
+      title: 'Panduan Alur Kerja Kanban Hikmahku Hub',
+      category: 'SOP',
+      content_markdown:
+        '# Panduan Kanban\n\n1. Setiap tugas baru masuk ke `BACKLOG` atau `TODO`.\n2. Gunakan prioritas untuk mengisi tenggat SLA otomatis.\n3. Lampirkan berkas pendukung melalui unggahan Drive Private.',
+      tags: 'sop,kanban,panduan',
+      status: 'PUBLISHED',
+      file_id: '',
+      file_url: '',
+      file_name: '',
+      author_email: 'lead.demo@hikmahku.internal',
+      last_editor_email: 'lead.demo@hikmahku.internal',
+      is_archived: false,
+      created_at: simNowIso(),
+      updated_at: simNowIso(),
+      is_seed: true
+    },
+    {
+      id: 'DOC-20261202-0002',
+      project_id: 'PRJ-20261202-0002',
+      parent_doc_id: '',
+      title: 'Standar Penamaan & Privasi Lampiran Drive',
+      category: 'Kebijakan',
+      content_markdown:
+        '# Kebijakan Lampiran Drive\n\nSeluruh lampiran pada tugas dan dokumen bersifat **Private** (`DriveApp.Access.PRIVATE`). Jangan membagikan tautan publik untuk dokumen internal.',
+      tags: 'keamanan,drive,private',
+      status: 'PUBLISHED',
+      file_id: '',
+      file_url: '',
+      file_name: '',
+      author_email: 'admin.demo@hikmahku.internal',
+      last_editor_email: 'admin.demo@hikmahku.internal',
+      is_archived: false,
+      created_at: simNowIso(),
+      updated_at: simNowIso(),
+      is_seed: true
+    }
+  ],
+  activity: [
+    {
+      id: 'ACT-20261202-0001',
+      entity_type: 'TASKS',
+      entity_id: 'TSK-20261202-0002',
+      project_id: 'PRJ-20261202-0001',
+      entry_type: 'COMMENT',
+      body: 'Mohon tinjau bagian aturan SLA otomatis sebelum diterbitkan.',
+      field_changed: '',
+      old_value: '',
+      new_value: '',
+      actor_email: 'lead.demo@hikmahku.internal',
+      actor_name: 'Project Lead (Simulasi)',
+      created_at: simNowIso(),
+      is_seed: true
+    }
+  ]
+};
+
+function simOk<T>(data: T, message: string): GasEnvelope<T> {
+  return {
+    status: 'success',
+    data,
+    message,
+    code: 'OK',
+    meta: { schemaVersion: '1.0.0', timestamp: simNowIso() }
+  };
+}
+
+function simErr<T>(message: string, code: GasEnvelope['code'], data: T = null as T): GasEnvelope<T> {
+  return {
+    status: 'error',
+    data,
+    message,
+    code,
+    meta: { schemaVersion: '1.0.0', timestamp: simNowIso() }
+  };
+}
+
+async function runSimulationAction<T>(
+  action: GasAction,
+  payload: Record<string, unknown>,
+  auth: string | null
+): Promise<GasEnvelope<T>> {
+  await new Promise((r) => window.setTimeout(r, 180));
+  const actor = getSessionUser();
+
+  if (action === 'auth.login' || action === 'auth.google') {
+    const email = String(payload.email || 'admin.demo@hikmahku.internal').toLowerCase();
+    const member = simDb.allowlist.find((u) => u.email === email && u.status === 'ACTIVE') || simDb.allowlist[0];
+    return simOk(
+      {
+        token: 'sim-token-' + member.id,
+        user: {
+          email: member.email,
+          full_name: member.full_name,
+          role: member.role,
+          department: member.department
+        },
+        expiresAt: new Date(Date.now() + 7200000).toISOString()
+      } as T,
+      'Mode Simulasi: berhasil masuk ke Hikmahku Hub.'
+    );
+  }
+
+  if (!auth) {
+    return simErr('Sesi tidak aktif.', 'FORBIDDEN');
+  }
+
+  switch (action) {
+    case 'auth.logout':
+      return simOk({ loggedOut: true } as T, 'Sesi berakhir.');
+    case 'auth.me':
+      return simOk({ user: actor, expiresAt: new Date(Date.now() + 7200000).toISOString() } as T, 'Sesi aktif.');
+    case 'auth.verifyPin':
+      if (!/^\d{6}$/.test(String(payload.pin || ''))) {
+        return simErr('PIN wajib 6 digit angka.', 'VALIDATION_ERROR');
+      }
+      return simOk({ stepUpToken: 'sim-stepup-' + Date.now(), expiresInSeconds: 300 } as T, 'PIN terverifikasi.');
+    case 'auth.setCredentials':
+      return simOk({ updated: ['passphrase'] } as T, 'Kredensial diperbarui (simulasi).');
+    case 'projects.list':
+      return simOk(
+        { items: simDb.projects.filter((p) => !p.is_archived), total: simDb.projects.filter((p) => !p.is_archived).length } as T,
+        'Daftar proyek dimuat.'
+      );
+    case 'projects.get': {
+      const item = simDb.projects.find((p) => p.id === payload.id);
+      return item ? simOk({ item } as T, 'Detail proyek dimuat.') : simErr('Proyek tidak ditemukan.', 'NOT_FOUND');
+    }
+    case 'projects.create': {
+      const rec: ProjectRecord = {
+        id: 'PRJ-SIM-' + (simDb.projects.length + 1),
+        project_code: String(payload.project_code || 'NEW').toUpperCase(),
+        name: String(payload.name || 'Proyek Baru'),
+        description: String(payload.description || ''),
+        lead_email: String(payload.lead_email || actor?.email || ''),
+        status: 'ACTIVE',
+        start_date: simDatePlus(0),
+        target_end_date: String(payload.target_end_date || simDatePlus(30)),
+        task_count: 0,
+        completed_task_count: 0,
+        is_archived: false,
+        created_by: actor?.email || '',
+        created_at: simNowIso(),
+        updated_at: simNowIso(),
+        is_seed: false
+      };
+      simDb.projects.unshift(rec);
+      return simOk({ item: rec } as T, 'Proyek berhasil dibuat.');
+    }
+    case 'projects.update': {
+      const found = simDb.projects.find((p) => p.id === payload.id);
+      if (!found) return simErr('Proyek tidak ditemukan.', 'NOT_FOUND');
+      Object.assign(found, payload, { updated_at: simNowIso() });
+      return simOk({ item: found } as T, 'Proyek diperbarui.');
+    }
+    case 'projects.delete': {
+      const found = simDb.projects.find((p) => p.id === payload.id);
+      if (!found) return simErr('Proyek tidak ditemukan.', 'NOT_FOUND');
+      found.is_archived = true;
+      found.status = 'ARCHIVED';
+      return simOk({ item: found } as T, 'Proyek diarsipkan.');
+    }
+    case 'tasks.list': {
+      const list = simDb.tasks.filter((t) => {
+        if (t.is_archived) return false;
+        if (payload.project_id && t.project_id !== payload.project_id) return false;
+        return true;
+      });
+      return simOk({ items: list, total: list.length } as T, 'Daftar tugas dimuat.');
+    }
+    case 'tasks.get': {
+      const item = simDb.tasks.find((t) => t.id === payload.id);
+      return item ? simOk({ item } as T, 'Detail tugas dimuat.') : simErr('Tugas tidak ditemukan.', 'NOT_FOUND');
+    }
+    case 'tasks.create': {
+      const proj = simDb.projects.find((p) => p.id === payload.project_id);
+      const priority = (String(payload.priority || 'MEDIUM') as TaskRecord['priority']);
+      const slaDays = Number(payload.sla_days || ENUMS.SLA_DAYS_BY_PRIORITY[priority] || 5);
+      const rec: TaskRecord = {
+        id: 'TSK-SIM-' + (simDb.tasks.length + 1),
+        project_id: String(payload.project_id),
+        task_key: (proj?.project_code || 'HIK') + '-' + (simDb.tasks.length + 1),
+        title: String(payload.title || ''),
+        description: String(payload.description || ''),
+        status: (String(payload.status || 'TODO') as TaskRecord['status']),
+        priority,
+        assignee_email: String(payload.assignee_email || ''),
+        assignee_name: simDb.allowlist.find((u) => u.email === payload.assignee_email)?.full_name || String(payload.assignee_email || ''),
+        due_date: String(payload.due_date || simDatePlus(slaDays)),
+        auto_deadline_rule: payload.due_date ? 'MANUAL' : 'PRIORITY_SLA',
+        sla_days: slaDays,
+        board_order: simDb.tasks.length + 1,
+        file_id: '',
+        file_url: '',
+        file_name: '',
+        comment_count: 0,
+        is_archived: false,
+        created_by: actor?.email || '',
+        created_at: simNowIso(),
+        updated_at: simNowIso(),
+        is_seed: false
+      };
+      simDb.tasks.push(rec);
+      return simOk({ item: rec } as T, 'Tugas berhasil dibuat.');
+    }
+    case 'tasks.update':
+    case 'tasks.moveStatus': {
+      const found = simDb.tasks.find((t) => t.id === payload.id);
+      if (!found) return simErr('Tugas tidak ditemukan.', 'NOT_FOUND');
+      Object.assign(found, payload, { updated_at: simNowIso() });
+      return simOk({ item: found } as T, 'Tugas berhasil diperbarui.');
+    }
+    case 'tasks.delete': {
+      const found = simDb.tasks.find((t) => t.id === payload.id);
+      if (!found) return simErr('Tugas tidak ditemukan.', 'NOT_FOUND');
+      found.is_archived = true;
+      return simOk({ item: found } as T, 'Tugas diarsipkan.');
+    }
+    case 'docs.list': {
+      const list = simDb.documents.filter((d) => !d.is_archived);
+      return simOk({ items: list, total: list.length } as T, 'Daftar dokumen dimuat.');
+    }
+    case 'docs.get': {
+      const item = simDb.documents.find((d) => d.id === payload.id);
+      return item ? simOk({ item } as T, 'Detail dokumen dimuat.') : simErr('Dokumen tidak ditemukan.', 'NOT_FOUND');
+    }
+    case 'docs.create': {
+      const rec: DocumentRecord = {
+        id: 'DOC-SIM-' + (simDb.documents.length + 1),
+        project_id: String(payload.project_id),
+        parent_doc_id: String(payload.parent_doc_id || ''),
+        title: String(payload.title || ''),
+        category: String(payload.category || 'Umum'),
+        content_markdown: String(payload.content_markdown || ''),
+        tags: String(payload.tags || ''),
+        status: (String(payload.status || 'DRAFT') as DocumentRecord['status']),
+        file_id: '',
+        file_url: '',
+        file_name: '',
+        author_email: actor?.email || '',
+        last_editor_email: actor?.email || '',
+        is_archived: false,
+        created_at: simNowIso(),
+        updated_at: simNowIso(),
+        is_seed: false
+      };
+      simDb.documents.unshift(rec);
+      return simOk({ item: rec } as T, 'Dokumen berhasil dibuat.');
+    }
+    case 'docs.update': {
+      const found = simDb.documents.find((d) => d.id === payload.id);
+      if (!found) return simErr('Dokumen tidak ditemukan.', 'NOT_FOUND');
+      Object.assign(found, payload, { last_editor_email: actor?.email || '', updated_at: simNowIso() });
+      return simOk({ item: found } as T, 'Dokumen diperbarui.');
+    }
+    case 'docs.delete': {
+      const found = simDb.documents.find((d) => d.id === payload.id);
+      if (!found) return simErr('Dokumen tidak ditemukan.', 'NOT_FOUND');
+      found.is_archived = true;
+      return simOk({ item: found } as T, 'Dokumen diarsipkan.');
+    }
+    case 'activity.list':
+      return simOk({ items: simDb.activity, total: simDb.activity.length } as T, 'Riwayat aktivitas dimuat.');
+    case 'comments.create': {
+      const rec: ActivityCommentRecord = {
+        id: 'ACT-SIM-' + (simDb.activity.length + 1),
+        entity_type: String(payload.entity_type || 'TASKS') as ActivityCommentRecord['entity_type'],
+        entity_id: String(payload.entity_id || ''),
+        project_id: String(payload.project_id || ''),
+        entry_type: 'COMMENT',
+        body: String(payload.body || ''),
+        field_changed: '',
+        old_value: '',
+        new_value: '',
+        actor_email: actor?.email || '',
+        actor_name: actor?.full_name || '',
+        created_at: simNowIso(),
+        is_seed: false
+      };
+      simDb.activity.unshift(rec);
+      return simOk({ item: rec } as T, 'Komentar berhasil ditambahkan.');
+    }
+    case 'file.ticket':
+      return simOk({ ticket: 'sim-ticket-' + Date.now(), expiresInSeconds: 300, visibility: 'private' } as T, 'Tiket diterbitkan.');
+    case 'file.upload':
+    case 'file.replace': {
+      const fakeId = 'sim-drive-' + Date.now();
+      const fakeUrl = 'https://drive.google.com/file/d/' + fakeId + '/view';
+      const fileName = String(payload.fileName || 'lampiran.pdf');
+      if (payload.entity === 'tasks') {
+        const t = simDb.tasks.find((x) => x.id === payload.entityId);
+        if (t) Object.assign(t, { file_id: fakeId, file_url: fakeUrl, file_name: fileName, updated_at: simNowIso() });
+      } else {
+        const d = simDb.documents.find((x) => x.id === payload.entityId);
+        if (d) Object.assign(d, { file_id: fakeId, file_url: fakeUrl, file_name: fileName, updated_at: simNowIso() });
+      }
+      return simOk({ file_id: fakeId, file_url: fakeUrl, file_name: fileName, visibility: 'private' } as T, 'Lampiran tersimpan Private (simulasi).');
+    }
+    case 'file.delete': {
+      if (payload.entity === 'tasks') {
+        const t = simDb.tasks.find((x) => x.id === payload.entityId);
+        if (t) Object.assign(t, { file_id: '', file_url: '', file_name: '', updated_at: simNowIso() });
+      } else {
+        const d = simDb.documents.find((x) => x.id === payload.entityId);
+        if (d) Object.assign(d, { file_id: '', file_url: '', file_name: '', updated_at: simNowIso() });
+      }
+      return simOk({ deleted: true } as T, 'Lampiran dihapus (simulasi).');
+    }
+    case 'team.list':
+      return simOk({ items: simDb.allowlist, total: simDb.allowlist.length } as T, 'Daftar tim dimuat.');
+    case 'team.upsert': {
+      const existing = simDb.allowlist.find((u) => u.id === payload.id);
+      if (existing) {
+        Object.assign(existing, payload, { updated_at: simNowIso() });
+        return simOk({ item: existing } as T, 'Anggota diperbarui.');
+      }
+      const created: AllowlistMember = {
+        id: 'USR-SIM-' + (simDb.allowlist.length + 1),
+        email: String(payload.email || ''),
+        full_name: String(payload.full_name || ''),
+        role: (String(payload.role || 'MEMBER') as AllowlistMember['role']),
+        department: String(payload.department || ''),
+        status: (String(payload.status || 'ACTIVE') as AllowlistMember['status']),
+        created_at: simNowIso(),
+        updated_at: simNowIso(),
+        is_seed: false
+      };
+      simDb.allowlist.push(created);
+      return simOk({ item: created } as T, 'Anggota ditambahkan.');
+    }
+    case 'admin.diagnostics':
+      return simOk(
+        {
+          ok: true,
+          appName: 'Hikmahku Hub',
+          kbVersion: '2.1.0',
+          schemaVersion: '1.0.0',
+          accessProfile: 'P4',
+          timeZone: 'Asia/Jakarta',
+          spreadsheetId: 'SIMULATION_MODE',
+          driveRootReady: true,
+          googleClientIdSet: Boolean(getGoogleClientId()),
+          adminPassphraseReady: true,
+          adminPinReady: true,
+          totalSeedRows: 11,
+          sheets: {
+            PROJECTS: { exists: true, rows: simDb.projects.length, seedRows: 2, classification: 'INTERNAL', concurrencyMode: 'OPTIMISTIC_VERSION' },
+            TASKS: { exists: true, rows: simDb.tasks.length, seedRows: 5, classification: 'CONFIDENTIAL', concurrencyMode: 'OPTIMISTIC_VERSION' },
+            DOCUMENTS: { exists: true, rows: simDb.documents.length, seedRows: 2, classification: 'CONFIDENTIAL', concurrencyMode: 'OPTIMISTIC_VERSION' },
+            ACTIVITY_COMMENTS: { exists: true, rows: simDb.activity.length, seedRows: 1, classification: 'INTERNAL', concurrencyMode: 'DELTA_LOCK_ONLY' },
+            ALLOWLIST: { exists: true, rows: simDb.allowlist.length, seedRows: 3, classification: 'CONFIDENTIAL', concurrencyMode: 'OPTIMISTIC_VERSION' }
+          }
+        } as T,
+        'Diagnostik simulasi dimuat.'
+      );
+    case 'admin.purgeSeed':
+      simDb.projects = simDb.projects.filter((p) => !p.is_seed);
+      simDb.tasks = simDb.tasks.filter((t) => !t.is_seed);
+      simDb.documents = simDb.documents.filter((d) => !d.is_seed);
+      simDb.activity = simDb.activity.filter((a) => !a.is_seed);
+      return simOk({ removed: { PROJECTS: 2, TASKS: 5, DOCUMENTS: 2, ACTIVITY_COMMENTS: 1 } } as T, 'Data seed dibersihkan.');
+    default:
+      return simErr('Action tidak dikenal.', 'NOT_FOUND');
+  }
+}
