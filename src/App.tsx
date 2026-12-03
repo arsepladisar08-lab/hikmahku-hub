@@ -39,14 +39,6 @@ import { ConflictRecoveryModal } from './components/ConflictRecoveryModal';
 import { ToastContainer } from './components/ToastContainer';
 
 export default function App() {
-  const allNavItems: Array<{ id: NavTab; label: string; icon: React.ComponentType<{ className?: string }>; adminOnly?: boolean }> = [
-  { id: 'overview', label: 'Ringkasan', icon: LayoutDashboard },
-  { id: 'kanban', label: 'Kanban', icon: Kanban },
-  { id: 'docs', label: 'Dokumen', icon: FileText },
-  { id: 'activity', label: 'Aktivitas', icon: History },
-  { id: 'admin', label: 'Admin', icon: Settings, adminOnly: true }
-  ];
-  const navItems = allNavItems.filter((item) => !item.adminOnly || user.role === 'ADMIN');
   const [user, setUser] = useState<SessionUser | null>(() => getSessionUser());
   const [activeTab, setActiveTab] = useState<NavTab>('overview');
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
@@ -157,13 +149,14 @@ export default function App() {
     );
   }
 
-  const navItems: Array<{ id: NavTab; label: string; icon: React.ComponentType<{ className?: string }>; adminOnly?: boolean }> = [
+  const allNavItems: Array<{ id: NavTab; label: string; icon: React.ComponentType<{ className?: string }>; adminOnly?: boolean }> = [
     { id: 'overview', label: 'Ringkasan', icon: LayoutDashboard },
     { id: 'kanban', label: 'Kanban', icon: Kanban },
     { id: 'docs', label: 'Dokumen', icon: FileText },
     { id: 'activity', label: 'Aktivitas', icon: History },
     { id: 'admin', label: 'Admin', icon: Settings, adminOnly: true }
-  ].filter((item) => !item.adminOnly || user.role === 'ADMIN');
+  ];
+  const navItems = allNavItems.filter((item) => !item.adminOnly || user.role === 'ADMIN');
 
   return (
     <div className="flex min-h-screen" style={{ backgroundColor: 'var(--bg-base)', color: 'var(--text-primary)' }}>
@@ -396,5 +389,4 @@ export default function App() {
       <ToastContainer toasts={toasts} onDismiss={(id) => setToasts((p) => p.filter((x) => x.id !== id))} />
     </div>
   );
-  
 }
