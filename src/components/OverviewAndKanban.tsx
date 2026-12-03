@@ -23,6 +23,8 @@ import {
   computeNotionTaskMetrics,
   getDefaultDurationForJenis,
   getPipelineForJenis,
+  getSubProjectOptions,
+  parseSubProjectsList,
   STAGE_MODIFIERS,
   type NotionFormulaResult
 } from '../lib/notionFormulas';
@@ -85,6 +87,9 @@ interface NotionWorkflowPanelProps {
   idPrefix: string;
   jenisTugas: JenisTugas;
   onChangeJenis: (nextJenis: JenisTugas) => void;
+  subProject: string;
+  onChangeSubProject: (v: string) => void;
+  subProjectOptions: string[];
   modul: boolean;
   onChangeModul: (v: boolean) => void;
   stages: string[];
@@ -112,6 +117,9 @@ const NotionWorkflowPanel: React.FC<NotionWorkflowPanelProps> = ({
   idPrefix,
   jenisTugas,
   onChangeJenis,
+  subProject,
+  onChangeSubProject,
+  subProjectOptions,
   modul,
   onChangeModul,
   stages,
@@ -134,7 +142,12 @@ const NotionWorkflowPanel: React.FC<NotionWorkflowPanelProps> = ({
   onChangeManualDueDate,
   metrics
 }) => {
+  const [customSubMode, setCustomSubMode] = useState(false);
   const pipeline = getPipelineForJenis(jenisTugas);
+  const mergedSubOptions = useMemo(
+    () => parseSubProjectsList(subProject ? [...subProjectOptions, subProject] : subProjectOptions),
+    [subProjectOptions, subProject]
+  );
   const extraLegacyStages = stages.filter(
     (s) => !pipeline.includes(s) && !(STAGE_MODIFIERS as readonly string[]).includes(s)
   );
@@ -190,8 +203,8 @@ const NotionWorkflowPanel: React.FC<NotionWorkflowPanelProps> = ({
         </div>
       </div>
 
-      {/* Jenis Tugas + Modul */}
-      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+      {/* Jenis Tugas + Sub Project + Modul */}
+      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
         <div>
           <label htmlFor={`${idPrefix}-jenis`} className="mb-1 block text-xs font-semibold" style={{ color: 'var(--text-secondary)' }}>
             Jenis Tugas (Pipeline Notion)
@@ -209,6 +222,47 @@ const NotionWorkflowPanel: React.FC<NotionWorkflowPanelProps> = ({
               </option>
             ))}
           </select>
+        </div>
+        <div>
+          <div className="mb-1 flex items-center justify-between gap-1">
+            <label htmlFor={`${idPrefix}-subproject`} className="block text-xs font-semibold" style={{ color: 'var(--text-secondary)' }}>
+              Sub Project
+            </label>
+            <button
+              type="button"
+              onClick={() => setCustomSubMode((v) => !v)}
+              className="text-[11px] font-bold underline"
+              style={{ color: 'var(--accent-text)' }}
+            >
+              {customSubMode ? 'Pilih Daftar' : '+ Kustom'}
+            </button>
+          </div>
+          {customSubMode ? (
+            <input
+              id={`${idPrefix}-subproject`}
+              type="text"
+              value={subProject}
+              onChange={(e) => onChangeSubProject(e.target.value)}
+              placeholder={`Tulis sub project ${jenisTugas || ''}...`}
+              className="min-h-[38px] w-full border px-2.5 text-xs font-semibold"
+              style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+            />
+          ) : (
+            <select
+              id={`${idPrefix}-subproject`}
+              value={subProject}
+              onChange={(e) => onChangeSubProject(e.target.value)}
+              className="min-h-[38px] w-full border px-2.5 text-xs font-semibold"
+              style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+            >
+              <option value="">Tanpa Sub Project</option>
+              {mergedSubOptions.map((sp) => (
+                <option key={sp} value={sp}>
+                  {sp}
+                </option>
+              ))}
+            </select>
+          )}
         </div>
         <div className="flex items-end">
           <label
@@ -460,6 +514,7 @@ export const OverviewView: React.FC<SharedWorkspaceProps> = ({
   const [formLead, setFormLead] = useState(user.email);
   const [formEnd, setFormEnd] = useState('');
   const [formStatus, setFormStatus] = useState<ProjectRecord['status']>('ACTIVE');
+  const [formSubProjects, setFormSubProjects] = useState('');
 
   const canManageProject = user.role === 'LEAD' || user.role === 'ADMIN';
   const canDeleteProject = user.role === 'ADMIN';
@@ -475,7 +530,9 @@ export const OverviewView: React.FC<SharedWorkspaceProps> = ({
   const filteredProjects = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q) return projects;
-    return projects.filter((p) => (p.project_code + ' ' + p.name + ' ' + p.lead_email).toLowerCase().includes(q));
+    return projects.filter((p) =>
+      (p.project_code + ' ' + p.name + ' ' + p.lead_email + ' ' + (p.sub_projects || '')).toLowerCase().includes(q)
+    );
   }, [projects, search]);
 
   const myTasks = useMemo(
@@ -491,6 +548,7 @@ export const OverviewView: React.FC<SharedWorkspaceProps> = ({
     setFormLead(user.email);
     setFormEnd('');
     setFormStatus('ACTIVE');
+    setFormSubProjects('');
     setDrawerOpen(true);
   }
 
@@ -502,12 +560,14 @@ export const OverviewView: React.FC<SharedWorkspaceProps> = ({
     setFormLead(p.lead_email);
     setFormEnd(p.target_end_date);
     setFormStatus(p.status);
+    setFormSubProjects(p.sub_projects || '');
     setDrawerOpen(true);
   }
 
   async function handleSaveProject(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
+    const cleanedSubProjects = parseSubProjectsList(formSubProjects).join(', ');
     const res = editingProject
       ? await callGas<{ item?: ProjectRecord; latestRecord?: ProjectRecord }>('projects.update', {
           id: editingProject.id,
@@ -516,7 +576,8 @@ export const OverviewView: React.FC<SharedWorkspaceProps> = ({
           description: formDesc,
           lead_email: formLead,
           status: formStatus,
-          target_end_date: formEnd
+          target_end_date: formEnd,
+          sub_projects: cleanedSubProjects
         })
       : await callGas<{ item?: ProjectRecord }>('projects.create', {
           project_code: formCode.toUpperCase(),
@@ -524,7 +585,8 @@ export const OverviewView: React.FC<SharedWorkspaceProps> = ({
           description: formDesc,
           lead_email: formLead,
           status: formStatus,
-          target_end_date: formEnd
+          target_end_date: formEnd,
+          sub_projects: cleanedSubProjects
         });
     setSaving(false);
 
@@ -703,6 +765,9 @@ export const OverviewView: React.FC<SharedWorkspaceProps> = ({
                             </p>
                             <p className="text-[11px]" style={{ color: 'var(--text-helper)' }}>
                               Lead: {p.lead_email}
+                              {parseSubProjectsList(p.sub_projects).length > 0 && (
+                                <> · Sub Project: {parseSubProjectsList(p.sub_projects).join(', ')}</>
+                              )}
                             </p>
                           </td>
                           <td className="tabular-nums px-4 py-2.5" style={{ color: 'var(--text-secondary)' }}>
@@ -771,6 +836,11 @@ export const OverviewView: React.FC<SharedWorkspaceProps> = ({
                       <p className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
                         {p.name}
                       </p>
+                      {parseSubProjectsList(p.sub_projects).length > 0 && (
+                        <p className="text-[11px]" style={{ color: 'var(--text-helper)' }}>
+                          Sub Project: {parseSubProjectsList(p.sub_projects).join(' · ')}
+                        </p>
+                      )}
                       <div className="tabular-nums flex items-center justify-between text-xs" style={{ color: 'var(--text-helper)' }}>
                         <span>
                           {p.completed_task_count}/{p.task_count} tugas selesai
@@ -996,6 +1066,42 @@ export const OverviewView: React.FC<SharedWorkspaceProps> = ({
               style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
             />
           </div>
+          <div>
+            <label htmlFor="prj-subprojects" className="mb-1 block text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+              Opsi Sub Project (pisahkan dengan koma)
+            </label>
+            <input
+              id="prj-subprojects"
+              type="text"
+              value={formSubProjects}
+              onChange={(e) => setFormSubProjects(e.target.value)}
+              placeholder="Contoh: Motion 2D, Explainer Modul, Lab Virtual"
+              className="min-h-[40px] w-full rounded-[4px] border px-3 text-sm"
+              style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+            />
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px]" style={{ color: 'var(--text-helper)' }}>
+                Tambah cepat preset jenis:
+              </span>
+              {ENUMS.JENIS_TUGAS.map((jenis) => (
+                <button
+                  key={jenis}
+                  type="button"
+                  onClick={() => {
+                    const merged = parseSubProjectsList([
+                      ...parseSubProjectsList(formSubProjects),
+                      ...(ENUMS.SUB_PROJECT_DEFAULTS[jenis] || [])
+                    ]);
+                    setFormSubProjects(merged.join(', '));
+                  }}
+                  className="nb-chip-toggle rounded-md border px-2 py-0.5 text-[11px] font-semibold"
+                  style={{ backgroundColor: 'var(--bg-base)', borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
+                >
+                  + {jenis}
+                </button>
+              ))}
+            </div>
+          </div>
 
           <div className="flex items-center justify-between gap-2 border-t pt-4" style={{ borderColor: 'var(--border-subtle)' }}>
             {editingProject && canDeleteProject ? (
@@ -1060,6 +1166,7 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
   const [search, setSearch] = useState('');
   const [filterAssignee, setFilterAssignee] = useState('');
   const [filterPriority, setFilterPriority] = useState('');
+  const [filterSubProject, setFilterSubProject] = useState('');
   const [overdueOnly, setOverdueOnly] = useState(false);
   const [compactCards, setCompactCards] = useState(true);
   const [mobileStatusTab, setMobileStatusTab] = useState<TaskStatus>('TODO');
@@ -1075,6 +1182,7 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
   const [newStatus, setNewStatus] = useState<TaskStatus>('TODO');
   const [newAssignee, setNewAssignee] = useState(user.email);
   const [newJenisTugas, setNewJenisTugas] = useState<JenisTugas>('Animasi');
+  const [newSubProject, setNewSubProject] = useState('');
   const [newModul, setNewModul] = useState(false);
   const [newStages, setNewStages] = useState<string[]>([]);
   const [newTanggalMulai, setNewTanggalMulai] = useState(() => getTodayIso());
@@ -1095,6 +1203,7 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
   const [editDueDate, setEditDueDate] = useState('');
   const [editAutoFormulaDue, setEditAutoFormulaDue] = useState(true);
   const [editJenisTugas, setEditJenisTugas] = useState<JenisTugas>('Animasi');
+  const [editSubProject, setEditSubProject] = useState('');
   const [editModul, setEditModul] = useState(false);
   const [editStages, setEditStages] = useState<string[]>([]);
   const [editTanggalMulai, setEditTanggalMulai] = useState('');
@@ -1116,6 +1225,21 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
   const activeProject = useMemo(
     () => projects.find((p) => p.id === selectedProjectId) || projects[0] || null,
     [projects, selectedProjectId]
+  );
+
+  const boardSubProjectOptions = useMemo(
+    () => getSubProjectOptions('', activeProject?.sub_projects, tasks),
+    [activeProject?.sub_projects, tasks]
+  );
+
+  const newSubProjectOptions = useMemo(
+    () => getSubProjectOptions(newJenisTugas, activeProject?.sub_projects, tasks),
+    [newJenisTugas, activeProject?.sub_projects, tasks]
+  );
+
+  const editSubProjectOptions = useMemo(
+    () => getSubProjectOptions(editJenisTugas, activeProject?.sub_projects, tasks),
+    [editJenisTugas, activeProject?.sub_projects, tasks]
   );
 
   const newTaskMetrics = useMemo(
@@ -1156,11 +1280,12 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
       if (activeProject && t.project_id !== activeProject.id) return false;
       if (filterAssignee && t.assignee_email.toLowerCase() !== filterAssignee.toLowerCase()) return false;
       if (filterPriority && t.priority !== filterPriority) return false;
+      if (filterSubProject && String(t.sub_project || '').trim().toLowerCase() !== filterSubProject.toLowerCase()) return false;
       if (overdueOnly && !isTaskOverdue(t)) return false;
-      if (q && !(t.task_key + ' ' + t.title + ' ' + t.assignee_name).toLowerCase().includes(q)) return false;
+      if (q && !(t.task_key + ' ' + t.title + ' ' + t.assignee_name + ' ' + (t.sub_project || '')).toLowerCase().includes(q)) return false;
       return true;
     });
-  }, [tasks, activeProject, filterAssignee, filterPriority, overdueOnly, search]);
+  }, [tasks, activeProject, filterAssignee, filterPriority, filterSubProject, overdueOnly, search]);
 
   const activeTaskEvents = useMemo(
     () => activity.filter((a) => activeTask && a.entity_type === 'TASKS' && a.entity_id === activeTask.id),
@@ -1174,6 +1299,7 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
     setNewStatus('TODO');
     setNewAssignee(user.email);
     setNewJenisTugas('Animasi');
+    setNewSubProject('');
     setNewModul(false);
     setNewStages([]);
     setNewTanggalMulai(getTodayIso());
@@ -1195,6 +1321,7 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
     setEditDueDate(t.due_date);
     const jenis = (t.jenis_tugas || 'Animasi') as JenisTugas;
     setEditJenisTugas(jenis);
+    setEditSubProject(String(t.sub_project || ''));
     setEditModul(Boolean(t.modul));
     setEditStages(String(t.status_stages || '').split(',').map((s) => s.trim()).filter(Boolean));
     setEditTanggalMulai(String(t.tanggal_mulai || t.created_at?.slice(0, 10) || getTodayIso()));
@@ -1284,6 +1411,7 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
       due_date: effectiveDue,
       auto_deadline_rule: newAutoFormulaDue ? 'CUSTOM_SLA' : 'MANUAL',
       jenis_tugas: newJenisTugas,
+      sub_project: newSubProject.trim(),
       modul: newModul,
       status_stages: newStages.join(', '),
       tanggal_mulai: newTanggalMulai,
@@ -1348,6 +1476,7 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
       due_date: effectiveDue,
       auto_deadline_rule: editAutoFormulaDue ? 'CUSTOM_SLA' : 'MANUAL',
       jenis_tugas: editJenisTugas,
+      sub_project: editSubProject.trim(),
       modul: editModul,
       status_stages: editStages.join(', '),
       tanggal_mulai: editTanggalMulai,
@@ -1402,6 +1531,7 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
       'task_key',
       'title',
       'jenis_tugas',
+      'sub_project',
       'status',
       'priority',
       'assignee_name',
@@ -1462,7 +1592,10 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
         {/* Compact Notion Pipeline Progress + Hold/Revisi Badges */}
         <div className="space-y-1">
           <div className="flex items-center justify-between gap-1 text-[10px]" style={{ color: 'var(--text-helper)' }}>
-            <span className="truncate font-semibold">{t.jenis_tugas || 'Tugas'}</span>
+            <span className="truncate font-semibold">
+              {t.jenis_tugas || 'Tugas'}
+              {t.sub_project ? ` · ${t.sub_project}` : ''}
+            </span>
             <span className="tabular-nums font-mono font-bold">{pct}%</span>
           </div>
           <div className="h-1.5 w-full overflow-hidden rounded-full border" style={{ backgroundColor: 'var(--bg-interactive)', borderColor: 'var(--border-subtle)' }}>
@@ -1603,6 +1736,20 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
           {sortedTeam.map((m) => (
             <option key={m.id} value={m.email}>
               {m.full_name}
+            </option>
+          ))}
+        </select>
+        <select
+          aria-label="Filter sub project"
+          value={filterSubProject}
+          onChange={(e) => setFilterSubProject(e.target.value)}
+          className="min-h-[36px] rounded-[4px] border px-2.5 text-xs"
+          style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
+        >
+          <option value="">Semua Sub Project</option>
+          {boardSubProjectOptions.map((sp) => (
+            <option key={sp} value={sp}>
+              {sp}
             </option>
           ))}
         </select>
@@ -1828,6 +1975,9 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
                 )
               );
             }}
+            subProject={newSubProject}
+            onChangeSubProject={setNewSubProject}
+            subProjectOptions={newSubProjectOptions}
             modul={newModul}
             onChangeModul={setNewModul}
             stages={newStages}
@@ -1960,6 +2110,9 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
                     setEditDurasi(getDefaultDurationForJenis(nextJenis));
                   }
                 }}
+                subProject={editSubProject}
+                onChangeSubProject={setEditSubProject}
+                subProjectOptions={editSubProjectOptions}
                 modul={editModul}
                 onChangeModul={setEditModul}
                 stages={editStages}

@@ -86,6 +86,12 @@ export const ENUMS = {
     Gambar: ['Asetting'],
     'Simulasi Interaktif': ['Analisis & Desain', 'Asetting', 'Coding', 'Finishing']
   } as Record<string, string[]>,
+  SUB_PROJECT_DEFAULTS: {
+    Animasi: ['Motion 2D', 'Explainer Modul', 'Karakter & Rigging', 'Intro & Bumper'],
+    Footage: ['Syuting Studio', 'B-Roll & Lapangan', 'Color Grading', 'Audio & VO'],
+    Gambar: ['Ilustrasi Konsep', 'Infografis', 'Thumbnail & Cover', 'Aset Ikon'],
+    'Simulasi Interaktif': ['Lab Virtual', 'Kuis Interaktif', 'Visualisasi Rumus', 'UI Prototype']
+  } as Record<string, string[]>,
   ALL_STAGES: ['Analisis & Desain', 'Asetting', 'Asetting & Editing', 'Editing', 'Coding', 'Finishing', 'Revisi', 'Hold'] as const
 };
 
@@ -136,6 +142,7 @@ export interface ProjectRecord {
   created_at: string;
   updated_at: string;
   is_seed: boolean;
+  sub_projects?: string;
 }
 
 export interface TaskRecord {
@@ -162,6 +169,7 @@ export interface TaskRecord {
   updated_at: string;
   is_seed: boolean;
   jenis_tugas?: JenisTugas;
+  sub_project?: string;
   modul?: boolean;
   status_stages?: string;
   durasi_pengerjaan?: number;

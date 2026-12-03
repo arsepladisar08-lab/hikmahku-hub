@@ -120,7 +120,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onAuthenticated }) => {
   async function handlePassphraseSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!email.trim() || passphrase.length < 12) {
-      setError('Masukkan email internal dan passphrase minimal 12 karakter.');
+      setError('Masukkan email internal dan password minimal 12 karakter.');
       return;
     }
     setLoading(true);
@@ -219,7 +219,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onAuthenticated }) => {
             className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider"
             style={{ backgroundColor: 'rgba(212,243,61,0.16)', color: '#D4F33D', border: '1px solid rgba(212,243,61,0.5)' }}
           >
-            Multimedia &amp; Teknologi • Akses P4
+            Multimedia &amp; Teknologi
           </span>
           <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-white sm:text-4xl">
             Satu ruang kerja untuk{' '}
@@ -301,10 +301,6 @@ export const LoginView: React.FC<LoginViewProps> = ({ onAuthenticated }) => {
             })}
           </div>
         </div>
-
-        <p className="hidden text-xs text-[#92A89C] lg:block">
-          Hanya email terdaftar di ALLOWLIST Spreadsheet yang diizinkan masuk. Email alternatif memerlukan verifikasi Nama &amp; PIN.
-        </p>
       </div>
 
       {/* Right Authentication Form Panel */}
@@ -357,20 +353,20 @@ export const LoginView: React.FC<LoginViewProps> = ({ onAuthenticated }) => {
                   />
                 </div>
                 <div>
-                  <label htmlFor="alt-name" className="mb-1 block text-xs font-bold">Nama Lengkap (sesuai ALLOWLIST)</label>
+                  <label htmlFor="alt-name" className="mb-1 block text-xs font-bold">Nama</label>
                   <input
                     id="alt-name"
                     type="text"
                     required
                     value={altName}
                     onChange={(e) => setAltName(e.target.value)}
-                    placeholder="Contoh: Arsep Ladisar"
+                    placeholder="  "
                     className="min-h-[42px] w-full border px-3 text-sm"
                     style={{ backgroundColor: 'var(--bg-base)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
                   />
                 </div>
                 <div>
-                  <label htmlFor="alt-pin" className="mb-1 block text-xs font-bold">PIN Verifikasi 6 Digit</label>
+                  <label htmlFor="alt-pin" className="mb-1 block text-xs font-bold">Masukkan PIN (6 Digit)</label>
                   <input
                     id="alt-pin"
                     type="password"
@@ -431,14 +427,14 @@ export const LoginView: React.FC<LoginViewProps> = ({ onAuthenticated }) => {
                 <div className="my-4 flex items-center gap-3">
                   <div className="h-px flex-1" style={{ backgroundColor: 'var(--border-subtle)' }} />
                   <span className="text-[11px] font-semibold" style={{ color: 'var(--text-helper)' }}>
-                    atau passphrase internal
+                    atau password
                   </span>
                   <div className="h-px flex-1" style={{ backgroundColor: 'var(--border-subtle)' }} />
                 </div>
 
                 <form onSubmit={handlePassphraseSubmit} className="space-y-3.5">
                   <div>
-                    <label htmlFor="login-email" className="mb-1 block text-xs font-bold">Email Terdaftar</label>
+                    <label htmlFor="login-email" className="mb-1 block text-xs font-bold">Email</label>
                     <input
                       id="login-email"
                       type="email"
@@ -453,7 +449,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onAuthenticated }) => {
                   </div>
 
                   <div>
-                    <label htmlFor="login-passphrase" className="mb-1 block text-xs font-bold">Passphrase Internal (&gt;= 12 karakter)</label>
+                    <label htmlFor="login-passphrase" className="mb-1 block text-xs font-bold">Password</label>
                     <div className="relative">
                       <input
                         id="login-passphrase"

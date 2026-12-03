@@ -7,7 +7,9 @@ import {
   computeNotionTaskMetrics,
   countWorkdaysInclusive,
   filterAndSortTrackerTasks,
-  getSortedPersonelNames
+  getSortedPersonelNames,
+  getSubProjectOptions,
+  parseSubProjectsList
 } from './notionFormulas';
 import type { TaskRecord } from '../types/contract';
 
@@ -139,4 +141,57 @@ test('Task Tracker sorting supports Nama Personel (A-Z) and Tanggal Mulai (Terba
   // Personel dropdown sorted A-Z
   const sortedNames = getSortedPersonelNames(['Zuhri', 'Septian'], sample);
   assert.deepEqual(sortedNames, ['Aisyah Putri', 'fadhilah ramadhana', 'Septian', 'Zuhri']);
+});
+
+test('Sub Project helpers parse, merge per jenis tugas, and filter Task Tracker accurately', () => {
+  assert.deepEqual(
+    parseSubProjectsList(' Motion 2D, Explainer Modul, motion 2d , , Lab IPA '),
+    ['Motion 2D', 'Explainer Modul', 'Lab IPA']
+  );
+
+  const animasiOpts = getSubProjectOptions('Animasi', 'Bab 1 Fisika, Motion 2D', [
+    { jenis_tugas: 'Animasi', sub_project: 'Series Sains' },
+    { jenis_tugas: 'Gambar', sub_project: 'Poster Kelas' }
+  ]);
+  assert.equal(animasiOpts[0], 'Bab 1 Fisika');
+  assert.ok(animasiOpts.includes('Motion 2D'));
+  assert.ok(animasiOpts.includes('Series Sains'));
+  assert.ok(!animasiOpts.includes('Poster Kelas'));
+
+  const makeTask = (id: string, sub_project: string): TaskRecord => ({
+    id,
+    project_id: 'P1',
+    task_key: `HIK-${id}`,
+    title: `Tugas ${id}`,
+    description: '',
+    status: 'TODO',
+    priority: 'MEDIUM',
+    assignee_email: 'a@hikmahku.internal',
+    assignee_name: 'Aisyah',
+    due_date: '2026-12-10',
+    auto_deadline_rule: 'MANUAL',
+    sla_days: 4,
+    board_order: 1,
+    file_id: '',
+    file_url: '',
+    file_name: '',
+    comment_count: 0,
+    is_archived: false,
+    created_by: 'admin@hikmahku.internal',
+    created_at: '2026-11-01T00:00:00Z',
+    updated_at: '2026-11-01T00:00:00Z',
+    is_seed: false,
+    jenis_tugas: 'Animasi',
+    sub_project
+  });
+
+  const tasks = [makeTask('1', 'Motion 2D'), makeTask('2', 'Explainer Modul')];
+  assert.deepEqual(
+    filterAndSortTrackerTasks(tasks, { filterSubProject: 'motion 2d' }).map((t) => t.id),
+    ['1']
+  );
+  assert.deepEqual(
+    filterAndSortTrackerTasks(tasks, { search: 'explainer' }).map((t) => t.id),
+    ['2']
+  );
 });

@@ -111,6 +111,41 @@ export function getPipelineForJenis(jenis?: JenisTugas | string): string[] {
   return ENUMS.STAGE_PIPELINES[key] || [];
 }
 
+/** Parses comma-separated or array sub-project strings into unique trimmed names. */
+export function parseSubProjectsList(raw?: string | string[] | null): string[] {
+  const parts = Array.isArray(raw) ? raw : String(raw || '').split(',');
+  const seen = new Map<string, string>();
+  for (const item of parts) {
+    const clean = String(item || '').trim();
+    if (clean && !seen.has(clean.toLowerCase())) {
+      seen.set(clean.toLowerCase(), clean);
+    }
+  }
+  return Array.from(seen.values());
+}
+
+/**
+ * Merges default Sub Project presets for a jenis tugas with project-defined
+ * sub projects and any sub projects already used in tasks (case-insensitive dedup).
+ */
+export function getSubProjectOptions(
+  jenis?: JenisTugas | string,
+  projectSubProjects?: string | string[] | null,
+  tasks?: Pick<TaskRecord, 'jenis_tugas' | 'sub_project'>[]
+): string[] {
+  const key = String(jenis || '').trim();
+  const defaults = key
+    ? ENUMS.SUB_PROJECT_DEFAULTS[key] || []
+    : Object.values(ENUMS.SUB_PROJECT_DEFAULTS).flat();
+  const fromProject = parseSubProjectsList(projectSubProjects);
+  const fromTasks = (tasks || [])
+    .filter((t) => !key || String(t.jenis_tugas || '').trim() === key)
+    .map((t) => String(t.sub_project || '').trim())
+    .filter(Boolean);
+
+  return parseSubProjectsList([...fromProject, ...defaults, ...fromTasks]);
+}
+
 export interface NotionFormulaInput {
   jenis_tugas?: JenisTugas | string;
   status?: TaskStatus;
@@ -260,6 +295,7 @@ export interface TrackerFilterOptions {
   search?: string;
   onlyActive?: boolean;
   filterJenis?: string;
+  filterSubProject?: string;
   filterAssignee?: string;
   filterPriority?: string;
   filterModul?: string;
@@ -306,6 +342,13 @@ export function filterAndSortTrackerTasks(
     if (opts.onlyActive && pct === 100) return false;
     if (opts.filterJenis && String(x.jenis_tugas || '') !== opts.filterJenis) return false;
     if (
+      opts.filterSubProject &&
+      String(x.sub_project || '').trim().toLowerCase() !==
+        opts.filterSubProject.trim().toLowerCase()
+    ) {
+      return false;
+    }
+    if (
       opts.filterAssignee &&
       (x.assignee_name || x.assignee_email || '').toLowerCase() !==
         opts.filterAssignee.toLowerCase()
@@ -334,7 +377,9 @@ export function filterAndSortTrackerTasks(
         ' ' +
         x.assignee_name +
         ' ' +
-        (x.jenis_tugas || '')
+        (x.jenis_tugas || '') +
+        ' ' +
+        (x.sub_project || '')
       )
         .toLowerCase()
         .includes(q)

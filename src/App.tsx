@@ -353,7 +353,7 @@ export default function App() {
             <div className="min-w-0">
               <p className="truncate text-base font-extrabold leading-tight">Hikmahku Hub</p>
               <p className="text-[10px]" style={{ color: 'var(--text-helper)' }}>
-                Workspace P4 • Notion Sync
+                Workspace Tim Multimedia • Hikmahku
               </p>
             </div>
           </div>

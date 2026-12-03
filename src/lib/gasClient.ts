@@ -31,7 +31,65 @@ import {
 const SESSION_TOKEN_KEY = 'hikmahku_session_token_v1';
 const SESSION_USER_KEY = 'hikmahku_session_user_v1';
 const RUNTIME_EXEC_URL_KEY = 'hikmahku_sim_exec_url_v1';
+const SUB_PROJECT_META_KEY = 'hikmahku_subproject_meta_v1';
 const REQUEST_TIMEOUT_MS = 20000;
+
+// shortcut: client-side fallback map for sub_projects/sub_project if remote GAS Sheet lacks those columns; remove once GAS backend persists them natively.
+function readSubProjectMeta(): { projects: Record<string, string>; tasks: Record<string, string> } {
+  try {
+    const raw = window.localStorage.getItem(SUB_PROJECT_META_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as { projects?: Record<string, string>; tasks?: Record<string, string> };
+      return { projects: parsed.projects || {}, tasks: parsed.tasks || {} };
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  return { projects: {}, tasks: {} };
+}
+
+function writeSubProjectMeta(meta: { projects: Record<string, string>; tasks: Record<string, string> }): void {
+  try {
+    window.localStorage.setItem(SUB_PROJECT_META_KEY, JSON.stringify(meta));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function syncSubProjectEnvelope<T>(
+  action: GasAction,
+  payload: Record<string, unknown>,
+  envelope: GasEnvelope<T>
+): GasEnvelope<T> {
+  if (!isEnvelopeOk(envelope) || !envelope.data) return envelope;
+  const meta = readSubProjectMeta();
+  const data = envelope.data as Record<string, unknown>;
+
+  if (action === 'projects.create' || action === 'projects.update') {
+    const item = data.item as ProjectRecord | undefined;
+    if (item?.id && typeof payload.sub_projects === 'string') {
+      meta.projects[item.id] = payload.sub_projects;
+      writeSubProjectMeta(meta);
+      if (item.sub_projects === undefined) item.sub_projects = payload.sub_projects;
+    }
+  } else if (action === 'projects.list' && Array.isArray(data.items)) {
+    for (const p of data.items as ProjectRecord[]) {
+      if (!p.sub_projects && meta.projects[p.id]) p.sub_projects = meta.projects[p.id];
+    }
+  } else if (action === 'tasks.create' || action === 'tasks.update') {
+    const item = data.item as TaskRecord | undefined;
+    if (item?.id && typeof payload.sub_project === 'string') {
+      meta.tasks[item.id] = payload.sub_project;
+      writeSubProjectMeta(meta);
+      if (item.sub_project === undefined) item.sub_project = payload.sub_project;
+    }
+  } else if (action === 'tasks.list' && Array.isArray(data.items)) {
+    for (const t of data.items as TaskRecord[]) {
+      if (!t.sub_project && meta.tasks[t.id]) t.sub_project = meta.tasks[t.id];
+    }
+  }
+  return envelope;
+}
 
 let memoryToken: string | null = null;
 let memoryUser: SessionUser | null = null;
@@ -231,7 +289,7 @@ export async function callGas<T = Record<string, unknown>>(
         continue;
       }
 
-      return envelope;
+      return syncSubProjectEnvelope(action, payload, envelope);
     } catch (err) {
       window.clearTimeout(timer);
       if (attempt < maxRetries) {
@@ -321,7 +379,8 @@ const simDb: {
       created_by: 'admin.demo@hikmahku.internal',
       created_at: simNowIso(),
       updated_at: simNowIso(),
-      is_seed: true
+      is_seed: true,
+      sub_projects: 'Motion 2D, Explainer Modul, Syuting Studio'
     },
     {
       id: 'PRJ-20261202-0002',
@@ -338,7 +397,8 @@ const simDb: {
       created_by: 'admin.demo@hikmahku.internal',
       created_at: simNowIso(),
       updated_at: simNowIso(),
-      is_seed: true
+      is_seed: true,
+      sub_projects: 'Infografis, Lab Virtual, UI Prototype'
     }
   ],
   tasks: [
@@ -366,6 +426,7 @@ const simDb: {
       updated_at: simNowIso(),
       is_seed: true,
       jenis_tugas: 'Animasi',
+      sub_project: 'Explainer Modul',
       modul: true,
       status_stages: 'Asetting, Asetting & Editing, Editing, Finishing',
       tanggal_mulai: simDatePlus(-6),
@@ -404,6 +465,7 @@ const simDb: {
       updated_at: simNowIso(),
       is_seed: true,
       jenis_tugas: 'Footage',
+      sub_project: 'Syuting Studio',
       modul: true,
       status_stages: 'Asetting, Asetting & Editing, Editing, Revisi',
       tanggal_mulai: simDatePlus(-4),
@@ -442,6 +504,7 @@ const simDb: {
       updated_at: simNowIso(),
       is_seed: true,
       jenis_tugas: 'Animasi',
+      sub_project: 'Motion 2D',
       modul: false,
       status_stages: 'Asetting, Asetting & Editing, Hold',
       tanggal_mulai: simDatePlus(-8),
@@ -480,6 +543,7 @@ const simDb: {
       updated_at: simNowIso(),
       is_seed: true,
       jenis_tugas: 'Gambar',
+      sub_project: 'Infografis',
       modul: true,
       status_stages: '',
       tanggal_mulai: simDatePlus(-1),
@@ -518,6 +582,7 @@ const simDb: {
       updated_at: simNowIso(),
       is_seed: true,
       jenis_tugas: 'Simulasi Interaktif',
+      sub_project: 'Lab Virtual',
       modul: false,
       status_stages: '',
       tanggal_mulai: simDatePlus(0),
@@ -688,7 +753,8 @@ async function runSimulationAction<T>(
         created_by: actor?.email || '',
         created_at: simNowIso(),
         updated_at: simNowIso(),
-        is_seed: false
+        is_seed: false,
+        sub_projects: String(payload.sub_projects || '')
       };
       simDb.projects.unshift(rec);
       return simOk({ item: rec } as T, 'Proyek berhasil dibuat.');
@@ -781,6 +847,7 @@ async function runSimulationAction<T>(
         updated_at: simNowIso(),
         is_seed: false,
         jenis_tugas: jenisTugas,
+        sub_project: String(payload.sub_project || '').trim(),
         modul: Boolean(payload.modul),
         status_stages: statusStages,
         tanggal_mulai: tanggalMulai,
