@@ -302,6 +302,50 @@ textarea {
   animation: nbWavePulse 2.4s ease-in-out infinite;
 }
 
+
+/* === Animated Dark/Light Theme Transition (View Transitions Radial Wave + Smooth Fallback) === */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
+}
+
+html.theme-transitioning,
+html.theme-transitioning * {
+  transition:
+    background-color 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+@keyframes nbSidebarSlideIn {
+  from {
+    transform: translateX(-100%);
+    opacity: 0.7;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+.nb-sidebar-panel {
+  animation: nbSidebarSlideIn 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.nb-theme-icon {
+  transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
+}
+
 .tabular-nums { font-variant-numeric: tabular-nums; }
 *:focus-visible { outline: 3px solid var(--border-focus); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {

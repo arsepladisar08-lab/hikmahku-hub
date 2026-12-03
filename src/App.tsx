@@ -12,7 +12,10 @@ import {
   Moon,
   RefreshCw,
   Film,
-  ArrowRight
+  ArrowRight,
+  PanelLeftOpen,
+  PanelLeftClose,
+  X
 } from 'lucide-react';
 import {
   callGas,
@@ -46,6 +49,67 @@ export default function App() {
   const [user, setUser] = useState<SessionUser | null>(() => getSessionUser());
   const [activeTab, setActiveTab] = useState<NavTab>('overview');
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  const handleToggleTheme = useCallback((e?: React.MouseEvent<HTMLButtonElement>) => {
+    const nextTheme: 'light' | 'dark' = theme === 'light' ? 'dark' : 'light';
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const docAny = document as Document & {
+      startViewTransition?: (cb: () => void) => { ready: Promise<void> };
+    };
+
+    if (!prefersReduced && typeof docAny.startViewTransition === 'function') {
+      const rect = e?.currentTarget?.getBoundingClientRect();
+      const x = rect ? rect.left + rect.width / 2 : window.innerWidth - 36;
+      const y = rect ? rect.top + rect.height / 2 : 22;
+      const endRadius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+
+      const transition = docAny.startViewTransition(() => {
+        document.documentElement.setAttribute('data-theme', nextTheme);
+        setTheme(nextTheme);
+      });
+
+      void transition.ready.then(() => {
+        document.documentElement.animate(
+          {
+            clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${endRadius}px at ${x}px ${y}px)`]
+          },
+          {
+            duration: 460,
+            easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+            pseudoElement: '::view-transition-new(root)'
+          }
+        );
+      });
+      return;
+    }
+
+    if (!prefersReduced) {
+      document.documentElement.classList.add('theme-transitioning');
+      window.setTimeout(() => document.documentElement.classList.remove('theme-transitioning'), 320);
+    }
+    setTheme(nextTheme);
+  }, [theme]);
+
+  // Global keyboard shortcut: Cmd/Ctrl + B toggles sidebar, Escape closes it
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'b') {
+        const tag = (e.target as HTMLElement | null)?.tagName?.toLowerCase();
+        if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+        e.preventDefault();
+        setSidebarOpen((prev) => !prev);
+      } else if (e.key === 'Escape' && sidebarOpen) {
+        setSidebarOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [sidebarOpen]);
 
   const [loading, setLoading] = useState(false);
   const [projects, setProjects] = useState<ProjectRecord[]>([]);
@@ -287,6 +351,23 @@ export default function App() {
         style={{ backgroundColor: 'var(--forest-solid)', color: '#F4F7F3' }}
       >
         <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => setSidebarOpen((v) => !v)}
+            aria-label={sidebarOpen ? 'Sembunyikan sidebar navigasi' : 'Tampilkan sidebar navigasi'}
+            aria-expanded={sidebarOpen}
+            title="Tampilkan / Sembunyikan Sidebar (Ctrl+B / ⌘B)"
+            className="inline-flex min-h-[30px] items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-2.5 text-[11px] font-bold text-white transition-all hover:bg-white/20 active:scale-95"
+          >
+            {sidebarOpen ? <PanelLeftClose className="h-3.5 w-3.5 text-[#D4F33D]" /> : <PanelLeftOpen className="h-3.5 w-3.5 text-[#D4F33D]" />}
+            <span className="hidden sm:inline">Menu</span>
+            <kbd
+              className="hidden rounded-[4px] px-1.5 py-0.5 font-mono text-[9px] font-extrabold sm:inline-block"
+              style={{ backgroundColor: 'rgba(212,243,61,0.2)', color: '#D4F33D', border: '1px solid rgba(212,243,61,0.45)' }}
+            >
+              ⌘B
+            </kbd>
+          </button>
           <span
             className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider"
             style={{ backgroundColor: 'rgba(212,243,61,0.14)', color: '#D4F33D', border: '1px solid rgba(212,243,61,0.45)' }}
@@ -320,11 +401,21 @@ export default function App() {
           </button>
           <button
             type="button"
-            onClick={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
+            onClick={(e) => handleToggleTheme(e)}
             aria-label="Ubah tema terang atau gelap"
-            className="flex h-8 w-8 items-center justify-center rounded-full border border-white/25 text-white hover:bg-white/10"
+            title={theme === 'light' ? 'Beralih ke Mode Gelap' : 'Beralih ke Mode Terang'}
+            className="relative flex h-8 w-8 items-center justify-center overflow-hidden rounded-full border border-white/25 text-white transition-colors hover:bg-white/15 active:scale-95"
           >
-            {theme === 'light' ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5" />}
+            <Sun
+              className={`nb-theme-icon absolute h-3.5 w-3.5 text-[#D4F33D] ${
+                theme === 'dark' ? 'rotate-0 scale-100 opacity-100' : 'rotate-90 scale-0 opacity-0'
+              }`}
+            />
+            <Moon
+              className={`nb-theme-icon absolute h-3.5 w-3.5 text-white ${
+                theme === 'light' ? 'rotate-0 scale-100 opacity-100' : '-rotate-90 scale-0 opacity-0'
+              }`}
+            />
           </button>
           <button
             type="button"
@@ -338,25 +429,43 @@ export default function App() {
       </div>
 
       <div className="flex flex-1">
-        {/* Desktop Sidebar with Pastel Bordered Icon Chips */}
-        <aside
-          className="hidden w-60 shrink-0 flex-col border-r lg:flex"
-          style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
-        >
-          <div className="flex h-14 items-center gap-2.5 border-b px-4" style={{ borderColor: 'var(--border-subtle)' }}>
+        {/* Premium Default-Hidden Slide-In Sidebar (Toggle via Menu button or Cmd/Ctrl+B) */}
+        {sidebarOpen && (
+          <div className="fixed inset-0 z-40 flex" role="dialog" aria-modal="true" aria-label="Sidebar navigasi Hikmahku Hub">
             <div
-              className="flex h-8 w-8 items-center justify-center rounded-[10px]"
-              style={{ backgroundColor: 'var(--forest-solid)', color: '#D4F33D' }}
+              className="nb-drawer-backdrop fixed inset-0 bg-slate-950/35 backdrop-blur-[2px]"
+              onClick={() => setSidebarOpen(false)}
+              aria-hidden="true"
+            />
+            <aside
+              className="nb-sidebar-panel relative z-10 flex h-full w-64 shrink-0 flex-col border-r-2 shadow-md"
+              style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
             >
-              <Layers className="h-4 w-4" aria-hidden="true" />
-            </div>
-            <div className="min-w-0">
-              <p className="truncate text-base font-extrabold leading-tight">Hikmahku Hub</p>
-              <p className="text-[10px]" style={{ color: 'var(--text-helper)' }}>
-                Workspace Tim Multimedia • Hikmahku
-              </p>
-            </div>
-          </div>
+              <div className="flex h-14 items-center justify-between gap-2 border-b px-4" style={{ borderColor: 'var(--border-subtle)' }}>
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <div
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px]"
+                    style={{ backgroundColor: 'var(--forest-solid)', color: '#D4F33D' }}
+                  >
+                    <Layers className="h-4 w-4" aria-hidden="true" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="truncate text-base font-extrabold leading-tight">Hikmahku Hub</p>
+                    <p className="text-[10px]" style={{ color: 'var(--text-helper)' }}>
+                      Tekan ⌘B / Ctrl+B
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSidebarOpen(false)}
+                  aria-label="Tutup sidebar"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] hover:bg-[var(--bg-interactive)]"
+                  style={{ color: 'var(--text-helper)' }}
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
 
           <nav className="flex-1 space-y-1.5 p-3" aria-label="Navigasi utama">
             {navItems.map((item) => {
@@ -366,7 +475,7 @@ export default function App() {
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => setActiveTab(item.id)}
+                  onClick={() => { setActiveTab(item.id); setSidebarOpen(false); }}
                   className="nb-nav-item flex min-h-[42px] w-full items-center gap-2.5 rounded-[12px] px-2.5 text-sm font-bold"
                   style={
                     active
@@ -403,7 +512,9 @@ export default function App() {
               Keluar
             </button>
           </div>
-        </aside>
+            </aside>
+          </div>
+        )}
 
         {/* Main Content Area */}
         <main className="min-w-0 flex-1 p-4 pb-24 lg:p-7 lg:pb-8">
