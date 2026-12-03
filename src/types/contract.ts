@@ -248,7 +248,7 @@ export interface DiagnosticsReport {
 }
 
 export type UiState = 'INITIAL' | 'LOADING' | 'EMPTY' | 'ERROR' | 'SAVING' | 'RECOVERY';
-export type NavTab = 'overview' | 'kanban' | 'docs' | 'activity' | 'admin';
+export type NavTab = 'overview' | 'tracker' | 'kanban' | 'docs' | 'activity' | 'admin';
 
 export interface ToastItem {
   id: string;

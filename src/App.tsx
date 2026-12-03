@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   Layers,
   LayoutDashboard,
+  Table2,
   Kanban,
   FileText,
   History,
@@ -9,7 +10,9 @@ import {
   LogOut,
   Sun,
   Moon,
-  RefreshCw
+  RefreshCw,
+  Film,
+  ArrowRight
 } from 'lucide-react';
 import {
   callGas,
@@ -33,6 +36,7 @@ import type {
 } from './types/contract';
 import { LoginView } from './components/LoginView';
 import { OverviewView, KanbanBoardView } from './components/OverviewAndKanban';
+import { NotionHeroOverview, NotionTrackerView } from './components/NotionTrackerView';
 import { DocumentsView, ActivityView, AdminView } from './components/DocsActivityAdmin';
 import { StepUpPinModal } from './components/StepUpPinModal';
 import { ConflictRecoveryModal } from './components/ConflictRecoveryModal';
@@ -50,6 +54,7 @@ export default function App() {
   const [activity, setActivity] = useState<ActivityCommentRecord[]>([]);
   const [team, setTeam] = useState<AllowlistMember[]>([]);
   const [selectedProjectId, setSelectedProjectId] = useState('');
+  const [trackerPreset, setTrackerPreset] = useState<{ jenis?: string; assignee?: string }>({});
 
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [stepUpState, setStepUpState] = useState<{
@@ -149,145 +154,200 @@ export default function App() {
     );
   }
 
-  const allNavItems: Array<{ id: NavTab; label: string; icon: React.ComponentType<{ className?: string }>; adminOnly?: boolean }> = [
-    { id: 'overview', label: 'Ringkasan', icon: LayoutDashboard },
-    { id: 'kanban', label: 'Kanban', icon: Kanban },
-    { id: 'docs', label: 'Dokumen', icon: FileText },
-    { id: 'activity', label: 'Aktivitas', icon: History },
-    { id: 'admin', label: 'Admin', icon: Settings, adminOnly: true }
+  const allNavItems: Array<{
+    id: NavTab;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+    chipBg: string;
+    adminOnly?: boolean;
+  }> = [
+    { id: 'overview', label: 'Beranda', icon: LayoutDashboard, chipBg: '#D4F33D' },
+    { id: 'tracker', label: 'Task Tracker', icon: Table2, chipBg: '#BAE6FD' },
+    { id: 'kanban', label: 'Kanban', icon: Kanban, chipBg: '#FED7AA' },
+    { id: 'docs', label: 'Dokumen', icon: FileText, chipBg: '#E9D5FF' },
+    { id: 'activity', label: 'Aktivitas', icon: History, chipBg: '#FDE68A' },
+    { id: 'admin', label: 'Admin', icon: Settings, chipBg: '#BBF7D0', adminOnly: true }
   ];
   const navItems = allNavItems.filter((item) => !item.adminOnly || user.role === 'ADMIN');
 
   return (
-    <div className="flex min-h-screen" style={{ backgroundColor: 'var(--bg-base)', color: 'var(--text-primary)' }}>
-      {/* Desktop Fixed Sidebar */}
-      <aside
-        className="hidden w-60 shrink-0 flex-col border-r lg:flex"
-        style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+    <div className="flex min-h-screen flex-col" style={{ backgroundColor: 'var(--bg-base)', color: 'var(--text-primary)' }}>
+      {/* Top Slim Deep Forest Status Bar */}
+      <div
+        className="sticky top-0 z-30 flex min-h-[44px] flex-wrap items-center justify-between gap-2 px-4 py-1.5 text-xs"
+        style={{ backgroundColor: 'var(--forest-solid)', color: '#F4F7F3' }}
       >
-        <div className="flex h-[52px] items-center gap-2.5 border-b px-4" style={{ borderColor: 'var(--border-subtle)' }}>
-          <div
-            className="flex h-7 w-7 items-center justify-center rounded-[6px]"
-            style={{ backgroundColor: 'var(--accent-solid)', color: 'var(--accent-text-on-solid)' }}
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span
+            className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider"
+            style={{ backgroundColor: 'rgba(212,243,61,0.14)', color: '#D4F33D', border: '1px solid rgba(212,243,61,0.45)' }}
           >
-            <Layers className="h-4 w-4" aria-hidden="true" />
-          </div>
-          <div className="min-w-0">
-            <p className="truncate text-sm font-bold leading-tight">Hikmahku Hub</p>
-            <p className="text-[10px]" style={{ color: 'var(--text-helper)' }}>
-              Internal Workspace P4
-            </p>
-          </div>
+            <Film className="h-3 w-3" />
+            Multimedia &amp; Teknologi • {tasks.length} Tugas
+          </span>
+          {isSimulationMode() && (
+            <span className="rounded-full bg-amber-300 px-2 py-0.5 text-[10px] font-extrabold text-slate-900">
+              Simulasi Lokal
+            </span>
+          )}
         </div>
-
-        <nav className="flex-1 space-y-1 p-2.5" aria-label="Navigasi utama">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const active = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setActiveTab(item.id)}
-                className="flex min-h-[40px] w-full items-center gap-2.5 rounded-[6px] px-3 text-sm font-medium transition-colors"
-                style={
-                  active
-                    ? { backgroundColor: 'var(--bg-interactive)', color: 'var(--accent-solid)' }
-                    : { color: 'var(--text-secondary)' }
-                }
-              >
-                <Icon className="h-4 w-4 shrink-0" />
-                {item.label}
-              </button>
-            );
-          })}
-        </nav>
-
-        <div className="border-t p-3" style={{ borderColor: 'var(--border-subtle)' }}>
-          <div className="mb-2.5 min-w-0">
-            <p className="truncate text-xs font-semibold">{user.full_name}</p>
-            <p className="truncate font-mono text-[11px]" style={{ color: 'var(--text-helper)' }}>
-              {user.role} • {user.email}
-            </p>
-          </div>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setActiveTab('kanban')}
+            className="inline-flex min-h-[30px] items-center gap-1 rounded-full px-3 text-[11px] font-extrabold"
+            style={{ backgroundColor: '#D4F33D', color: '#0E2A1E' }}
+          >
+            Papan Kanban
+            <ArrowRight className="h-3 w-3" />
+          </button>
+          <button
+            type="button"
+            onClick={() => void refreshAll()}
+            aria-label="Muat ulang data workspace"
+            className="flex h-8 w-8 items-center justify-center rounded-full border border-white/25 text-white hover:bg-white/10"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+          </button>
+          <button
+            type="button"
+            onClick={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
+            aria-label="Ubah tema terang atau gelap"
+            className="flex h-8 w-8 items-center justify-center rounded-full border border-white/25 text-white hover:bg-white/10"
+          >
+            {theme === 'light' ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5" />}
+          </button>
           <button
             type="button"
             onClick={() => void handleLogout()}
-            className="flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-[6px] border text-xs font-medium hover:bg-[var(--bg-interactive)]"
-            style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
+            aria-label="Keluar dari workspace"
+            className="flex h-8 w-8 items-center justify-center rounded-full border border-white/25 text-white hover:bg-white/10 lg:hidden"
           >
             <LogOut className="h-3.5 w-3.5" />
-            Keluar
           </button>
         </div>
-      </aside>
+      </div>
 
-      {/* Main Content Area */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header
-          className="sticky top-0 z-20 flex h-[52px] items-center justify-between gap-3 border-b px-4"
+      <div className="flex flex-1">
+        {/* Desktop Sidebar with Pastel Bordered Icon Chips */}
+        <aside
+          className="hidden w-60 shrink-0 flex-col border-r lg:flex"
           style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
         >
-          <div className="flex items-center gap-2">
-            <span className="font-bold lg:hidden">Hikmahku Hub</span>
-            {isSimulationMode() && (
-              <span
-                className="rounded-[4px] px-2 py-0.5 text-[11px] font-semibold"
-                style={{ backgroundColor: 'var(--warning-soft-bg)', color: 'var(--warning-soft-text)' }}
-              >
-                Simulasi Lokal
-              </span>
-            )}
+          <div className="flex h-14 items-center gap-2.5 border-b px-4" style={{ borderColor: 'var(--border-subtle)' }}>
+            <div
+              className="flex h-8 w-8 items-center justify-center rounded-[10px]"
+              style={{ backgroundColor: 'var(--forest-solid)', color: '#D4F33D' }}
+            >
+              <Layers className="h-4 w-4" aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <p className="truncate text-base font-extrabold leading-tight">Hikmahku Hub</p>
+              <p className="text-[10px]" style={{ color: 'var(--text-helper)' }}>
+                Workspace P4 • Notion Sync
+              </p>
+            </div>
           </div>
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => void refreshAll()}
-              aria-label="Muat ulang data workspace"
-              className="flex h-10 w-10 items-center justify-center rounded-[6px] hover:bg-[var(--bg-interactive)]"
-              style={{ color: 'var(--text-secondary)' }}
-            >
-              <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-            </button>
-            <button
-              type="button"
-              onClick={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
-              aria-label="Ubah tema terang atau gelap"
-              className="flex h-10 w-10 items-center justify-center rounded-[6px] hover:bg-[var(--bg-interactive)]"
-              style={{ color: 'var(--text-secondary)' }}
-            >
-              {theme === 'light' ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
-            </button>
+
+          <nav className="flex-1 space-y-1.5 p-3" aria-label="Navigasi utama">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const active = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveTab(item.id)}
+                  className="flex min-h-[42px] w-full items-center gap-2.5 rounded-[12px] px-2.5 text-sm font-bold transition-colors"
+                  style={
+                    active
+                      ? { backgroundColor: 'var(--forest-solid)', color: '#FFFFFF' }
+                      : { color: 'var(--text-secondary)' }
+                  }
+                >
+                  <span
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px]"
+                    style={{ backgroundColor: item.chipBg, color: '#0E2A1E', border: '1.5px solid #0E2A1E' }}
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                  </span>
+                  {item.label}
+                </button>
+              );
+            })}
+          </nav>
+
+          <div className="border-t p-3" style={{ borderColor: 'var(--border-subtle)' }}>
+            <div className="mb-2.5 min-w-0">
+              <p className="truncate text-xs font-extrabold">{user.full_name}</p>
+              <p className="truncate font-mono text-[11px]" style={{ color: 'var(--text-helper)' }}>
+                {user.role} • {user.email}
+              </p>
+            </div>
             <button
               type="button"
               onClick={() => void handleLogout()}
-              aria-label="Keluar dari workspace"
-              className="flex h-10 w-10 items-center justify-center rounded-[6px] hover:bg-[var(--bg-interactive)] lg:hidden"
-              style={{ color: 'var(--text-secondary)' }}
+              className="flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-full border-2 text-xs font-bold hover:bg-[var(--bg-interactive)]"
+              style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
             >
-              <LogOut className="h-4 w-4" />
+              <LogOut className="h-3.5 w-3.5" />
+              Keluar
             </button>
           </div>
-        </header>
+        </aside>
 
-        <main className="flex-1 p-4 pb-24 lg:p-6 lg:pb-6">
+        {/* Main Content Area */}
+        <main className="min-w-0 flex-1 p-4 pb-24 lg:p-7 lg:pb-8">
           {activeTab === 'overview' && (
-            <OverviewView
-              user={user}
-              projects={projects}
-              tasks={tasks}
-              activity={activity}
-              team={team}
-              loading={loading}
-              onRefreshAll={refreshAll}
-              onOpenProjectBoard={(pid) => {
-                setSelectedProjectId(pid);
-                setActiveTab('kanban');
-              }}
-              onNotify={notify}
-              onConflict={handleConflict}
-              onRequestStepUp={handleRequestStepUp}
-            />
+            <div className="mx-auto max-w-6xl space-y-8">
+              <NotionHeroOverview
+                tasks={tasks}
+                team={team}
+                loading={loading}
+                onOpenTracker={(preset) => {
+                  setTrackerPreset(preset || {});
+                  setActiveTab('tracker');
+                }}
+                onOpenKanban={() => setActiveTab('kanban')}
+                onOpenTask={(t) => {
+                  setSelectedProjectId(t.project_id);
+                  setActiveTab('kanban');
+                }}
+              />
+              <OverviewView
+                user={user}
+                projects={projects}
+                tasks={tasks}
+                activity={activity}
+                team={team}
+                loading={loading}
+                onRefreshAll={refreshAll}
+                onOpenProjectBoard={(pid) => {
+                  setSelectedProjectId(pid);
+                  setActiveTab('kanban');
+                }}
+                onNotify={notify}
+                onConflict={handleConflict}
+                onRequestStepUp={handleRequestStepUp}
+              />
+            </div>
+          )}
+
+          {activeTab === 'tracker' && (
+            <div className="mx-auto max-w-6xl">
+              <NotionTrackerView
+                key={`${trackerPreset.jenis || ''}-${trackerPreset.assignee || ''}`}
+                tasks={tasks}
+                team={team}
+                initialJenis={trackerPreset.jenis}
+                initialAssignee={trackerPreset.assignee}
+                onSelectTask={(t) => {
+                  setSelectedProjectId(t.project_id);
+                  setActiveTab('kanban');
+                }}
+                onCreateTaskClick={() => setActiveTab('kanban')}
+              />
+            </div>
           )}
 
           {activeTab === 'kanban' && (
@@ -337,13 +397,13 @@ export default function App() {
         </main>
       </div>
 
-      {/* Mobile Bottom Navigation (lg:hidden, Gate W-11) */}
+      {/* Mobile Bottom Navigation (lg:hidden) */}
       <nav
         aria-label="Navigasi bawah mobile"
-        className="fixed bottom-0 left-0 right-0 z-30 flex items-center justify-around border-t px-1 py-1 lg:hidden"
+        className="fixed bottom-0 left-0 right-0 z-30 flex items-center justify-around border-t-2 px-1 py-1.5 lg:hidden"
         style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
       >
-        {navItems.map((item) => {
+        {navItems.slice(0, 5).map((item) => {
           const Icon = item.icon;
           const active = activeTab === item.id;
           return (
@@ -351,8 +411,8 @@ export default function App() {
               key={item.id}
               type="button"
               onClick={() => setActiveTab(item.id)}
-              className="flex min-h-[44px] min-w-[52px] flex-col items-center justify-center gap-0.5 rounded-[6px] px-2 text-[10px] font-medium"
-              style={{ color: active ? 'var(--accent-solid)' : 'var(--text-helper)' }}
+              className="flex min-h-[44px] min-w-[52px] flex-col items-center justify-center gap-0.5 rounded-[10px] px-2 text-[10px] font-bold"
+              style={active ? { backgroundColor: 'var(--forest-solid)', color: '#D4F33D' } : { color: 'var(--text-helper)' }}
             >
               <Icon className="h-4 w-4" />
               <span>{item.label}</span>
