@@ -697,6 +697,13 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
   const [editPriority, setEditPriority] = useState<TaskPriority>('MEDIUM');
   const [editAssignee, setEditAssignee] = useState('');
   const [editDueDate, setEditDueDate] = useState('');
+  const [editJenisTugas, setEditJenisTugas] = useState('');
+  const [editModul, setEditModul] = useState(false);
+  const [editStages, setEditStages] = useState<string[]>([]);
+  const [editDurasi, setEditDurasi] = useState(0);
+  const [editRevisi, setEditRevisi] = useState(0);
+  const [editMulaiHold, setEditMulaiHold] = useState('');
+  const [editSelesaiHold, setEditSelesaiHold] = useState('');
   const [commentText, setCommentText] = useState('');
   const [commentSaving, setCommentSaving] = useState(false);
 
@@ -731,6 +738,13 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
     setEditPriority(t.priority);
     setEditAssignee(t.assignee_email);
     setEditDueDate(t.due_date);
+    setEditJenisTugas(String(t.jenis_tugas || ''));
+    setEditModul(Boolean(t.modul));
+    setEditStages(String(t.status_stages || '').split(',').map((s) => s.trim()).filter(Boolean));
+    setEditDurasi(Number(t.durasi_pengerjaan || 0));
+    setEditRevisi(Number(t.durasi_revisi || 0));
+    setEditMulaiHold(String(t.mulai_hold || ''));
+    setEditSelesaiHold(String(t.selesai_hold || ''));
     setCommentText('');
   }
 
@@ -789,7 +803,14 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
       description: editDesc,
       priority: editPriority,
       assignee_email: editAssignee,
-      due_date: editDueDate
+      due_date: editDueDate,
+      jenis_tugas: editJenisTugas,
+      modul: editModul,
+      status_stages: editStages.join(', '),
+      durasi_pengerjaan: editDurasi,
+      durasi_revisi: editRevisi,
+      mulai_hold: editMulaiHold,
+      selesai_hold: editSelesaiHold
     });
     setSaving(false);
     if (isEnvelopeOk(res)) {
@@ -1283,6 +1304,125 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
                     className="tabular-nums min-h-[40px] w-full rounded-[4px] border px-3 text-sm"
                     style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
                   />
+                </div>
+              </div>
+
+
+              {/* Notion Workflow Fields (Jenis Tugas, Tahap Pengerjaan, Durasi & Hold) */}
+              <div className="space-y-3 rounded-[10px] border p-3" style={{ backgroundColor: 'var(--bg-base)', borderColor: 'var(--border-subtle)' }}>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>
+                    Alur Produksi Notion • Progress: <span className="tabular-nums font-mono">{activeTask.progress_pct ?? 0}%</span>
+                  </span>
+                  <span className="text-[11px]" style={{ color: 'var(--text-helper)' }}>
+                    {activeTask.validasi_status || 'Sesuai alur'} • Next: {activeTask.tahap_berikutnya || '-'}
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="edit-jenis-tugas" className="mb-1 block text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+                      Jenis Tugas
+                    </label>
+                    <select
+                      id="edit-jenis-tugas"
+                      value={editJenisTugas}
+                      onChange={(e) => setEditJenisTugas(e.target.value)}
+                      className="min-h-[38px] w-full rounded-[6px] border px-2.5 text-xs"
+                      style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+                    >
+                      <option value="">-- Pilih Jenis --</option>
+                      {ENUMS.JENIS_TUGAS.map((j) => (
+                        <option key={j} value={j}>{j}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="flex items-end">
+                    <label className="inline-flex min-h-[38px] cursor-pointer items-center gap-2 text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+                      <input type="checkbox" checked={editModul} onChange={(e) => setEditModul(e.target.checked)} />
+                      Termasuk Modul (Ya)
+                    </label>
+                  </div>
+                </div>
+                <div>
+                  <span className="mb-1.5 block text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+                    Tahap Pengerjaan
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {ENUMS.ALL_STAGES.map((st) => {
+                      const active = editStages.includes(st);
+                      return (
+                        <button
+                          key={st}
+                          type="button"
+                          onClick={() => setEditStages((prev) => (active ? prev.filter((x) => x !== st) : [...prev, st]))}
+                          className="min-h-[32px] rounded-full border px-2.5 text-[11px] font-semibold"
+                          style={
+                            active
+                              ? { backgroundColor: 'var(--accent-solid)', color: 'var(--accent-text-on-solid)', borderColor: 'var(--border-subtle)' }
+                              : { backgroundColor: 'var(--bg-surface)', color: 'var(--text-secondary)', borderColor: 'var(--border-subtle)' }
+                          }
+                        >
+                          {active ? '✓ ' : '+ '}{st}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  <div>
+                    <label htmlFor="edit-durasi" className="mb-1 block text-[11px] font-medium" style={{ color: 'var(--text-secondary)' }}>
+                      Durasi (h)
+                    </label>
+                    <input
+                      id="edit-durasi"
+                      type="number"
+                      min={0}
+                      value={editDurasi}
+                      onChange={(e) => setEditDurasi(Number(e.target.value))}
+                      className="tabular-nums min-h-[36px] w-full rounded-[6px] border px-2 font-mono text-xs"
+                      style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="edit-revisi" className="mb-1 block text-[11px] font-medium" style={{ color: 'var(--text-secondary)' }}>
+                      Revisi (h)
+                    </label>
+                    <input
+                      id="edit-revisi"
+                      type="number"
+                      min={0}
+                      value={editRevisi}
+                      onChange={(e) => setEditRevisi(Number(e.target.value))}
+                      className="tabular-nums min-h-[36px] w-full rounded-[6px] border px-2 font-mono text-xs"
+                      style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="edit-mhold" className="mb-1 block text-[11px] font-medium" style={{ color: 'var(--text-secondary)' }}>
+                      Mulai Hold
+                    </label>
+                    <input
+                      id="edit-mhold"
+                      type="date"
+                      value={editMulaiHold}
+                      onChange={(e) => setEditMulaiHold(e.target.value)}
+                      className="tabular-nums min-h-[36px] w-full rounded-[6px] border px-1.5 font-mono text-[11px]"
+                      style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="edit-shold" className="mb-1 block text-[11px] font-medium" style={{ color: 'var(--text-secondary)' }}>
+                      Selesai Hold
+                    </label>
+                    <input
+                      id="edit-shold"
+                      type="date"
+                      value={editSelesaiHold}
+                      onChange={(e) => setEditSelesaiHold(e.target.value)}
+                      className="tabular-nums min-h-[36px] w-full rounded-[6px] border px-1.5 font-mono text-[11px]"
+                      style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+                    />
+                  </div>
                 </div>
               </div>
 

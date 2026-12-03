@@ -11,6 +11,8 @@ export type DocStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
 export type ActivityEntityType = 'PROJECTS' | 'TASKS' | 'DOCUMENTS';
 export type ActivityEntryType = 'COMMENT' | 'SYSTEM_EVENT';
 export type AllowlistStatus = 'ACTIVE' | 'INACTIVE';
+export type JenisTugas = 'Animasi' | 'Footage' | 'Gambar' | 'Simulasi Interaktif' | '';
+export type PeringatanDeadline = 'Done' | 'On Progress' | 'Hari Ini!' | 'Terlambat';
 
 export type EnvelopeStatus = 'success' | 'error';
 export type EnvelopeCode =
@@ -75,7 +77,15 @@ export const ENUMS = {
   ACTIVITY_ENTITY_TYPE: ['PROJECTS', 'TASKS', 'DOCUMENTS'] as const,
   ACTIVITY_ENTRY_TYPE: ['COMMENT', 'SYSTEM_EVENT'] as const,
   ALLOWLIST_STATUS: ['ACTIVE', 'INACTIVE'] as const,
-  ALLOWED_UPLOAD_MIME: ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'] as const
+  ALLOWED_UPLOAD_MIME: ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'] as const,
+  JENIS_TUGAS: ['Animasi', 'Footage', 'Gambar', 'Simulasi Interaktif'] as const,
+  STAGE_PIPELINES: {
+    Animasi: ['Asetting', 'Asetting & Editing', 'Editing', 'Finishing'],
+    Footage: ['Asetting', 'Asetting & Editing', 'Editing', 'Finishing'],
+    Gambar: ['Asetting'],
+    'Simulasi Interaktif': ['Analisis & Desain', 'Asetting', 'Coding', 'Finishing']
+  } as Record<string, string[]>,
+  ALL_STAGES: ['Analisis & Desain', 'Asetting', 'Asetting & Editing', 'Editing', 'Coding', 'Finishing', 'Revisi', 'Hold'] as const
 };
 
 export const TASK_STATUS_LABELS: Record<TaskStatus, string> = {
@@ -148,6 +158,20 @@ export interface TaskRecord {
   created_at: string;
   updated_at: string;
   is_seed: boolean;
+  jenis_tugas?: JenisTugas;
+  modul?: boolean;
+  status_stages?: string;
+  durasi_pengerjaan?: number;
+  durasi_revisi?: number;
+  mulai_hold?: string;
+  selesai_hold?: string;
+  hold_hari_kerja?: number;
+  tanggal_mulai?: string;
+  tanggal_digunakan?: string;
+  progress_pct?: number;
+  tahap_berikutnya?: string;
+  validasi_status?: string;
+  peringatan_deadline?: PeringatanDeadline;
 }
 
 export interface DocumentRecord {
