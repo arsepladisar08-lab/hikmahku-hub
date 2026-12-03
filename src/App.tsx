@@ -15,7 +15,8 @@ import {
   ArrowRight,
   PanelLeftOpen,
   PanelLeftClose,
-  X
+  X,
+  Sparkles
 } from 'lucide-react';
 import {
   callGas,
@@ -44,12 +45,14 @@ import { DocumentsView, ActivityView, AdminView } from './components/DocsActivit
 import { StepUpPinModal } from './components/StepUpPinModal';
 import { ConflictRecoveryModal } from './components/ConflictRecoveryModal';
 import { ToastContainer } from './components/ToastContainer';
+import { OnboardingModal } from './components/OnboardingModal';
 
 export default function App() {
   const [user, setUser] = useState<SessionUser | null>(() => getSessionUser());
   const [activeTab, setActiveTab] = useState<NavTab>('overview');
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [showOnboarding, setShowOnboarding] = useState(false);
 
   const handleToggleTheme = useCallback((e?: React.MouseEvent<HTMLButtonElement>) => {
     const nextTheme: 'light' | 'dark' = theme === 'light' ? 'dark' : 'light';
@@ -319,6 +322,7 @@ export default function App() {
         <LoginView
           onAuthenticated={(u) => {
             setUser(u);
+            setShowOnboarding(true);
             notify({ variant: 'success', title: `Selamat datang, ${u.full_name}` });
           }}
         />
@@ -390,6 +394,15 @@ export default function App() {
           >
             Papan Kanban
             <ArrowRight className="h-3 w-3" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowOnboarding(true)}
+            aria-label="Buka panduan onboarding interaktif"
+            title="Panduan Singkat Workspace"
+            className="hidden h-8 w-8 items-center justify-center rounded-full border border-white/25 text-[#D4F33D] hover:bg-white/10 sm:flex"
+          >
+            <Sparkles className="h-3.5 w-3.5" />
           </button>
           <button
             type="button"
@@ -678,6 +691,17 @@ export default function App() {
           setConflictState({ open: false, entityLabel: '', message: '' });
           await refreshAll();
           notify({ variant: 'info', title: 'Data terbaru berhasil dimuat ulang' });
+        }}
+      />
+
+      <OnboardingModal
+        open={showOnboarding}
+        user={user}
+        theme={theme}
+        onToggleTheme={() => handleToggleTheme()}
+        onComplete={(targetTab) => {
+          setShowOnboarding(false);
+          if (targetTab) setActiveTab(targetTab);
         }}
       />
 

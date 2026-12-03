@@ -12,7 +12,10 @@ import {
   ArrowRight,
   BellRing,
   SlidersHorizontal,
-  AlertTriangle
+  AlertTriangle,
+  Sparkles,
+  Coffee,
+  Zap
 } from 'lucide-react';
 import {
   ENUMS,
@@ -62,6 +65,22 @@ export const NotionHeroOverview: React.FC<NotionHeroOverviewProps> = ({
   onOpenKanban,
   onOpenTask
 }) => {
+  const [dailyMood, setDailyMood] = useState<'ready' | 'deep' | 'calm'>('ready');
+  const moodTips: Record<'ready' | 'deep' | 'calm', { title: string; note: string }> = {
+    ready: {
+      title: 'Mode Eksekusi Cepat',
+      note: 'Tuntaskan 1 tugas paling dekat tenggatnya dulu — momentum kecil di awal mempermudah langkah berikutnya.'
+    },
+    deep: {
+      title: 'Mode Fokus Mendalam',
+      note: 'Sembunyikan sidebar (⌘B), pilih 1 tugas Animasi/Coding utama, dan bekerja dalam blok 25 menit tanpa distraksi.'
+    },
+    calm: {
+      title: 'Ritme Tenang & Terukur',
+      note: 'Ambil napas sejenak. Mulai dari merapikan catatan SOP atau berdiskusi singkat dengan Lead bila ada hambatan.'
+    }
+  };
+
   const stats = useMemo(() => {
     const total = tasks.length;
     const done = tasks.filter((t) => Number(t.progress_pct ?? (t.status === 'DONE' ? 100 : 0)) === 100).length;
@@ -105,6 +124,56 @@ export const NotionHeroOverview: React.FC<NotionHeroOverviewProps> = ({
             <span className="tabular-nums font-bold">{loading ? '-' : `${stats.done} dari ${stats.total}`}</span> tugas tim selesai ({stats.pct}%), dengan{' '}
             <span className="tabular-nums font-bold">{stats.myActive.length} tugas aktif</span> atas nama Anda.
           </p>
+        </div>
+      </div>
+
+      {/* Daily Energy & Motivation Check-In (Mental & Focus Support) */}
+      <div
+        className="flex flex-wrap items-center justify-between gap-3 border p-4 shadow-sm"
+        style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+      >
+        <div className="flex items-start gap-3">
+          <span
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border-2"
+            style={{ backgroundColor: 'var(--accent-soft-bg)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+          >
+            <Sparkles className="h-4 w-4" />
+          </span>
+          <div className="text-xs">
+            <p className="font-extrabold" style={{ color: 'var(--text-primary)' }}>
+              {moodTips[dailyMood].title}
+            </p>
+            <p className="mt-0.5 italic" style={{ color: 'var(--text-secondary)' }}>
+              “{moodTips[dailyMood].note}”
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {(
+            [
+              ['ready', 'Siap Eksekusi', Zap],
+              ['deep', 'Fokus Mendalam', Sparkles],
+              ['calm', 'Ritme Tenang', Coffee]
+            ] as const
+          ).map(([id, label, Icon]) => {
+            const active = dailyMood === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setDailyMood(id)}
+                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border-2 px-3 text-[11px] font-bold transition-transform active:scale-95"
+                style={
+                  active
+                    ? { backgroundColor: 'var(--forest-solid)', color: '#D4F33D', borderColor: 'var(--forest-solid)' }
+                    : { backgroundColor: 'var(--bg-base)', color: 'var(--text-secondary)', borderColor: 'var(--border-subtle)' }
+                }
+              >
+                <Icon className="h-3.5 w-3.5" />
+                {label}
+              </button>
+            );
+          })}
         </div>
       </div>
 

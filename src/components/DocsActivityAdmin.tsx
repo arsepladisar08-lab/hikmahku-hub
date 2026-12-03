@@ -233,7 +233,7 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         {/* Explorer Pane */}
         <div
-          className="rounded-[8px] border p-3 lg:col-span-4"
+          className="border p-3.5 shadow-sm lg:col-span-3"
           style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
         >
           <div className="space-y-2 pb-3">
@@ -317,7 +317,7 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
 
         {/* Editor & Preview Pane */}
         <div
-          className="rounded-[8px] border p-4 lg:col-span-8"
+          className="border p-5 shadow-sm lg:col-span-9"
           style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
         >
           {selectedDoc ? (
@@ -481,47 +481,51 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
                   />
                 </div>
 
-                {editGdocsUrl.startsWith('https://docs.google.com/') && showGdocsSplit && (
-                  <div className="overflow-hidden rounded-[12px] border-2" style={{ borderColor: 'var(--border-subtle)' }}>
-                    <div className="flex items-center justify-between border-b px-3 py-2 text-xs font-bold" style={{ backgroundColor: 'var(--bg-interactive)', borderColor: 'var(--border-subtle)' }}>
-                      <span>Pratinjau Split Google Docs</span>
-                      <a href={editGdocsUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 underline">
-                        <ExternalLink className="h-3.5 w-3.5" />
-                        Buka Penuh
-                      </a>
-                    </div>
-                    <iframe
-                      title="Pratinjau Google Docs"
-                      src={toGoogleDocsPreviewUrl(editGdocsUrl)}
-                      className="h-[420px] w-full bg-white"
-                      loading="lazy"
-                    />
-                  </div>
-                )}
-
-                {mode === 'edit' ? (
+                <div className={editGdocsUrl.startsWith('https://docs.google.com/') && showGdocsSplit ? 'grid grid-cols-1 gap-4 xl:grid-cols-2' : 'space-y-3'}>
                   <div>
-                    <label htmlFor="doc-content" className="mb-1 block text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
-                      Konten Markdown (maks 45.000 karakter)
-                    </label>
-                    <textarea
-                      id="doc-content"
-                      rows={10}
-                      maxLength={45000}
-                      value={editContent}
-                      onChange={(e) => setEditContent(e.target.value)}
-                      className="w-full rounded-[6px] border p-3 font-mono text-xs leading-relaxed"
-                      style={{ backgroundColor: 'var(--bg-base)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
-                    />
+                    {mode === 'edit' ? (
+                      <div>
+                        <label htmlFor="doc-content" className="mb-1.5 block text-xs font-bold" style={{ color: 'var(--text-secondary)' }}>
+                          Ringkasan &amp; Catatan Markdown
+                        </label>
+                        <textarea
+                          id="doc-content"
+                          rows={14}
+                          maxLength={45000}
+                          value={editContent}
+                          onChange={(e) => setEditContent(e.target.value)}
+                          className="w-full rounded-[10px] border p-3.5 font-mono text-xs leading-relaxed"
+                          style={{ backgroundColor: 'var(--bg-base)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+                        />
+                      </div>
+                    ) : (
+                      <div
+                        className="min-h-[360px] whitespace-pre-wrap rounded-[10px] border p-4 text-sm leading-relaxed"
+                        style={{ backgroundColor: 'var(--bg-base)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+                      >
+                        {editContent || 'Belum ada isi dokumen.'}
+                      </div>
+                    )}
                   </div>
-                ) : (
-                  <div
-                    className="min-h-[220px] whitespace-pre-wrap rounded-[6px] border p-4 text-sm leading-relaxed"
-                    style={{ backgroundColor: 'var(--bg-base)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
-                  >
-                    {editContent || 'Belum ada isi dokumen.'}
-                  </div>
-                )}
+
+                  {editGdocsUrl.startsWith('https://docs.google.com/') && showGdocsSplit && (
+                    <div className="flex flex-col overflow-hidden rounded-[12px] border-2" style={{ borderColor: 'var(--border-subtle)' }}>
+                      <div className="flex items-center justify-between border-b px-3.5 py-2 text-xs font-extrabold" style={{ backgroundColor: 'var(--bg-interactive)', borderColor: 'var(--border-subtle)' }}>
+                        <span>Split Tab Google Docs</span>
+                        <a href={editGdocsUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 underline">
+                          <ExternalLink className="h-3.5 w-3.5" />
+                          Buka Penuh
+                        </a>
+                      </div>
+                      <iframe
+                        title="Pratinjau Google Docs"
+                        src={toGoogleDocsPreviewUrl(editGdocsUrl)}
+                        className="min-h-[460px] w-full flex-1 bg-white"
+                        loading="lazy"
+                      />
+                    </div>
+                  )}
+                </div>
               </form>
 
               <PrivateFileUploader
