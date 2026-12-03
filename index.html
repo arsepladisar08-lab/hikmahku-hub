@@ -3,7 +3,61 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      (function () {
+        function isExtensionFetchError(filename, message, stack) {
+          var src = String(filename || '') + ' ' + String(stack || '');
+          var msg = String(message || '');
+          var fromExtension =
+            src.indexOf('chrome-extension://') !== -1 ||
+            src.indexOf('moz-extension://') !== -1;
+          var isFetchGetterErr =
+            msg.indexOf('Cannot set property fetch of') !== -1 &&
+            msg.indexOf('only a getter') !== -1;
+          return fromExtension && isFetchGetterErr;
+        }
+        window.addEventListener(
+          'error',
+          function (event) {
+            if (
+              isExtensionFetchError(
+                event.filename,
+                event.message,
+                event.error && event.error.stack
+              )
+            ) {
+              event.preventDefault();
+              event.stopImmediatePropagation();
+            }
+          },
+          true
+        );
+        window.addEventListener(
+          'unhandledrejection',
+          function (event) {
+            var reason = event.reason;
+            if (
+              reason &&
+              isExtensionFetchError('', reason.message, reason.stack)
+            ) {
+              event.preventDefault();
+              event.stopImmediatePropagation();
+            }
+          },
+          true
+        );
+      })();
+    </script>
     <title>Hikmahku Hub — Soft Neo-Brutalist Workspace</title>
+    <meta
+      name="description"
+      content="Internal creative and technology workspace for managing projects, Kanban workflows, Notion-style task tracking, Markdown/Google Docs SOPs, and private Drive attachments."
+    />
+    <meta property="og:title" content="Hikmahku Hub" />
+    <meta
+      property="og:description"
+      content="Internal creative and technology workspace for managing projects, Kanban workflows, Notion-style task tracking, Markdown/Google Docs SOPs, and private Drive attachments."
+    />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link

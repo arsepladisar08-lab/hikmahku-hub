@@ -58,6 +58,8 @@ export const LoginView: React.FC<LoginViewProps> = ({ onAuthenticated }) => {
   const [altPin, setAltPin] = useState('');
 
   const googleBtnRef = useRef<HTMLDivElement | null>(null);
+  const onAuthenticatedRef = useRef(onAuthenticated);
+  onAuthenticatedRef.current = onAuthenticated;
   const simMode = isSimulationMode();
   const googleClientId = getGoogleClientId();
 
@@ -73,31 +75,35 @@ export const LoginView: React.FC<LoginViewProps> = ({ onAuthenticated }) => {
     if (!googleClientId || !googleBtnRef.current || altStep) return;
     const initGis = () => {
       if (!window.google?.accounts?.id || !googleBtnRef.current) return;
-      window.google.accounts.id.initialize({
-        client_id: googleClientId,
-        callback: async (resp: { credential: string }) => {
-          if (!resp.credential) return;
-          setLoading(true);
-          setError('');
-          const res = await callGas<{ token?: string; user?: SessionUser; email?: string }>(
-            'auth.google',
-            { idToken: resp.credential },
-            { skipAuth: true }
-          );
-          setLoading(false);
-          if (isEnvelopeOk(res) && res.data?.token && res.data?.user) {
-            setSession(res.data.token, res.data.user);
-            onAuthenticated(res.data.user);
-          } else if (res.meta?.requiresAlternateConfirm) {
-            setAltEmail(String(res.data?.email || ''));
-            setAltStep(true);
+      const win = window as Window & { __hikmahkuGisInitClientId?: string };
+      if (win.__hikmahkuGisInitClientId !== googleClientId) {
+        window.google.accounts.id.initialize({
+          client_id: googleClientId,
+          callback: async (resp: { credential: string }) => {
+            if (!resp.credential) return;
+            setLoading(true);
             setError('');
-          } else {
-            if (res.meta?.retryAfterSeconds) setRetrySeconds(res.meta.retryAfterSeconds);
-            setError(res.message || 'Gagal masuk dengan akun Google.');
+            const res = await callGas<{ token?: string; user?: SessionUser; email?: string }>(
+              'auth.google',
+              { idToken: resp.credential },
+              { skipAuth: true }
+            );
+            setLoading(false);
+            if (isEnvelopeOk(res) && res.data?.token && res.data?.user) {
+              setSession(res.data.token, res.data.user);
+              onAuthenticatedRef.current(res.data.user);
+            } else if (res.meta?.requiresAlternateConfirm) {
+              setAltEmail(String(res.data?.email || ''));
+              setAltStep(true);
+              setError('');
+            } else {
+              if (res.meta?.retryAfterSeconds) setRetrySeconds(res.meta.retryAfterSeconds);
+              setError(res.message || 'Gagal masuk dengan akun Google.');
+            }
           }
-        }
-      });
+        });
+        win.__hikmahkuGisInitClientId = googleClientId;
+      }
       googleBtnRef.current.innerHTML = '';
       window.google.accounts.id.renderButton(googleBtnRef.current, {
         theme: 'outline',
@@ -109,7 +115,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onAuthenticated }) => {
     };
     const timer = window.setTimeout(initGis, 300);
     return () => window.clearTimeout(timer);
-  }, [googleClientId, onAuthenticated, altStep]);
+  }, [googleClientId, altStep]);
 
   async function handlePassphraseSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -238,18 +244,31 @@ export const LoginView: React.FC<LoginViewProps> = ({ onAuthenticated }) => {
               {/* Waveform */}
               <rect x="24" y="76" width="210" height="48" rx="10" fill="#0B1E16" stroke="#2D5A46" strokeWidth="1.5" />
               <g fill="#D4F33D">
-                <rect x="40" y="96" width="5" height="16" rx="2" />
-                <rect x="52" y="88" width="5" height="32" rx="2" />
-                <rect x="64" y="92" width="5" height="24" rx="2" />
-                <rect x="76" y="84" width="5" height="40" rx="2" />
-                <rect x="88" y="94" width="5" height="20" rx="2" />
-                <rect x="100" y="86" width="5" height="36" rx="2" />
-                <rect x="112" y="95" width="5" height="18" rx="2" />
-                <rect x="124" y="89" width="5" height="30" rx="2" />
-                <rect x="136" y="97" width="5" height="14" rx="2" />
-                <rect x="148" y="85" width="5" height="38" rx="2" />
-                <rect x="160" y="92" width="5" height="24" rx="2" />
-                <rect x="172" y="96" width="5" height="16" rx="2" />
+                {[
+                  { x: 40, y: 96, h: 16, d: '0ms' },
+                  { x: 52, y: 88, h: 32, d: '160ms' },
+                  { x: 64, y: 92, h: 24, d: '320ms' },
+                  { x: 76, y: 84, h: 40, d: '480ms' },
+                  { x: 88, y: 94, h: 20, d: '640ms' },
+                  { x: 100, y: 86, h: 36, d: '800ms' },
+                  { x: 112, y: 95, h: 18, d: '960ms' },
+                  { x: 124, y: 89, h: 30, d: '1120ms' },
+                  { x: 136, y: 97, h: 14, d: '1280ms' },
+                  { x: 148, y: 85, h: 38, d: '1440ms' },
+                  { x: 160, y: 92, h: 24, d: '1600ms' },
+                  { x: 172, y: 96, h: 16, d: '1760ms' }
+                ].map((bar) => (
+                  <rect
+                    key={bar.x}
+                    x={bar.x}
+                    y={bar.y}
+                    width="5"
+                    height={bar.h}
+                    rx="2"
+                    className="nb-wave-bar"
+                    style={{ animationDelay: bar.d }}
+                  />
+                ))}
               </g>
               {/* Progress Ring Card */}
               <rect x="252" y="28" width="180" height="96" rx="12" fill="#FFFFFF" stroke="#0E2A1E" strokeWidth="2" />

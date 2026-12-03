@@ -1,0 +1,142 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {
+  addWorkdaysInclusive,
+  computeHoldWorkdays,
+  computeNotionTaskMetrics,
+  countWorkdaysInclusive,
+  filterAndSortTrackerTasks,
+  getSortedPersonelNames
+} from './notionFormulas';
+import type { TaskRecord } from '../types/contract';
+
+test('Hold working days matches Notion inclusive Mon-Fri rule', () => {
+  // TSK-197: 2026-11-24 (Tue) to 2026-11-27 (Fri) = 4 workdays
+  assert.equal(computeHoldWorkdays('2026-11-24', '2026-11-27'), 4);
+  // TSK-194: single day hold 2026-11-24 to 2026-11-24 = 1 workday
+  assert.equal(computeHoldWorkdays('2026-11-24', '2026-11-24'), 1);
+  // TSK-168: 2026-10-30 (Fri) to 2026-11-10 (Tue) = 8 workdays
+  assert.equal(computeHoldWorkdays('2026-10-30', '2026-11-10'), 8);
+  // Open hold counts through todayIso (TSK-084: 2026-08-27 to 2026-12-02 = 70 workdays)
+  assert.equal(computeHoldWorkdays('2026-08-27', '', '2026-12-02'), 70);
+  // Invalid reverse hold range returns 0
+  assert.equal(computeHoldWorkdays('2026-11-27', '2026-11-24'), 0);
+});
+
+test('Deadline formula adds Durasi + Revisi + Hold in working days and handles weekend starts', () => {
+  // TSK-194: start 2026-11-17, dur=4, rev=3, hold=1 => total 8 workdays => 2026-11-26
+  assert.equal(addWorkdaysInclusive('2026-11-17', 4 + 3 + 1), '2026-11-26');
+  // TSK-195: start 2026-11-18, dur=4, rev=4, hold=0 => total 8 workdays => 2026-11-27
+  assert.equal(addWorkdaysInclusive('2026-11-18', 4 + 4), '2026-11-27');
+  // TSK-144: weekend start 2026-10-10 (Sat), dur=3 => Mon 12, Tue 13, Wed 14 => 2026-10-14
+  assert.equal(addWorkdaysInclusive('2026-10-10', 3), '2026-10-14');
+  // TSK-076: weekend start 2026-08-08 (Sat), dur=1 => Mon 2026-08-10
+  assert.equal(addWorkdaysInclusive('2026-08-08', 1), '2026-08-10');
+});
+
+test('Matches 100% of closed Hold & Deadline records in public/notion-tasks-reference.json', () => {
+  const raw = JSON.parse(
+    fs.readFileSync('public/notion-tasks-reference.json', 'utf8')
+  ) as Array<{
+    id: string;
+    tanggal_mulai: string;
+    durasi_pengerjaan: number;
+    durasi_revisi: number;
+    mulai_hold: string;
+    selesai_hold: string;
+    hold_hari_kerja: number;
+    tanggal_tenggat_terbaru: string;
+  }>;
+
+  for (const row of raw) {
+    if (row.mulai_hold && row.selesai_hold) {
+      assert.equal(
+        countWorkdaysInclusive(row.mulai_hold, row.selesai_hold),
+        row.hold_hari_kerja,
+        `Hold mismatch on ${row.id}`
+      );
+    }
+    if (row.tanggal_mulai && row.durasi_pengerjaan > 0) {
+      const total = (row.durasi_pengerjaan || 0) + (row.durasi_revisi || 0) + (row.hold_hari_kerja || 0);
+      assert.equal(
+        addWorkdaysInclusive(row.tanggal_mulai, total),
+        row.tanggal_tenggat_terbaru,
+        `Due date mismatch on ${row.id}`
+      );
+    }
+  }
+});
+
+test('computeNotionTaskMetrics calculates progress, hold, revisi, validation, and warnings', () => {
+  const result = computeNotionTaskMetrics({
+    jenis_tugas: 'Animasi',
+    status_stages: ['Asetting', 'Asetting & Editing', 'Revisi'],
+    tanggal_mulai: '2026-11-17',
+    durasi_pengerjaan: 4,
+    durasi_revisi: 3,
+    mulai_hold: '2026-11-24',
+    selesai_hold: '2026-11-24',
+    todayIso: '2026-11-26'
+  });
+
+  assert.equal(result.hold_hari_kerja, 1);
+  assert.equal(result.total_hari_kerja, 8);
+  assert.equal(result.effective_due_date, '2026-11-26');
+  assert.equal(result.progress_pct, 50);
+  assert.equal(result.tahap_berikutnya, 'Editing');
+  assert.equal(result.peringatan_deadline, 'Hari Ini!');
+  assert.equal(result.validasi_status, 'Sesuai alur');
+});
+
+test('Task Tracker sorting supports Nama Personel (A-Z) and Tanggal Mulai (Terbaru-Lama)', () => {
+  const baseTask = (overrides: Partial<TaskRecord>): TaskRecord => ({
+    id: '1',
+    project_id: 'P1',
+    task_key: 'HIK-1',
+    title: 'Tugas',
+    description: '',
+    status: 'TODO',
+    priority: 'MEDIUM',
+    assignee_email: 'a@hikmahku.internal',
+    assignee_name: 'Zuhri',
+    due_date: '2026-12-10',
+    auto_deadline_rule: 'MANUAL',
+    sla_days: 4,
+    board_order: 1,
+    file_id: '',
+    file_url: '',
+    file_name: '',
+    comment_count: 0,
+    is_archived: false,
+    created_by: 'admin@hikmahku.internal',
+    created_at: '2026-11-01T00:00:00Z',
+    updated_at: '2026-11-01T00:00:00Z',
+    is_seed: false,
+    ...overrides
+  });
+
+  const sample: TaskRecord[] = [
+    baseTask({ id: '1', assignee_name: 'Zuhri', tanggal_mulai: '2026-10-10' }),
+    baseTask({ id: '2', assignee_name: 'Aisyah Putri', tanggal_mulai: '2026-11-25' }),
+    baseTask({ id: '3', assignee_name: 'fadhilah ramadhana', tanggal_mulai: '2026-11-15' })
+  ];
+
+  // Personel A-Z (case-insensitive)
+  const byName = filterAndSortTrackerTasks(sample, { sortBy: 'assignee_asc' });
+  assert.deepEqual(
+    byName.map((t) => t.assignee_name),
+    ['Aisyah Putri', 'fadhilah ramadhana', 'Zuhri']
+  );
+
+  // Tanggal Mulai Terbaru -> Lama
+  const byStartDesc = filterAndSortTrackerTasks(sample, { sortBy: 'start_desc' });
+  assert.deepEqual(
+    byStartDesc.map((t) => t.tanggal_mulai),
+    ['2026-11-25', '2026-11-15', '2026-10-10']
+  );
+
+  // Personel dropdown sorted A-Z
+  const sortedNames = getSortedPersonelNames(['Zuhri', 'Septian'], sample);
+  assert.deepEqual(sortedNames, ['Aisyah Putri', 'fadhilah ramadhana', 'Septian', 'Zuhri']);
+});

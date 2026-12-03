@@ -31,13 +31,13 @@ export const ConflictRecoveryModal: React.FC<ConflictRecoveryModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+      className="nb-drawer-backdrop fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="conflict-recovery-title"
     >
       <div
-        className="w-full max-w-md rounded-[10px] border p-5 shadow-md"
+        className="nb-modal-panel w-full max-w-md rounded-[10px] border p-5 shadow-md"
         style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
       >
         <div className="flex items-start justify-between gap-3">

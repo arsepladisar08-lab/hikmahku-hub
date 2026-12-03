@@ -172,7 +172,7 @@ export const PrivateFileUploader: React.FC<PrivateFileUploaderProps> = ({
           style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
         >
           <div className="flex min-w-0 items-center gap-2.5">
-            <FileText className="h-5 w-5 shrink-0" style={{ color: 'var(--accent-solid)' }} />
+            <FileText className="h-5 w-5 shrink-0" style={{ color: 'var(--accent-text)' }} />
             <div className="min-w-0">
               <p className="truncate text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
                 {fileName || 'Lampiran Tersimpan'}
@@ -222,7 +222,7 @@ export const PrivateFileUploader: React.FC<PrivateFileUploaderProps> = ({
           className="flex min-h-[76px] cursor-pointer flex-col items-center justify-center rounded-[6px] border border-dashed px-4 py-3 text-center transition-colors hover:bg-[var(--bg-interactive)]"
           style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
         >
-          <Upload className="mb-1 h-4 w-4" style={{ color: 'var(--accent-solid)' }} />
+          <Upload className="mb-1 h-4 w-4" style={{ color: 'var(--accent-text)' }} />
           <span className="text-xs font-medium" style={{ color: 'var(--text-primary)' }}>
             Pilih Gambar (kompresi ~1 MB) atau PDF (maks 5 MB)
           </span>
@@ -233,7 +233,7 @@ export const PrivateFileUploader: React.FC<PrivateFileUploaderProps> = ({
       )}
 
       {(state === 'compressing' || state === 'uploading') && (
-        <div className="mt-2.5 flex items-center gap-2 text-xs font-medium" style={{ color: 'var(--accent-solid)' }}>
+        <div className="mt-2.5 flex items-center gap-2 text-xs font-medium" style={{ color: 'var(--accent-text)' }}>
           <Loader2 className="h-3.5 w-3.5 animate-spin" />
           {state === 'compressing' ? 'Memproses & mengompresi berkas...' : 'Mengunggah aman ke Google Drive Private...'}
         </div>

@@ -15,6 +15,7 @@
   --border-subtle: #0E2A1E;
   --border-focus: #0E2A1E;
   --accent-solid: #D4F33D;
+  --accent-text: #047857;
   --accent-text-on-solid: #0E2A1E;
   --accent-soft-bg: #F2FCD0;
   --accent-soft-text: #0E2A1E;
@@ -47,6 +48,7 @@
   --border-subtle: #2B4C3C;
   --border-focus: #D4F33D;
   --accent-solid: #D4F33D;
+  --accent-text: #D4F33D;
   --accent-text-on-solid: #0E2A1E;
   --accent-soft-bg: #1E331B;
   --accent-soft-text: #D4F33D;
@@ -98,10 +100,11 @@ button[style*="var(--accent-solid)"] {
   box-shadow: var(--nb-shadow-sm);
   border-radius: 9999px !important;
   font-weight: 800;
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 150ms cubic-bezier(0.16, 1, 0.3, 1), opacity 150ms ease;
 }
 
 button[style*="var(--accent-solid)"]:hover:not(:disabled) {
-  transform: translate(-1px, -1px);
+  transform: translate(-1.5px, -1.5px);
   box-shadow: var(--nb-shadow-md);
 }
 
@@ -115,6 +118,188 @@ select,
 textarea {
   border-width: 2px !important;
   border-radius: 12px !important;
+  transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+}
+
+/* ============================================================================
+ * Micro-Interactions & Animated Transitions (GPU Compositor-Only)
+ * ============================================================================ */
+
+@keyframes nbViewEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes nbStaggerIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes nbFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes nbDrawerInRight {
+  from {
+    opacity: 0.75;
+    transform: translateX(32px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes nbDrawerInUp {
+  from {
+    opacity: 0.75;
+    transform: translateY(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes nbModalPop {
+  from {
+    opacity: 0;
+    transform: scale(0.95) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes nbToastIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes nbWavePulse {
+  0%, 100% {
+    transform: scaleY(0.76);
+  }
+  50% {
+    transform: scaleY(1.12);
+  }
+}
+
+.nb-view-enter {
+  animation: nbViewEnter 220ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.nb-stagger-item {
+  animation: nbStaggerIn 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(min(var(--stagger-index, 0), 8) * 35ms);
+}
+
+.nb-interactive-card {
+  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 160ms cubic-bezier(0.16, 1, 0.3, 1), border-color 150ms ease;
+}
+
+.nb-interactive-card:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: var(--nb-shadow-md) !important;
+}
+
+.nb-interactive-card:active {
+  transform: translate(1px, 1px);
+  box-shadow: var(--nb-shadow-sm) !important;
+}
+
+.nb-chip-toggle {
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 140ms cubic-bezier(0.16, 1, 0.3, 1), background-color 140ms ease, color 140ms ease;
+}
+
+.nb-chip-toggle:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: var(--nb-shadow-sm);
+}
+
+.nb-chip-toggle:active:not(:disabled) {
+  transform: translateY(1px) scale(0.97);
+  box-shadow: none;
+}
+
+.nb-nav-item {
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1), background-color 150ms ease, color 150ms ease;
+}
+
+.nb-nav-item:hover {
+  transform: translateX(3px);
+}
+
+.nb-nav-item .nb-nav-chip {
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.nb-nav-item:hover .nb-nav-chip {
+  transform: rotate(-4deg) scale(1.06);
+}
+
+.nb-row-hover {
+  transition: background-color 140ms ease;
+}
+
+.nb-progress-fill {
+  transition: width 360ms cubic-bezier(0.16, 1, 0.3, 1), background-color 220ms ease;
+}
+
+.nb-ring-progress {
+  transition: stroke-dashoffset 600ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.nb-drawer-backdrop {
+  animation: nbFadeIn 180ms ease-out both;
+}
+
+.nb-drawer-panel {
+  animation: nbDrawerInUp 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (min-width: 768px) {
+  .nb-drawer-panel {
+    animation: nbDrawerInRight 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+}
+
+.nb-modal-panel {
+  animation: nbModalPop 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.nb-toast-enter {
+  animation: nbToastIn 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.nb-wave-bar {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: nbWavePulse 2.4s ease-in-out infinite;
 }
 
 .tabular-nums { font-variant-numeric: tabular-nums; }

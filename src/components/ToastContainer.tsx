@@ -24,14 +24,14 @@ export const ToastContainer: React.FC<ToastContainerProps> = ({ toasts, onDismis
           ) : t.variant === 'warning' ? (
             <AlertTriangle className="h-4 w-4 shrink-0" style={{ color: 'var(--warning-solid)' }} />
           ) : (
-            <Info className="h-4 w-4 shrink-0" style={{ color: 'var(--accent-solid)' }} />
+            <Info className="h-4 w-4 shrink-0" style={{ color: 'var(--accent-text)' }} />
           );
 
         return (
           <div
             key={t.id}
             role="status"
-            className="flex items-start justify-between gap-3 rounded-[8px] border p-3 shadow-md"
+            className="nb-toast-enter flex items-start justify-between gap-3 rounded-[8px] border p-3 shadow-md"
             style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
           >
             <div className="flex items-start gap-2.5">

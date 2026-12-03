@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   FileText,
   Plus,
@@ -108,6 +108,16 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
     setEditGdocsUrl(doc.gdocs_url || '');
   }
 
+  useEffect(() => {
+    if (!selectedDoc) return;
+    setEditTitle(selectedDoc.title);
+    setEditCat(selectedDoc.category);
+    setEditTags(selectedDoc.tags);
+    setEditStatus(selectedDoc.status);
+    setEditContent(selectedDoc.content_markdown);
+    setEditGdocsUrl(selectedDoc.gdocs_url || '');
+  }, [selectedDoc?.id, selectedDoc?.updated_at]);
+
   const filteredDocs = useMemo(() => {
     const q = search.trim().toLowerCase();
     return documents.filter((d) => {
@@ -143,6 +153,7 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
       setNewTitle('');
       setNewTags('');
       setNewContent('');
+      setNewGdocsUrl('');
       onNotify({ variant: 'success', title: 'Dokumen baru dibuat' });
       await onRefreshAll();
       if (res.data?.item) selectDoc(res.data.item);
@@ -800,7 +811,7 @@ export const ActivityView: React.FC<ActivityViewProps> = ({ projects, activity, 
                   className="rounded-[4px] px-1.5 py-0.5 text-[10px] font-semibold"
                   style={
                     a.entry_type === 'COMMENT'
-                      ? { backgroundColor: 'var(--bg-interactive)', color: 'var(--accent-solid)' }
+                      ? { backgroundColor: 'var(--bg-interactive)', color: 'var(--accent-text)' }
                       : { backgroundColor: 'var(--bg-base)', color: 'var(--text-helper)' }
                   }
                 >

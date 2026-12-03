@@ -18,6 +18,15 @@ import type {
   TaskRecord
 } from '../types/contract';
 import { ENUMS } from '../types/contract';
+import {
+  isSimulationEnv,
+  resolveExecUrl,
+  resolveGoogleClientId
+} from './envConfig';
+import {
+  computeNotionTaskMetrics,
+  getDefaultDurationForJenis
+} from './notionFormulas';
 
 const SESSION_TOKEN_KEY = 'hikmahku_session_token_v1';
 const SESSION_USER_KEY = 'hikmahku_session_user_v1';
@@ -62,18 +71,17 @@ function notifySessionChange(): void {
 }
 
 export function getConfiguredExecUrl(): string {
-  const envUrl = String(import.meta.env.VITE_GAS_EXEC_URL || '').trim();
-  if (envUrl) return envUrl;
+  let runtimeUrl = '';
   try {
-    return String(window.sessionStorage.getItem(RUNTIME_EXEC_URL_KEY) || '').trim();
+    runtimeUrl = String(window.sessionStorage.getItem(RUNTIME_EXEC_URL_KEY) || '').trim();
   } catch {
-    return '';
+    runtimeUrl = '';
   }
+  return resolveExecUrl(import.meta.env.VITE_GAS_EXEC_URL, runtimeUrl);
 }
 
 export function isSimulationMode(): boolean {
-  const envUrl = String(import.meta.env.VITE_GAS_EXEC_URL || '').trim();
-  return envUrl.length === 0;
+  return isSimulationEnv(import.meta.env.VITE_GAS_EXEC_URL);
 }
 
 export function setSimulationExecUrl(url: string): void {
@@ -91,7 +99,7 @@ export function setSimulationExecUrl(url: string): void {
 }
 
 export function getGoogleClientId(): string {
-  return String(import.meta.env.VITE_GOOGLE_CLIENT_ID || '').trim();
+  return resolveGoogleClientId(import.meta.env.VITE_GOOGLE_CLIENT_ID);
 }
 
 export function setSession(token: string, user: SessionUser): void {
@@ -356,7 +364,21 @@ const simDb: {
       created_by: 'lead.demo@hikmahku.internal',
       created_at: simNowIso(),
       updated_at: simNowIso(),
-      is_seed: true
+      is_seed: true,
+      jenis_tugas: 'Animasi',
+      modul: true,
+      status_stages: 'Asetting, Asetting & Editing, Editing, Finishing',
+      tanggal_mulai: simDatePlus(-6),
+      tanggal_digunakan: simDatePlus(10),
+      durasi_pengerjaan: 4,
+      durasi_revisi: 0,
+      mulai_hold: '',
+      selesai_hold: '',
+      hold_hari_kerja: 0,
+      progress_pct: 100,
+      tahap_berikutnya: 'Selesai',
+      validasi_status: 'Sesuai alur',
+      peringatan_deadline: 'Done'
     },
     {
       id: 'TSK-20261202-0002',
@@ -380,7 +402,21 @@ const simDb: {
       created_by: 'admin.demo@hikmahku.internal',
       created_at: simNowIso(),
       updated_at: simNowIso(),
-      is_seed: true
+      is_seed: true,
+      jenis_tugas: 'Footage',
+      modul: true,
+      status_stages: 'Asetting, Asetting & Editing, Editing, Revisi',
+      tanggal_mulai: simDatePlus(-4),
+      tanggal_digunakan: simDatePlus(7),
+      durasi_pengerjaan: 4,
+      durasi_revisi: 1,
+      mulai_hold: '',
+      selesai_hold: '',
+      hold_hari_kerja: 0,
+      progress_pct: 75,
+      tahap_berikutnya: 'Finishing',
+      validasi_status: 'Sesuai alur',
+      peringatan_deadline: 'On Progress'
     },
     {
       id: 'TSK-20261202-0003',
@@ -404,7 +440,21 @@ const simDb: {
       created_by: 'lead.demo@hikmahku.internal',
       created_at: simNowIso(),
       updated_at: simNowIso(),
-      is_seed: true
+      is_seed: true,
+      jenis_tugas: 'Animasi',
+      modul: false,
+      status_stages: 'Asetting, Asetting & Editing, Hold',
+      tanggal_mulai: simDatePlus(-8),
+      tanggal_digunakan: simDatePlus(3),
+      durasi_pengerjaan: 4,
+      durasi_revisi: 1,
+      mulai_hold: simDatePlus(-3),
+      selesai_hold: simDatePlus(-2),
+      hold_hari_kerja: 2,
+      progress_pct: 50,
+      tahap_berikutnya: 'Hold (Editing)',
+      validasi_status: 'Sesuai alur',
+      peringatan_deadline: 'Terlambat'
     },
     {
       id: 'TSK-20261202-0004',
@@ -428,7 +478,21 @@ const simDb: {
       created_by: 'lead.demo@hikmahku.internal',
       created_at: simNowIso(),
       updated_at: simNowIso(),
-      is_seed: true
+      is_seed: true,
+      jenis_tugas: 'Gambar',
+      modul: true,
+      status_stages: '',
+      tanggal_mulai: simDatePlus(-1),
+      tanggal_digunakan: simDatePlus(6),
+      durasi_pengerjaan: 1,
+      durasi_revisi: 0,
+      mulai_hold: '',
+      selesai_hold: '',
+      hold_hari_kerja: 0,
+      progress_pct: 0,
+      tahap_berikutnya: 'Asetting',
+      validasi_status: 'Sesuai alur',
+      peringatan_deadline: 'On Progress'
     },
     {
       id: 'TSK-20261202-0005',
@@ -452,7 +516,21 @@ const simDb: {
       created_by: 'admin.demo@hikmahku.internal',
       created_at: simNowIso(),
       updated_at: simNowIso(),
-      is_seed: true
+      is_seed: true,
+      jenis_tugas: 'Simulasi Interaktif',
+      modul: false,
+      status_stages: '',
+      tanggal_mulai: simDatePlus(0),
+      tanggal_digunakan: simDatePlus(14),
+      durasi_pengerjaan: 4,
+      durasi_revisi: 0,
+      mulai_hold: '',
+      selesai_hold: '',
+      hold_hari_kerja: 0,
+      progress_pct: 0,
+      tahap_berikutnya: 'Analisis & Desain',
+      validasi_status: 'Sesuai alur',
+      peringatan_deadline: 'On Progress'
     }
   ],
   documents: [
@@ -516,6 +594,14 @@ const simDb: {
   ]
 };
 
+function syncSimProjectCounts(): void {
+  for (const project of simDb.projects) {
+    const projectTasks = simDb.tasks.filter((t) => !t.is_archived && t.project_id === project.id);
+    project.task_count = projectTasks.length;
+    project.completed_task_count = projectTasks.filter((t) => t.status === 'DONE').length;
+  }
+}
+
 function simOk<T>(data: T, message: string): GasEnvelope<T> {
   return {
     status: 'success',
@@ -578,11 +664,10 @@ async function runSimulationAction<T>(
       return simOk({ stepUpToken: 'sim-stepup-' + Date.now(), expiresInSeconds: 300 } as T, 'PIN terverifikasi.');
     case 'auth.setCredentials':
       return simOk({ updated: ['passphrase'] } as T, 'Kredensial diperbarui (simulasi).');
-    case 'projects.list':
-      return simOk(
-        { items: simDb.projects.filter((p) => !p.is_archived), total: simDb.projects.filter((p) => !p.is_archived).length } as T,
-        'Daftar proyek dimuat.'
-      );
+    case 'projects.list': {
+      const items = simDb.projects.filter((p) => !p.is_archived).map((p) => ({ ...p }));
+      return simOk({ items, total: items.length } as T, 'Daftar proyek dimuat.');
+    }
     case 'projects.get': {
       const item = simDb.projects.find((p) => p.id === payload.id);
       return item ? simOk({ item } as T, 'Detail proyek dimuat.') : simErr('Proyek tidak ditemukan.', 'NOT_FOUND');
@@ -622,11 +707,13 @@ async function runSimulationAction<T>(
       return simOk({ item: found } as T, 'Proyek diarsipkan.');
     }
     case 'tasks.list': {
-      const list = simDb.tasks.filter((t) => {
-        if (t.is_archived) return false;
-        if (payload.project_id && t.project_id !== payload.project_id) return false;
-        return true;
-      });
+      const list = simDb.tasks
+        .filter((t) => {
+          if (t.is_archived) return false;
+          if (payload.project_id && t.project_id !== payload.project_id) return false;
+          return true;
+        })
+        .map((t) => ({ ...t }));
       return simOk({ items: list, total: list.length } as T, 'Daftar tugas dimuat.');
     }
     case 'tasks.get': {
@@ -635,20 +722,53 @@ async function runSimulationAction<T>(
     }
     case 'tasks.create': {
       const proj = simDb.projects.find((p) => p.id === payload.project_id);
-      const priority = (String(payload.priority || 'MEDIUM') as TaskRecord['priority']);
+      const priority = String(payload.priority || 'MEDIUM') as TaskRecord['priority'];
+      const status = String(payload.status || 'TODO') as TaskRecord['status'];
+      const jenisTugas = String(payload.jenis_tugas || 'Animasi') as TaskRecord['jenis_tugas'];
+      const statusStages = String(payload.status_stages || '');
+      const tanggalMulai = String(payload.tanggal_mulai || simDatePlus(0));
+      const tanggalDigunakan = String(payload.tanggal_digunakan || '');
+      const durasiPengerjaan =
+        payload.durasi_pengerjaan !== undefined && payload.durasi_pengerjaan !== ''
+          ? Math.max(0, Number(payload.durasi_pengerjaan))
+          : getDefaultDurationForJenis(jenisTugas);
+      const durasiRevisi = Math.max(0, Number(payload.durasi_revisi || 0));
+      const mulaiHold = String(payload.mulai_hold || '');
+      const selesaiHold = String(payload.selesai_hold || '');
       const slaDays = Number(payload.sla_days || ENUMS.SLA_DAYS_BY_PRIORITY[priority] || 5);
+      const autoRule = String(payload.auto_deadline_rule || (payload.due_date ? 'MANUAL' : 'CUSTOM_SLA')) as TaskRecord['auto_deadline_rule'];
+
+      const metrics = computeNotionTaskMetrics({
+        jenis_tugas: jenisTugas,
+        status,
+        status_stages: statusStages,
+        tanggal_mulai: tanggalMulai,
+        durasi_pengerjaan: durasiPengerjaan,
+        durasi_revisi: durasiRevisi,
+        mulai_hold: mulaiHold,
+        selesai_hold: selesaiHold,
+        manual_due_date: String(payload.due_date || '')
+      });
+
+      const dueDate =
+        autoRule === 'MANUAL' && payload.due_date
+          ? String(payload.due_date)
+          : metrics.computed_due_date || String(payload.due_date || simDatePlus(slaDays));
+
       const rec: TaskRecord = {
         id: 'TSK-SIM-' + (simDb.tasks.length + 1),
         project_id: String(payload.project_id),
         task_key: (proj?.project_code || 'HIK') + '-' + (simDb.tasks.length + 1),
         title: String(payload.title || ''),
         description: String(payload.description || ''),
-        status: (String(payload.status || 'TODO') as TaskRecord['status']),
+        status,
         priority,
         assignee_email: String(payload.assignee_email || ''),
-        assignee_name: simDb.allowlist.find((u) => u.email === payload.assignee_email)?.full_name || String(payload.assignee_email || ''),
-        due_date: String(payload.due_date || simDatePlus(slaDays)),
-        auto_deadline_rule: payload.due_date ? 'MANUAL' : 'PRIORITY_SLA',
+        assignee_name:
+          simDb.allowlist.find((u) => u.email === payload.assignee_email)?.full_name ||
+          String(payload.assignee_email || ''),
+        due_date: dueDate,
+        auto_deadline_rule: autoRule,
         sla_days: slaDays,
         board_order: simDb.tasks.length + 1,
         file_id: '',
@@ -659,31 +779,72 @@ async function runSimulationAction<T>(
         created_by: actor?.email || '',
         created_at: simNowIso(),
         updated_at: simNowIso(),
-        is_seed: false
+        is_seed: false,
+        jenis_tugas: jenisTugas,
+        modul: Boolean(payload.modul),
+        status_stages: statusStages,
+        tanggal_mulai: tanggalMulai,
+        tanggal_digunakan: tanggalDigunakan,
+        durasi_pengerjaan: durasiPengerjaan,
+        durasi_revisi: durasiRevisi,
+        mulai_hold: mulaiHold,
+        selesai_hold: selesaiHold,
+        hold_hari_kerja: metrics.hold_hari_kerja,
+        progress_pct: metrics.progress_pct,
+        tahap_berikutnya: metrics.tahap_berikutnya,
+        validasi_status: metrics.validasi_status,
+        peringatan_deadline: metrics.peringatan_deadline
       };
       simDb.tasks.push(rec);
-      return simOk({ item: rec } as T, 'Tugas berhasil dibuat.');
+      syncSimProjectCounts();
+      return simOk({ item: { ...rec } } as T, 'Tugas berhasil dibuat.');
     }
     case 'tasks.update':
     case 'tasks.moveStatus': {
       const found = simDb.tasks.find((t) => t.id === payload.id);
       if (!found) return simErr('Tugas tidak ditemukan.', 'NOT_FOUND');
       Object.assign(found, payload, { updated_at: simNowIso() });
-      return simOk({ item: found } as T, 'Tugas berhasil diperbarui.');
+      if (typeof payload.assignee_email === 'string') {
+        found.assignee_name =
+          simDb.allowlist.find((u) => u.email === payload.assignee_email)?.full_name ||
+          payload.assignee_email;
+      }
+      const metrics = computeNotionTaskMetrics({
+        jenis_tugas: found.jenis_tugas,
+        status: found.status,
+        status_stages: found.status_stages,
+        tanggal_mulai: found.tanggal_mulai,
+        durasi_pengerjaan: found.durasi_pengerjaan,
+        durasi_revisi: found.durasi_revisi,
+        mulai_hold: found.mulai_hold,
+        selesai_hold: found.selesai_hold,
+        manual_due_date: found.due_date
+      });
+      found.hold_hari_kerja = metrics.hold_hari_kerja;
+      if (found.auto_deadline_rule !== 'MANUAL' && metrics.computed_due_date && payload.due_date === undefined) {
+        found.due_date = metrics.computed_due_date;
+      }
+      found.progress_pct = metrics.progress_pct;
+      found.tahap_berikutnya = metrics.tahap_berikutnya;
+      found.validasi_status = metrics.validasi_status;
+      found.peringatan_deadline = metrics.peringatan_deadline;
+      syncSimProjectCounts();
+      return simOk({ item: { ...found } } as T, 'Tugas berhasil diperbarui.');
     }
     case 'tasks.delete': {
       const found = simDb.tasks.find((t) => t.id === payload.id);
       if (!found) return simErr('Tugas tidak ditemukan.', 'NOT_FOUND');
       found.is_archived = true;
+      syncSimProjectCounts();
       return simOk({ item: found } as T, 'Tugas diarsipkan.');
     }
     case 'docs.list': {
-      const list = simDb.documents.filter((d) => !d.is_archived);
+      const list = simDb.documents.filter((d) => !d.is_archived).map((d) => ({ ...d }));
       return simOk({ items: list, total: list.length } as T, 'Daftar dokumen dimuat.');
     }
     case 'docs.get': {
       const item = simDb.documents.find((d) => d.id === payload.id);
-      return item ? simOk({ item } as T, 'Detail dokumen dimuat.') : simErr('Dokumen tidak ditemukan.', 'NOT_FOUND');
+      return item ? simOk({ item: { ...item } } as T, 'Detail dokumen dimuat.') : simErr('Dokumen tidak ditemukan.', 'NOT_FOUND');
     }
     case 'docs.create': {
       const rec: DocumentRecord = {
@@ -693,6 +854,7 @@ async function runSimulationAction<T>(
         title: String(payload.title || ''),
         category: String(payload.category || 'Umum'),
         content_markdown: String(payload.content_markdown || ''),
+        gdocs_url: String(payload.gdocs_url || ''),
         tags: String(payload.tags || ''),
         status: (String(payload.status || 'DRAFT') as DocumentRecord['status']),
         file_id: '',
@@ -706,22 +868,24 @@ async function runSimulationAction<T>(
         is_seed: false
       };
       simDb.documents.unshift(rec);
-      return simOk({ item: rec } as T, 'Dokumen berhasil dibuat.');
+      return simOk({ item: { ...rec } } as T, 'Dokumen berhasil dibuat.');
     }
     case 'docs.update': {
       const found = simDb.documents.find((d) => d.id === payload.id);
       if (!found) return simErr('Dokumen tidak ditemukan.', 'NOT_FOUND');
       Object.assign(found, payload, { last_editor_email: actor?.email || '', updated_at: simNowIso() });
-      return simOk({ item: found } as T, 'Dokumen diperbarui.');
+      return simOk({ item: { ...found } } as T, 'Dokumen diperbarui.');
     }
     case 'docs.delete': {
       const found = simDb.documents.find((d) => d.id === payload.id);
       if (!found) return simErr('Dokumen tidak ditemukan.', 'NOT_FOUND');
       found.is_archived = true;
-      return simOk({ item: found } as T, 'Dokumen diarsipkan.');
+      return simOk({ item: { ...found } } as T, 'Dokumen diarsipkan.');
     }
-    case 'activity.list':
-      return simOk({ items: simDb.activity, total: simDb.activity.length } as T, 'Riwayat aktivitas dimuat.');
+    case 'activity.list': {
+      const items = simDb.activity.map((a) => ({ ...a }));
+      return simOk({ items, total: items.length } as T, 'Riwayat aktivitas dimuat.');
+    }
     case 'comments.create': {
       const rec: ActivityCommentRecord = {
         id: 'ACT-SIM-' + (simDb.activity.length + 1),
@@ -739,6 +903,10 @@ async function runSimulationAction<T>(
         is_seed: false
       };
       simDb.activity.unshift(rec);
+      if (rec.entity_type === 'TASKS') {
+        const task = simDb.tasks.find((t) => t.id === rec.entity_id);
+        if (task) task.comment_count = (task.comment_count || 0) + 1;
+      }
       return simOk({ item: rec } as T, 'Komentar berhasil ditambahkan.');
     }
     case 'file.ticket':
@@ -767,8 +935,10 @@ async function runSimulationAction<T>(
       }
       return simOk({ deleted: true } as T, 'Lampiran dihapus (simulasi).');
     }
-    case 'team.list':
-      return simOk({ items: simDb.allowlist, total: simDb.allowlist.length } as T, 'Daftar tim dimuat.');
+    case 'team.list': {
+      const items = simDb.allowlist.map((u) => ({ ...u }));
+      return simOk({ items, total: items.length } as T, 'Daftar tim dimuat.');
+    }
     case 'team.upsert': {
       const existing = simDb.allowlist.find((u) => u.id === payload.id);
       if (existing) {

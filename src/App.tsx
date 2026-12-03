@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Layers,
   LayoutDashboard,
@@ -55,9 +55,13 @@ export default function App() {
   const [team, setTeam] = useState<AllowlistMember[]>([]);
   const [selectedProjectId, setSelectedProjectId] = useState('');
   const [trackerPreset, setTrackerPreset] = useState<{ jenis?: string; assignee?: string; warn?: string }>({});
+  const [autoOpenCreateTask, setAutoOpenCreateTask] = useState(false);
+  const [pendingTaskId, setPendingTaskId] = useState<string | null>(null);
   const [syncingMore, setSyncingMore] = useState(false);
   const [docsLoaded, setDocsLoaded] = useState(false);
   const [activityLoaded, setActivityLoaded] = useState(false);
+  const docsLoadedRef = useRef(false);
+  const activityLoadedRef = useRef(false);
 
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [stepUpState, setStepUpState] = useState<{
@@ -114,25 +118,33 @@ export default function App() {
   const refreshAll = useCallback(async () => {
     if (!getSessionToken()) return;
     setLoading(true);
-    const [pRes, tFirst, uRes] = await Promise.all([
+    const [pRes, tFirst, uRes, dRes, aRes] = await Promise.all([
       callGas<{ items: ProjectRecord[] }>('projects.list', {}),
       callGas<{ items: TaskRecord[]; total?: number; hasMore?: boolean }>('tasks.list', { limit: 50, offset: 0 }),
-      callGas<{ items: AllowlistMember[] }>('team.list', {})
+      callGas<{ items: AllowlistMember[] }>('team.list', {}),
+      docsLoadedRef.current ? callGas<{ items: DocumentRecord[] }>('docs.list', {}) : Promise.resolve(null),
+      activityLoadedRef.current ? callGas<{ items: ActivityCommentRecord[] }>('activity.list', { limit: 60 }) : Promise.resolve(null)
     ]);
     setLoading(false);
 
-    let nextProjects = projects;
-    let nextTeam = team;
+    let nextProjects: ProjectRecord[] | null = null;
+    let nextTeam: AllowlistMember[] | null = null;
     let accumulatedTasks: TaskRecord[] = [];
 
     if (isEnvelopeOk(pRes)) {
       nextProjects = pRes.data.items || [];
       setProjects(nextProjects);
-      setSelectedProjectId((prev) => prev || nextProjects[0]?.id || '');
+      setSelectedProjectId((prev) => prev || nextProjects?.[0]?.id || '');
     }
     if (isEnvelopeOk(uRes)) {
       nextTeam = uRes.data.items || [];
       setTeam(nextTeam);
+    }
+    if (dRes && isEnvelopeOk(dRes)) {
+      setDocuments(dRes.data.items || []);
+    }
+    if (aRes && isEnvelopeOk(aRes)) {
+      setActivity(aRes.data.items || []);
     }
     if (isEnvelopeOk(tFirst)) {
       accumulatedTasks = tFirst.data.items || [];
@@ -159,9 +171,17 @@ export default function App() {
     }
 
     try {
+      const existingRaw = window.sessionStorage.getItem('hikmahku_data_cache_v1');
+      const existing = existingRaw
+        ? (JSON.parse(existingRaw) as { projects?: ProjectRecord[]; tasks?: TaskRecord[]; team?: AllowlistMember[] })
+        : {};
       window.sessionStorage.setItem(
         'hikmahku_data_cache_v1',
-        JSON.stringify({ projects: nextProjects, tasks: accumulatedTasks, team: nextTeam })
+        JSON.stringify({
+          projects: nextProjects ?? existing.projects ?? [],
+          tasks: accumulatedTasks.length ? accumulatedTasks : existing.tasks ?? [],
+          team: nextTeam ?? existing.team ?? []
+        })
       );
     } catch {
       // Ignore storage quota
@@ -175,14 +195,16 @@ export default function App() {
       void callGas<{ items: DocumentRecord[] }>('docs.list', {}).then((res) => {
         if (isEnvelopeOk(res)) {
           setDocuments(res.data.items || []);
+          docsLoadedRef.current = true;
           setDocsLoaded(true);
         }
       });
     }
-    if ((activeTab === 'activity' || activeTab === 'overview') && !activityLoaded) {
+    if ((activeTab === 'activity' || activeTab === 'overview' || activeTab === 'kanban' || activeTab === 'docs') && !activityLoaded) {
       void callGas<{ items: ActivityCommentRecord[] }>('activity.list', { limit: 60 }).then((res) => {
         if (isEnvelopeOk(res)) {
           setActivity(res.data.items || []);
+          activityLoadedRef.current = true;
           setActivityLoaded(true);
         }
       });
@@ -203,6 +225,15 @@ export default function App() {
   async function handleLogout() {
     await callGas('auth.logout', {});
     clearSession();
+    try {
+      window.sessionStorage.removeItem('hikmahku_data_cache_v1');
+    } catch {
+      // Ignore storage error
+    }
+    docsLoadedRef.current = false;
+    activityLoadedRef.current = false;
+    setDocsLoaded(false);
+    setActivityLoaded(false);
     setUser(null);
     setProjects([]);
     setTasks([]);
@@ -336,7 +367,7 @@ export default function App() {
                   key={item.id}
                   type="button"
                   onClick={() => setActiveTab(item.id)}
-                  className="flex min-h-[42px] w-full items-center gap-2.5 rounded-[12px] px-2.5 text-sm font-bold transition-colors"
+                  className="nb-nav-item flex min-h-[42px] w-full items-center gap-2.5 rounded-[12px] px-2.5 text-sm font-bold"
                   style={
                     active
                       ? { backgroundColor: 'var(--forest-solid)', color: '#FFFFFF' }
@@ -344,7 +375,7 @@ export default function App() {
                   }
                 >
                   <span
-                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px]"
+                    className="nb-nav-chip flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px]"
                     style={{ backgroundColor: item.chipBg, color: '#0E2A1E', border: '1.5px solid #0E2A1E' }}
                   >
                     <Icon className="h-3.5 w-3.5" />
@@ -376,106 +407,117 @@ export default function App() {
 
         {/* Main Content Area */}
         <main className="min-w-0 flex-1 p-4 pb-24 lg:p-7 lg:pb-8">
-          {activeTab === 'overview' && (
-            <div className="mx-auto max-w-6xl space-y-8">
-              <NotionHeroOverview
-                user={user}
-                tasks={tasks}
-                team={team}
-                loading={loading}
-                syncingMore={syncingMore}
-                onOpenTracker={(preset) => {
-                  setTrackerPreset(preset || {});
-                  setActiveTab('tracker');
-                }}
-                onOpenKanban={() => setActiveTab('kanban')}
-                onOpenTask={(t) => {
-                  setSelectedProjectId(t.project_id);
-                  setActiveTab('kanban');
-                }}
-              />
-              <OverviewView
+          <div key={activeTab} className="nb-view-enter">
+            {activeTab === 'overview' && (
+              <div className="mx-auto max-w-6xl space-y-8">
+                <NotionHeroOverview
+                  user={user}
+                  tasks={tasks}
+                  team={team}
+                  loading={loading}
+                  syncingMore={syncingMore}
+                  onOpenTracker={(preset) => {
+                    setTrackerPreset(preset || {});
+                    setActiveTab('tracker');
+                  }}
+                  onOpenKanban={() => setActiveTab('kanban')}
+                  onOpenTask={(t) => {
+                    setSelectedProjectId(t.project_id);
+                    setPendingTaskId(t.id);
+                    setActiveTab('kanban');
+                  }}
+                />
+                <OverviewView
+                  user={user}
+                  projects={projects}
+                  tasks={tasks}
+                  activity={activity}
+                  team={team}
+                  loading={loading}
+                  onRefreshAll={refreshAll}
+                  onOpenProjectBoard={(pid) => {
+                    setSelectedProjectId(pid);
+                    setActiveTab('kanban');
+                  }}
+                  onNotify={notify}
+                  onConflict={handleConflict}
+                  onRequestStepUp={handleRequestStepUp}
+                />
+              </div>
+            )}
+
+            {activeTab === 'tracker' && (
+              <div className="mx-auto max-w-6xl">
+                <NotionTrackerView
+                  key={`${trackerPreset.jenis || ''}-${trackerPreset.assignee || ''}-${trackerPreset.warn || ''}`}
+                  user={user}
+                  tasks={tasks}
+                  team={team}
+                  initialJenis={trackerPreset.jenis}
+                  initialAssignee={trackerPreset.assignee}
+                  initialWarn={trackerPreset.warn}
+                  onSelectTask={(t) => {
+                    setSelectedProjectId(t.project_id);
+                    setPendingTaskId(t.id);
+                    setActiveTab('kanban');
+                  }}
+                  onCreateTaskClick={() => {
+                    setAutoOpenCreateTask(true);
+                    setActiveTab('kanban');
+                  }}
+                />
+              </div>
+            )}
+
+            {activeTab === 'kanban' && (
+              <KanbanBoardView
                 user={user}
                 projects={projects}
                 tasks={tasks}
                 activity={activity}
                 team={team}
                 loading={loading}
+                selectedProjectId={selectedProjectId}
+                onSelectProject={setSelectedProjectId}
+                autoOpenCreate={autoOpenCreateTask}
+                onConsumeAutoOpenCreate={() => setAutoOpenCreateTask(false)}
+                initialActiveTaskId={pendingTaskId}
+                onConsumeInitialActiveTask={() => setPendingTaskId(null)}
                 onRefreshAll={refreshAll}
-                onOpenProjectBoard={(pid) => {
-                  setSelectedProjectId(pid);
-                  setActiveTab('kanban');
-                }}
+                onOpenProjectBoard={setSelectedProjectId}
                 onNotify={notify}
                 onConflict={handleConflict}
                 onRequestStepUp={handleRequestStepUp}
               />
-            </div>
-          )}
+            )}
 
-          {activeTab === 'tracker' && (
-            <div className="mx-auto max-w-6xl">
-              <NotionTrackerView
-                key={`${trackerPreset.jenis || ''}-${trackerPreset.assignee || ''}-${trackerPreset.warn || ''}`}
+            {activeTab === 'docs' && (
+              <DocumentsView
                 user={user}
-                tasks={tasks}
-                team={team}
-                initialJenis={trackerPreset.jenis}
-                initialAssignee={trackerPreset.assignee}
-                initialWarn={trackerPreset.warn}
-                onSelectTask={(t) => {
-                  setSelectedProjectId(t.project_id);
-                  setActiveTab('kanban');
-                }}
-                onCreateTaskClick={() => setActiveTab('kanban')}
+                projects={projects}
+                documents={documents}
+                activity={activity}
+                onRefreshAll={refreshAll}
+                onNotify={notify}
+                onConflict={handleConflict}
+                onRequestStepUp={handleRequestStepUp}
               />
-            </div>
-          )}
+            )}
 
-          {activeTab === 'kanban' && (
-            <KanbanBoardView
-              user={user}
-              projects={projects}
-              tasks={tasks}
-              activity={activity}
-              team={team}
-              loading={loading}
-              selectedProjectId={selectedProjectId}
-              onSelectProject={setSelectedProjectId}
-              onRefreshAll={refreshAll}
-              onOpenProjectBoard={setSelectedProjectId}
-              onNotify={notify}
-              onConflict={handleConflict}
-              onRequestStepUp={handleRequestStepUp}
-            />
-          )}
+            {activeTab === 'activity' && (
+              <ActivityView projects={projects} activity={activity} onRefreshAll={refreshAll} />
+            )}
 
-          {activeTab === 'docs' && (
-            <DocumentsView
-              user={user}
-              projects={projects}
-              documents={documents}
-              activity={activity}
-              onRefreshAll={refreshAll}
-              onNotify={notify}
-              onConflict={handleConflict}
-              onRequestStepUp={handleRequestStepUp}
-            />
-          )}
-
-          {activeTab === 'activity' && (
-            <ActivityView projects={projects} activity={activity} onRefreshAll={refreshAll} />
-          )}
-
-          {activeTab === 'admin' && (
-            <AdminView
-              user={user}
-              team={team}
-              onRefreshAll={refreshAll}
-              onNotify={notify}
-              onRequestStepUp={handleRequestStepUp}
-            />
-          )}
+            {activeTab === 'admin' && (
+              <AdminView
+                user={user}
+                team={team}
+                onRefreshAll={refreshAll}
+                onNotify={notify}
+                onRequestStepUp={handleRequestStepUp}
+              />
+            )}
+          </div>
         </main>
       </div>
 
