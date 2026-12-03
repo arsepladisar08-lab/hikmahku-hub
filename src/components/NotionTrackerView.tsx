@@ -9,11 +9,15 @@ import {
   Clapperboard,
   Image as ImageIcon,
   Code2,
-  ArrowRight
+  ArrowRight,
+  BellRing,
+  SlidersHorizontal,
+  AlertTriangle
 } from 'lucide-react';
 import {
   ENUMS,
   type AllowlistMember,
+  type SessionUser,
   type TaskRecord
 } from '../types/contract';
 
@@ -24,19 +28,31 @@ export function warnBadgeStyle(w?: string): React.CSSProperties {
   return { backgroundColor: 'var(--bg-interactive)', color: 'var(--text-primary)', border: '1.5px solid var(--border-subtle)' };
 }
 
+function getTimeGreeting(): string {
+  const h = new Date().getHours();
+  if (h < 11) return 'Selamat pagi';
+  if (h < 15) return 'Selamat siang';
+  if (h < 18) return 'Selamat sore';
+  return 'Selamat malam';
+}
+
 interface NotionHeroOverviewProps {
+  user: SessionUser;
   tasks: TaskRecord[];
   team: AllowlistMember[];
   loading: boolean;
-  onOpenTracker: (preset?: { jenis?: string; assignee?: string }) => void;
+  syncingMore?: boolean;
+  onOpenTracker: (preset?: { jenis?: string; assignee?: string; warn?: string }) => void;
   onOpenKanban: () => void;
   onOpenTask: (task: TaskRecord) => void;
 }
 
 export const NotionHeroOverview: React.FC<NotionHeroOverviewProps> = ({
+  user,
   tasks,
   team,
   loading,
+  syncingMore = false,
   onOpenTracker,
   onOpenKanban,
   onOpenTask
@@ -46,8 +62,17 @@ export const NotionHeroOverview: React.FC<NotionHeroOverviewProps> = ({
     const done = tasks.filter((t) => Number(t.progress_pct ?? (t.status === 'DONE' ? 100 : 0)) === 100).length;
     const active = tasks.filter((t) => Number(t.progress_pct ?? (t.status === 'DONE' ? 100 : 0)) < 100);
     const pct = total > 0 ? Math.round((done / total) * 100) : 0;
-    return { total, done, active, pct };
-  }, [tasks]);
+
+    const myTasks = tasks.filter(
+      (t) =>
+        t.assignee_name.toLowerCase() === user.full_name.toLowerCase() ||
+        t.assignee_email.toLowerCase() === user.email.toLowerCase()
+    );
+    const myActive = myTasks.filter((t) => Number(t.progress_pct ?? (t.status === 'DONE' ? 100 : 0)) < 100);
+    const myUrgent = myActive.filter((t) => t.peringatan_deadline === 'Terlambat' || t.peringatan_deadline === 'Hari Ini!');
+    const teamLate = active.filter((t) => t.peringatan_deadline === 'Terlambat');
+    return { total, done, active, pct, myActive, myUrgent, teamLate };
+  }, [tasks, user]);
 
   return (
     <div className="space-y-6">
@@ -58,22 +83,76 @@ export const NotionHeroOverview: React.FC<NotionHeroOverviewProps> = ({
             style={{ backgroundColor: 'var(--forest-solid)', color: '#D4F33D' }}
           >
             <Clapperboard className="h-3 w-3" />
-            Workspace Multimedia &amp; Teknologi • P4
+            Multimedia &amp; Teknologi • {user.role}
+            {syncingMore ? ' • Menyinkronkan sisa data...' : ''}
           </span>
           <h1 className="mt-2.5 text-3xl font-extrabold tracking-tight sm:text-4xl" style={{ color: 'var(--text-primary)' }}>
-            Halo,{' '}
+            {getTimeGreeting()},{' '}
             <span
               className="inline-block rounded-[8px] px-2.5 py-0.5"
               style={{ backgroundColor: 'var(--accent-solid)', color: 'var(--accent-text-on-solid)' }}
             >
-              Tim Hikmahku
+              {user.full_name}
             </span>
             .
           </h1>
           <p className="mt-1.5 text-sm font-medium" style={{ color: 'var(--text-helper)' }}>
-            <span className="tabular-nums font-bold">{loading ? '-' : `${stats.done} dari ${stats.total}`}</span> tugas selesai ({stats.pct}%), dengan{' '}
-            <span className="tabular-nums font-bold">{stats.active.length} tugas aktif</span> yang perlu dituntaskan.
+            <span className="tabular-nums font-bold">{loading ? '-' : `${stats.done} dari ${stats.total}`}</span> tugas tim selesai ({stats.pct}%), dengan{' '}
+            <span className="tabular-nums font-bold">{stats.myActive.length} tugas aktif</span> atas nama Anda.
           </p>
+        </div>
+      </div>
+
+      {/* Personal Interactive Reminder Banner */}
+      <div
+        className="flex flex-wrap items-center justify-between gap-3 border p-4 shadow-sm"
+        style={{
+          backgroundColor: stats.myUrgent.length > 0 ? 'var(--warning-soft-bg)' : 'var(--accent-soft-bg)',
+          borderColor: 'var(--border-subtle)'
+        }}
+      >
+        <div className="flex items-start gap-3">
+          <span
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border-2"
+            style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+          >
+            {stats.myUrgent.length > 0 ? <AlertTriangle className="h-5 w-5" /> : <BellRing className="h-5 w-5" />}
+          </span>
+          <div className="text-xs">
+            <p className="text-sm font-extrabold" style={{ color: 'var(--text-primary)' }}>
+              {stats.myUrgent.length > 0
+                ? `Pengingat untuk ${user.full_name}: ${stats.myUrgent.length} tugas Anda butuh perhatian segera!`
+                : stats.myActive.length > 0
+                ? `Anda memiliki ${stats.myActive.length} tugas aktif yang sedang berjalan — tahap berikutnya: ${stats.myActive[0]?.tahap_berikutnya || 'Lanjutkan pengerjaan'}.`
+                : `Semua tugas Anda saat ini sudah 100% tuntas.`}
+            </p>
+            {(user.role === 'ADMIN' || user.role === 'LEAD') && stats.teamLate.length > 0 && (
+              <p className="mt-0.5 font-medium" style={{ color: 'var(--text-secondary)' }}>
+                Info {user.role}: terdapat {stats.teamLate.length} tugas lintas tim berstatus Terlambat.
+              </p>
+            )}
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => onOpenTracker({ assignee: user.full_name })}
+            className="inline-flex min-h-[38px] items-center gap-1.5 px-4 text-xs font-extrabold"
+            style={{ backgroundColor: 'var(--accent-solid)', color: 'var(--accent-text-on-solid)' }}
+          >
+            Fokus Tugas Saya
+            <ArrowRight className="h-3.5 w-3.5" />
+          </button>
+          {stats.teamLate.length > 0 && (
+            <button
+              type="button"
+              onClick={() => onOpenTracker({ warn: 'Terlambat' })}
+              className="inline-flex min-h-[38px] items-center gap-1 rounded-full border-2 px-3.5 text-xs font-bold"
+              style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+            >
+              Cek Terlambat ({stats.teamLate.length})
+            </button>
+          )}
         </div>
       </div>
 
@@ -177,7 +256,7 @@ export const NotionHeroOverview: React.FC<NotionHeroOverviewProps> = ({
             </div>
           </div>
 
-          {/* 4 Jenis Tugas Cards */}
+          {/* 4 Official Jenis Tugas Cards */}
           <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-4">
             {[
               { type: 'Animasi', icon: Film, bg: '#D4F33D' },
@@ -278,50 +357,78 @@ export const NotionHeroOverview: React.FC<NotionHeroOverviewProps> = ({
 };
 
 interface NotionTrackerViewProps {
+  user: SessionUser;
   tasks: TaskRecord[];
   team: AllowlistMember[];
   initialJenis?: string;
   initialAssignee?: string;
+  initialWarn?: string;
   onSelectTask: (task: TaskRecord) => void;
   onCreateTaskClick: () => void;
 }
 
 export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
+  user,
   tasks,
   team,
   initialJenis = '',
   initialAssignee = '',
+  initialWarn = '',
   onSelectTask,
   onCreateTaskClick
 }) => {
   const [search, setSearch] = useState('');
   const [filterJenis, setFilterJenis] = useState(initialJenis);
   const [filterAssignee, setFilterAssignee] = useState(initialAssignee);
+  const [filterPriority, setFilterPriority] = useState('');
   const [filterModul, setFilterModul] = useState('');
-  const [filterWarn, setFilterWarn] = useState('');
+  const [filterWarn, setFilterWarn] = useState(initialWarn);
+  const [onlyActive, setOnlyActive] = useState(false);
+  const [showColMenu, setShowColMenu] = useState(false);
+  const [cols, setCols] = useState({
+    jenis: true,
+    personel: true,
+    progress: true,
+    tahap: true,
+    tenggat: true,
+    deadline: true
+  });
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 25;
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return tasks.filter((x) => {
+      if (onlyActive && Number(x.progress_pct ?? (x.status === 'DONE' ? 100 : 0)) === 100) return false;
       if (filterJenis && String(x.jenis_tugas || '') !== filterJenis) return false;
       if (filterAssignee && x.assignee_name.toLowerCase() !== filterAssignee.toLowerCase()) return false;
+      if (filterPriority && x.priority !== filterPriority) return false;
       if (filterModul === 'Ya' && !x.modul) return false;
       if (filterModul === 'Tidak' && x.modul) return false;
       if (filterWarn && String(x.peringatan_deadline || '') !== filterWarn) return false;
       if (q && !(x.title + ' ' + x.task_key + ' ' + x.assignee_name + ' ' + (x.jenis_tugas || '')).toLowerCase().includes(q)) return false;
       return true;
     });
-  }, [tasks, search, filterJenis, filterAssignee, filterModul, filterWarn]);
+  }, [tasks, search, onlyActive, filterJenis, filterAssignee, filterPriority, filterModul, filterWarn]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const paged = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
+  function resetFilters() {
+    setSearch('');
+    setFilterJenis('');
+    setFilterAssignee('');
+    setFilterPriority('');
+    setFilterModul('');
+    setFilterWarn('');
+    setOnlyActive(false);
+    setPage(1);
+  }
+
   function handleExportCsv() {
-    const header = ['id', 'task_key', 'title', 'jenis_tugas', 'assignee_name', 'modul', 'progress_pct', 'tahap_berikutnya', 'due_date', 'peringatan_deadline'];
+    const header = ['id', 'task_key', 'title', 'jenis_tugas', 'priority', 'assignee_name', 'modul', 'progress_pct', 'tahap_berikutnya', 'due_date', 'peringatan_deadline'];
     const rows = filtered.map((x) =>
-      [x.id, x.task_key, x.title, x.jenis_tugas || '', x.assignee_name, x.modul ? 'Ya' : 'Tidak', `${x.progress_pct ?? 0}%`, x.tahap_berikutnya || '', x.due_date, x.peringatan_deadline || '']
+      [x.id, x.task_key, x.title, x.jenis_tugas || '', x.priority, x.assignee_name, x.modul ? 'Ya' : 'Tidak', `${x.progress_pct ?? 0}%`, x.tahap_berikutnya || '', x.due_date, x.peringatan_deadline || '']
         .map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`)
         .join(',')
     );
@@ -342,10 +449,19 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
             Task Tracker ({filtered.length} tugas)
           </h1>
           <p className="text-xs font-medium" style={{ color: 'var(--text-helper)' }}>
-            Klik baris tugas untuk membuka detail, mencentang tahap pengerjaan, &amp; mengatur Hold hari kerja
+            Filter presisi, preset cepat 1-klik, dan pemilih kolom tampilan
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowColMenu((v) => !v)}
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border-2 px-3.5 text-xs font-bold"
+            style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5" />
+            Kolom
+          </button>
           <button
             type="button"
             onClick={handleExportCsv}
@@ -367,6 +483,93 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
         </div>
       </div>
 
+      {/* Quick Preset Chips */}
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => {
+            resetFilters();
+            setFilterAssignee(user.full_name);
+          }}
+          className="min-h-[34px] rounded-full border-2 px-3.5 text-xs font-bold"
+          style={
+            filterAssignee.toLowerCase() === user.full_name.toLowerCase()
+              ? { backgroundColor: 'var(--forest-solid)', color: '#D4F33D', borderColor: 'var(--forest-solid)' }
+              : { backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)', borderColor: 'var(--border-subtle)' }
+          }
+        >
+          Tugas Saya
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            resetFilters();
+            setFilterPriority('URGENT');
+          }}
+          className="min-h-[34px] rounded-full border-2 px-3.5 text-xs font-bold"
+          style={
+            filterPriority === 'URGENT'
+              ? { backgroundColor: 'var(--danger-soft-bg)', color: 'var(--danger-soft-text)', borderColor: 'var(--border-subtle)' }
+              : { backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)', borderColor: 'var(--border-subtle)' }
+          }
+        >
+          Urgent
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            resetFilters();
+            setOnlyActive(true);
+          }}
+          className="min-h-[34px] rounded-full border-2 px-3.5 text-xs font-bold"
+          style={
+            onlyActive
+              ? { backgroundColor: 'var(--accent-soft-bg)', color: 'var(--text-primary)', borderColor: 'var(--border-subtle)' }
+              : { backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)', borderColor: 'var(--border-subtle)' }
+          }
+        >
+          Sedang Berjalan
+        </button>
+        <button
+          type="button"
+          onClick={resetFilters}
+          className="min-h-[34px] rounded-full border-2 px-3.5 text-xs font-bold"
+          style={{ backgroundColor: 'var(--bg-surface)', color: 'var(--text-helper)', borderColor: 'var(--border-subtle)' }}
+        >
+          Semua ({tasks.length})
+        </button>
+      </div>
+
+      {/* Column Visibility Picker */}
+      {showColMenu && (
+        <div
+          className="flex flex-wrap items-center gap-3 border p-3 text-xs font-bold shadow-sm"
+          style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+        >
+          <span style={{ color: 'var(--text-helper)' }}>Tampilkan Kolom:</span>
+          {(
+            [
+              ['jenis', 'Jenis'],
+              ['personel', 'Personel'],
+              ['progress', 'Progress'],
+              ['tahap', 'Tahap Berikutnya'],
+              ['tenggat', 'Tenggat'],
+              ['deadline', 'Deadline']
+            ] as const
+          ).map(([key, label]) => (
+            <label key={key} className="inline-flex cursor-pointer items-center gap-1.5">
+              <input
+                type="checkbox"
+                checked={cols[key]}
+                onChange={() => setCols((prev) => ({ ...prev, [key]: !prev[key] }))}
+              />
+              {label}
+            </label>
+          ))}
+        </div>
+      )}
+
+      {/* Multi-Filter Bar */}
       <div
         className="flex flex-wrap items-center gap-2 border p-3 shadow-sm"
         style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
@@ -396,7 +599,7 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
           className="min-h-[38px] border px-3 text-xs font-bold"
           style={{ backgroundColor: 'var(--bg-base)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
         >
-          <option value="">Semua Jenis Tugas</option>
+          <option value="">Semua Jenis</option>
           {ENUMS.JENIS_TUGAS.map((j) => (
             <option key={j} value={j}>{j}</option>
           ))}
@@ -414,6 +617,21 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
           <option value="">Semua Personel</option>
           {team.map((m) => (
             <option key={m.id} value={m.full_name}>{m.full_name}</option>
+          ))}
+        </select>
+        <select
+          aria-label="Filter Prioritas"
+          value={filterPriority}
+          onChange={(e) => {
+            setFilterPriority(e.target.value);
+            setPage(1);
+          }}
+          className="min-h-[38px] border px-3 text-xs font-bold"
+          style={{ backgroundColor: 'var(--bg-base)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+        >
+          <option value="">Semua Prioritas</option>
+          {ENUMS.TASK_PRIORITY.map((p) => (
+            <option key={p} value={p}>{p}</option>
           ))}
         </select>
         <select
@@ -457,12 +675,12 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
             <thead>
               <tr className="border-b-2" style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-helper)' }}>
                 <th className="px-3.5 py-2.5 font-extrabold">Nama Tugas</th>
-                <th className="px-3 py-2.5 font-extrabold">Jenis</th>
-                <th className="px-3 py-2.5 font-extrabold">Personel</th>
-                <th className="px-3 py-2.5 font-extrabold">Progress</th>
-                <th className="px-3 py-2.5 font-extrabold">Tahap Berikutnya</th>
-                <th className="px-3 py-2.5 font-extrabold">Tenggat Terbaru</th>
-                <th className="px-3 py-2.5 font-extrabold">Deadline</th>
+                {cols.jenis && <th className="px-3 py-2.5 font-extrabold">Jenis</th>}
+                {cols.personel && <th className="px-3 py-2.5 font-extrabold">Personel</th>}
+                {cols.progress && <th className="px-3 py-2.5 font-extrabold">Progress</th>}
+                {cols.tahap && <th className="px-3 py-2.5 font-extrabold">Tahap Berikutnya</th>}
+                {cols.tenggat && <th className="px-3 py-2.5 font-extrabold">Tenggat</th>}
+                {cols.deadline && <th className="px-3 py-2.5 font-extrabold">Deadline</th>}
               </tr>
             </thead>
             <tbody>
@@ -478,26 +696,30 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
                     <td className="max-w-[280px] px-3.5 py-2.5">
                       <p className="truncate font-bold" style={{ color: 'var(--text-primary)' }}>{x.title}</p>
                       <p className="text-[10px]" style={{ color: 'var(--text-helper)' }}>
-                        {x.task_key} • Modul: {x.modul ? 'Ya' : 'Tidak'} • Hold: {x.hold_hari_kerja ?? 0}h
+                        {x.task_key} • {x.priority} • Modul: {x.modul ? 'Ya' : 'Tidak'}
                       </p>
                     </td>
-                    <td className="px-3 py-2.5 font-semibold">{x.jenis_tugas || '-'}</td>
-                    <td className="px-3 py-2.5">{x.assignee_name || x.assignee_email}</td>
-                    <td className="px-3 py-2.5">
-                      <div className="flex items-center gap-2">
-                        <div className="h-2 w-16 overflow-hidden rounded-full border" style={{ backgroundColor: 'var(--bg-interactive)', borderColor: 'var(--border-subtle)' }}>
-                          <div className="h-full" style={{ width: `${pct}%`, backgroundColor: 'var(--accent-solid)' }} />
+                    {cols.jenis && <td className="px-3 py-2.5 font-semibold">{x.jenis_tugas || '-'}</td>}
+                    {cols.personel && <td className="px-3 py-2.5">{x.assignee_name || x.assignee_email}</td>}
+                    {cols.progress && (
+                      <td className="px-3 py-2.5">
+                        <div className="flex items-center gap-2">
+                          <div className="h-2 w-16 overflow-hidden rounded-full border" style={{ backgroundColor: 'var(--bg-interactive)', borderColor: 'var(--border-subtle)' }}>
+                            <div className="h-full" style={{ width: `${pct}%`, backgroundColor: 'var(--accent-solid)' }} />
+                          </div>
+                          <span className="tabular-nums font-mono font-bold">{pct}%</span>
                         </div>
-                        <span className="tabular-nums font-mono font-bold">{pct}%</span>
-                      </div>
-                    </td>
-                    <td className="px-3 py-2.5 font-medium">{x.tahap_berikutnya || x.status}</td>
-                    <td className="tabular-nums px-3 py-2.5 font-mono">{x.due_date || '-'}</td>
-                    <td className="px-3 py-2.5">
-                      <span className="inline-block rounded-full px-2 py-0.5 text-[10px] font-extrabold" style={warnBadgeStyle(x.peringatan_deadline)}>
-                        {x.peringatan_deadline || 'On Progress'}
-                      </span>
-                    </td>
+                      </td>
+                    )}
+                    {cols.tahap && <td className="px-3 py-2.5 font-medium">{x.tahap_berikutnya || x.status}</td>}
+                    {cols.tenggat && <td className="tabular-nums px-3 py-2.5 font-mono">{x.due_date || '-'}</td>}
+                    {cols.deadline && (
+                      <td className="px-3 py-2.5">
+                        <span className="inline-block rounded-full px-2 py-0.5 text-[10px] font-extrabold" style={warnBadgeStyle(x.peringatan_deadline)}>
+                          {x.peringatan_deadline || 'On Progress'}
+                        </span>
+                      </td>
+                    )}
                   </tr>
                 );
               })}
@@ -505,7 +727,7 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
           </table>
         </div>
 
-        {/* Mobile Stacked Cards (md:hidden) */}
+        {/* Mobile Stacked Cards */}
         <div className="divide-y md:hidden" style={{ borderColor: 'var(--bg-interactive)' }}>
           {paged.map((x) => (
             <button key={x.id} type="button" onClick={() => onSelectTask(x)} className="block w-full space-y-1.5 p-3.5 text-left">

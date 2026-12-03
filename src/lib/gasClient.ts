@@ -544,7 +544,7 @@ async function runSimulationAction<T>(
   await new Promise((r) => window.setTimeout(r, 180));
   const actor = getSessionUser();
 
-  if (action === 'auth.login' || action === 'auth.google') {
+  if (action === 'auth.login' || action === 'auth.google' || action === 'auth.confirmAlternateEmail') {
     const email = String(payload.email || 'admin.demo@hikmahku.internal').toLowerCase();
     const member = simDb.allowlist.find((u) => u.email === email && u.status === 'ACTIVE') || simDb.allowlist[0];
     return simOk(

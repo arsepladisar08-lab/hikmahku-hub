@@ -54,7 +54,10 @@ export default function App() {
   const [activity, setActivity] = useState<ActivityCommentRecord[]>([]);
   const [team, setTeam] = useState<AllowlistMember[]>([]);
   const [selectedProjectId, setSelectedProjectId] = useState('');
-  const [trackerPreset, setTrackerPreset] = useState<{ jenis?: string; assignee?: string }>({});
+  const [trackerPreset, setTrackerPreset] = useState<{ jenis?: string; assignee?: string; warn?: string }>({});
+  const [syncingMore, setSyncingMore] = useState(false);
+  const [docsLoaded, setDocsLoaded] = useState(false);
+  const [activityLoaded, setActivityLoaded] = useState(false);
 
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [stepUpState, setStepUpState] = useState<{
@@ -89,27 +92,102 @@ export default function App() {
     });
   }, []);
 
+  // Layer 1: Restore instant cache from sessionStorage on mount
+  useEffect(() => {
+    try {
+      const raw = window.sessionStorage.getItem('hikmahku_data_cache_v1');
+      if (raw) {
+        const c = JSON.parse(raw) as { projects?: ProjectRecord[]; tasks?: TaskRecord[]; team?: AllowlistMember[] };
+        if (c.projects?.length) {
+          setProjects(c.projects);
+          setSelectedProjectId((prev) => prev || c.projects?.[0]?.id || '');
+        }
+        if (c.tasks?.length) setTasks(c.tasks);
+        if (c.team?.length) setTeam(c.team);
+      }
+    } catch {
+      // Ignore cache error
+    }
+  }, []);
+
+  // Layer 2 & 3: Progressive chunked loading (50 tasks first -> background remaining pages) + On-demand Docs/Activity
   const refreshAll = useCallback(async () => {
     if (!getSessionToken()) return;
     setLoading(true);
-    const [pRes, tRes, dRes, aRes, uRes] = await Promise.all([
+    const [pRes, tFirst, uRes] = await Promise.all([
       callGas<{ items: ProjectRecord[] }>('projects.list', {}),
-      callGas<{ items: TaskRecord[] }>('tasks.list', {}),
-      callGas<{ items: DocumentRecord[] }>('docs.list', {}),
-      callGas<{ items: ActivityCommentRecord[] }>('activity.list', { limit: 100 }),
+      callGas<{ items: TaskRecord[]; total?: number; hasMore?: boolean }>('tasks.list', { limit: 50, offset: 0 }),
       callGas<{ items: AllowlistMember[] }>('team.list', {})
     ]);
     setLoading(false);
 
+    let nextProjects = projects;
+    let nextTeam = team;
+    let accumulatedTasks: TaskRecord[] = [];
+
     if (isEnvelopeOk(pRes)) {
-      setProjects(pRes.data.items || []);
-      setSelectedProjectId((prev) => prev || pRes.data.items?.[0]?.id || '');
+      nextProjects = pRes.data.items || [];
+      setProjects(nextProjects);
+      setSelectedProjectId((prev) => prev || nextProjects[0]?.id || '');
     }
-    if (isEnvelopeOk(tRes)) setTasks(tRes.data.items || []);
-    if (isEnvelopeOk(dRes)) setDocuments(dRes.data.items || []);
-    if (isEnvelopeOk(aRes)) setActivity(aRes.data.items || []);
-    if (isEnvelopeOk(uRes)) setTeam(uRes.data.items || []);
+    if (isEnvelopeOk(uRes)) {
+      nextTeam = uRes.data.items || [];
+      setTeam(nextTeam);
+    }
+    if (isEnvelopeOk(tFirst)) {
+      accumulatedTasks = tFirst.data.items || [];
+      setTasks(accumulatedTasks);
+
+      // Progressive background fetch for remaining pages without blocking UI
+      if (tFirst.data.hasMore) {
+        setSyncingMore(true);
+        let offset = accumulatedTasks.length;
+        let more = true;
+        while (more && getSessionToken()) {
+          const nextPage = await callGas<{ items: TaskRecord[]; hasMore?: boolean }>('tasks.list', { limit: 80, offset });
+          if (isEnvelopeOk(nextPage) && nextPage.data.items?.length) {
+            accumulatedTasks = [...accumulatedTasks, ...nextPage.data.items];
+            setTasks(accumulatedTasks);
+            offset += nextPage.data.items.length;
+            more = Boolean(nextPage.data.hasMore);
+          } else {
+            more = false;
+          }
+        }
+        setSyncingMore(false);
+      }
+    }
+
+    try {
+      window.sessionStorage.setItem(
+        'hikmahku_data_cache_v1',
+        JSON.stringify({ projects: nextProjects, tasks: accumulatedTasks, team: nextTeam })
+      );
+    } catch {
+      // Ignore storage quota
+    }
   }, []);
+
+  // Lazy load Docs & Activity only when user opens those tabs
+  useEffect(() => {
+    if (!user || !getSessionToken()) return;
+    if (activeTab === 'docs' && !docsLoaded) {
+      void callGas<{ items: DocumentRecord[] }>('docs.list', {}).then((res) => {
+        if (isEnvelopeOk(res)) {
+          setDocuments(res.data.items || []);
+          setDocsLoaded(true);
+        }
+      });
+    }
+    if ((activeTab === 'activity' || activeTab === 'overview') && !activityLoaded) {
+      void callGas<{ items: ActivityCommentRecord[] }>('activity.list', { limit: 60 }).then((res) => {
+        if (isEnvelopeOk(res)) {
+          setActivity(res.data.items || []);
+          setActivityLoaded(true);
+        }
+      });
+    }
+  }, [activeTab, user, docsLoaded, activityLoaded]);
 
   useEffect(() => {
     if (!user || !getSessionToken()) return;
@@ -301,9 +379,11 @@ export default function App() {
           {activeTab === 'overview' && (
             <div className="mx-auto max-w-6xl space-y-8">
               <NotionHeroOverview
+                user={user}
                 tasks={tasks}
                 team={team}
                 loading={loading}
+                syncingMore={syncingMore}
                 onOpenTracker={(preset) => {
                   setTrackerPreset(preset || {});
                   setActiveTab('tracker');
@@ -336,11 +416,13 @@ export default function App() {
           {activeTab === 'tracker' && (
             <div className="mx-auto max-w-6xl">
               <NotionTrackerView
-                key={`${trackerPreset.jenis || ''}-${trackerPreset.assignee || ''}`}
+                key={`${trackerPreset.jenis || ''}-${trackerPreset.assignee || ''}-${trackerPreset.warn || ''}`}
+                user={user}
                 tasks={tasks}
                 team={team}
                 initialJenis={trackerPreset.jenis}
                 initialAssignee={trackerPreset.assignee}
+                initialWarn={trackerPreset.warn}
                 onSelectTask={(t) => {
                   setSelectedProjectId(t.project_id);
                   setActiveTab('kanban');

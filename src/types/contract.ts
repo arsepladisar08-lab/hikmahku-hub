@@ -27,6 +27,7 @@ export type EnvelopeCode =
 export type GasAction =
   | 'auth.login'
   | 'auth.google'
+  | 'auth.confirmAlternateEmail'
   | 'auth.logout'
   | 'auth.me'
   | 'auth.verifyPin'
@@ -107,11 +108,13 @@ export interface GasEnvelope<T = unknown> {
     idempotentReplay?: boolean;
     retryAfterSeconds?: number;
     sessionExpired?: boolean;
+    requiresAlternateConfirm?: boolean;
   };
 }
 
 export interface SessionUser {
   email: string;
+  alt_emails?: string;
   full_name: string;
   role: Role;
   department: string;
@@ -181,6 +184,7 @@ export interface DocumentRecord {
   title: string;
   category: string;
   content_markdown: string;
+  gdocs_url?: string;
   tags: string;
   status: DocStatus;
   file_id: string;

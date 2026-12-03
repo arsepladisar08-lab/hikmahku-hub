@@ -676,6 +676,7 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
   const [filterAssignee, setFilterAssignee] = useState('');
   const [filterPriority, setFilterPriority] = useState('');
   const [overdueOnly, setOverdueOnly] = useState(false);
+  const [compactCards, setCompactCards] = useState(true);
   const [mobileStatusTab, setMobileStatusTab] = useState<TaskStatus>('TODO');
 
   const [createOpen, setCreateOpen] = useState(false);
@@ -1028,6 +1029,14 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
         >
           Lewat Tenggat
         </button>
+        <button
+          type="button"
+          onClick={() => setCompactCards((v) => !v)}
+          className="min-h-[36px] rounded-[4px] border px-3 text-xs font-medium"
+          style={{ backgroundColor: 'var(--bg-base)', borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
+        >
+          {compactCards ? 'Mode: Ringkas' : 'Mode: Detail'}
+        </button>
       </div>
 
       {/* Mobile Status Tabs + Stacked Cards (md:hidden) */}
@@ -1063,29 +1072,39 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
         </div>
       </div>
 
-      {/* Desktop 5-Column Kanban Board */}
+      {/* Desktop 5-Column Compact Kanban Board (fixed height internal scroll + DONE capped at 8) */}
       <div className="hidden gap-3 overflow-x-auto pb-2 md:grid md:grid-cols-5">
         {ENUMS.TASK_STATUS.map((st) => {
           const colTasks = filteredTasks.filter((t) => t.status === st);
+          const visibleTasks = st === 'DONE' ? colTasks.slice(0, 8) : colTasks;
+          const hiddenCount = colTasks.length - visibleTasks.length;
           return (
             <div
               key={st}
-              className="flex min-w-[230px] flex-col rounded-[8px] border p-2.5"
+              className="flex max-h-[calc(100vh-270px)] min-w-[220px] flex-col rounded-[12px] border p-2.5"
               style={{ backgroundColor: 'var(--bg-base)', borderColor: 'var(--border-subtle)' }}
             >
-              <div className="mb-2.5 flex items-center justify-between px-1">
-                <span className="text-xs font-semibold uppercase tracking-wide" style={{ color: 'var(--text-secondary)' }}>
+              <div className="mb-2.5 flex shrink-0 items-center justify-between px-1">
+                <span className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--text-secondary)' }}>
                   {TASK_STATUS_LABELS[st]}
                 </span>
                 <span
-                  className="tabular-nums rounded-[4px] px-1.5 py-0.5 text-[11px] font-semibold"
-                  style={{ backgroundColor: 'var(--bg-interactive)', color: 'var(--text-primary)' }}
+                  className="tabular-nums rounded-full px-2 py-0.5 text-[11px] font-extrabold"
+                  style={{ backgroundColor: 'var(--accent-solid)', color: 'var(--accent-text-on-solid)' }}
                 >
                   {colTasks.length}
                 </span>
               </div>
-              <div className="space-y-2">
-                {colTasks.map(renderTaskCard)}
+              <div className={`flex-1 overflow-y-auto pr-0.5 ${compactCards ? 'space-y-1.5' : 'space-y-2.5'}`}>
+                {visibleTasks.map(renderTaskCard)}
+                {hiddenCount > 0 && (
+                  <div
+                    className="rounded-[8px] border border-dashed p-2 text-center text-[11px] font-semibold"
+                    style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-helper)' }}
+                  >
+                    +{hiddenCount} tugas selesai lainnya tersedia di tab Task Tracker
+                  </div>
+                )}
                 {colTasks.length === 0 && (
                   <p className="py-6 text-center text-[11px]" style={{ color: 'var(--text-helper)' }}>
                     Kosong
@@ -1330,7 +1349,7 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
                       className="min-h-[38px] w-full rounded-[6px] border px-2.5 text-xs"
                       style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
                     >
-                      <option value="">-- Pilih Jenis --</option>
+                      
                       {ENUMS.JENIS_TUGAS.map((j) => (
                         <option key={j} value={j}>{j}</option>
                       ))}

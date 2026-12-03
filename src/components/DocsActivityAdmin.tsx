@@ -12,7 +12,10 @@ import {
   Activity,
   RefreshCw,
   Edit3,
-  KeyRound
+  KeyRound,
+  ExternalLink,
+  PanelRightClose,
+  PanelRightOpen
 } from 'lucide-react';
 import { callGas, isEnvelopeOk } from '../lib/gasClient';
 import {
@@ -82,6 +85,15 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
   const [editTags, setEditTags] = useState(selectedDoc?.tags || '');
   const [editStatus, setEditStatus] = useState<DocStatus>(selectedDoc?.status || 'DRAFT');
   const [editContent, setEditContent] = useState(selectedDoc?.content_markdown || '');
+  const [editGdocsUrl, setEditGdocsUrl] = useState(selectedDoc?.gdocs_url || '');
+  const [newGdocsUrl, setNewGdocsUrl] = useState('');
+  const [showGdocsSplit, setShowGdocsSplit] = useState(true);
+
+  function toGoogleDocsPreviewUrl(rawUrl: string): string {
+    const u = rawUrl.trim();
+    if (!u.startsWith('https://docs.google.com/')) return '';
+    return u.replace(/\/(edit|view)(\?.*)?$/, '/preview');
+  }
   const [commentBody, setCommentBody] = useState('');
 
   const canDeleteDoc = user.role === 'LEAD' || user.role === 'ADMIN';
@@ -93,6 +105,7 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
     setEditTags(doc.tags);
     setEditStatus(doc.status);
     setEditContent(doc.content_markdown);
+    setEditGdocsUrl(doc.gdocs_url || '');
   }
 
   const filteredDocs = useMemo(() => {
@@ -121,6 +134,7 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
       category: newCat,
       tags: newTags,
       content_markdown: newContent,
+      gdocs_url: newGdocsUrl.trim(),
       status: 'DRAFT'
     });
     setSaving(false);
@@ -148,7 +162,8 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
       category: editCat || selectedDoc.category,
       tags: editTags,
       status: editStatus,
-      content_markdown: editContent
+      content_markdown: editContent,
+      gdocs_url: editGdocsUrl.trim()
     });
     setSaving(false);
     if (isEnvelopeOk(res)) {
@@ -414,6 +429,65 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
                   </div>
                 </div>
 
+
+                <div>
+                  <div className="mb-1 flex items-center justify-between gap-2">
+                    <label htmlFor="doc-gdocs" className="block text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+                      Link Google Docs (otomatis membuka Split Tab di sisi kanan)
+                    </label>
+                    {editGdocsUrl.startsWith('https://docs.google.com/') && (
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setShowGdocsSplit((v) => !v)}
+                          className="inline-flex items-center gap-1 text-[11px] font-bold underline"
+                          style={{ color: 'var(--text-primary)' }}
+                        >
+                          {showGdocsSplit ? <PanelRightClose className="h-3.5 w-3.5" /> : <PanelRightOpen className="h-3.5 w-3.5" />}
+                          {showGdocsSplit ? 'Tutup Split' : 'Buka Split'}
+                        </button>
+                        <a
+                          href={editGdocsUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-[11px] font-bold underline"
+                          style={{ color: 'var(--success-solid)' }}
+                        >
+                          <ExternalLink className="h-3 w-3" />
+                          Tab Baru
+                        </a>
+                      </div>
+                    )}
+                  </div>
+                  <input
+                    id="doc-gdocs"
+                    type="url"
+                    value={editGdocsUrl}
+                    onChange={(e) => setEditGdocsUrl(e.target.value)}
+                    placeholder="https://docs.google.com/document/d/.../edit"
+                    className="min-h-[38px] w-full rounded-[6px] border px-3 font-mono text-xs"
+                    style={{ backgroundColor: 'var(--bg-base)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+                  />
+                </div>
+
+                {editGdocsUrl.startsWith('https://docs.google.com/') && showGdocsSplit && (
+                  <div className="overflow-hidden rounded-[12px] border-2" style={{ borderColor: 'var(--border-subtle)' }}>
+                    <div className="flex items-center justify-between border-b px-3 py-2 text-xs font-bold" style={{ backgroundColor: 'var(--bg-interactive)', borderColor: 'var(--border-subtle)' }}>
+                      <span>Pratinjau Split Google Docs</span>
+                      <a href={editGdocsUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 underline">
+                        <ExternalLink className="h-3.5 w-3.5" />
+                        Buka Penuh
+                      </a>
+                    </div>
+                    <iframe
+                      title="Pratinjau Google Docs"
+                      src={toGoogleDocsPreviewUrl(editGdocsUrl)}
+                      className="h-[420px] w-full bg-white"
+                      loading="lazy"
+                    />
+                  </div>
+                )}
+
                 {mode === 'edit' ? (
                   <div>
                     <label htmlFor="doc-content" className="mb-1 block text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
@@ -576,6 +650,18 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
             </div>
           </div>
           <div>
+            <label htmlFor="new-doc-gdocs" className="mb-1 block text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+              Link Google Docs (Opsional)
+            </label>
+            <input
+              id="new-doc-gdocs"
+              type="url"
+              value={newGdocsUrl}
+              onChange={(e) => setNewGdocsUrl(e.target.value)}
+              placeholder="https://docs.google.com/document/d/.../edit"
+              className="mb-3 min-h-[40px] w-full rounded-[6px] border px-3 font-mono text-xs"
+              style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+            />
             <label htmlFor="new-doc-body" className="mb-1 block text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
               Konten Markdown
             </label>
