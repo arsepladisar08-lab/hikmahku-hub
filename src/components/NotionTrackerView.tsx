@@ -3,11 +3,14 @@ import {
   ArrowRight,
   CheckCircle2,
   Cpu,
+  ExternalLink,
   FileSpreadsheet,
+  FileText,
   Film,
   Image as ImageIcon,
   Kanban,
   Layers,
+  MessageSquare,
   Plus,
   Search,
   SlidersHorizontal,
@@ -18,7 +21,6 @@ import { InspirationBoard } from './InspirationBoard';
 import {
   ENUMS,
   type AllowlistMember,
-  type KanbanColumnId,
   type ProjectRecord,
   type SessionUser,
   type TaskPriority,
@@ -28,6 +30,7 @@ import {
 } from '../types/contract';
 import {
   computeAutoPriority,
+  extractGoogleDocsUrl,
   filterAndSortTrackerTasks,
   formatDateOnly,
   getKanbanColumn,
@@ -132,12 +135,19 @@ function getTimeGreeting(): string {
 }
 
 const KANBAN_COLUMNS: Array<{
-  id: KanbanColumnId;
+  id: TaskStatus;
   title: string;
   headerBg: string;
   dotBg: string;
   targetStatus: TaskStatus;
 }> = [
+  {
+    id: 'BACKLOG',
+    title: 'BACKLOG',
+    headerBg: 'bg-light-warning-soft dark:bg-dark-warning-soft',
+    dotBg: 'bg-amber-500',
+    targetStatus: 'BACKLOG'
+  },
   {
     id: 'TODO',
     title: 'TO DO',
@@ -591,6 +601,7 @@ interface NotionTrackerViewProps {
   initialWarn?: string;
   initialViewMode?: TrackerViewMode;
   onSelectTask: (task: TaskRecord) => void;
+  onOpenTaskComments?: (task: TaskRecord) => void;
   onCreateTaskClick: () => void;
   onMoveTaskStatus?: (task: TaskRecord, targetStatus: TaskStatus) => Promise<void> | void;
 }
@@ -615,12 +626,14 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
   initialWarn = '',
   initialViewMode = 'table',
   onSelectTask,
+  onOpenTaskComments,
   onCreateTaskClick,
   onMoveTaskStatus
 }) => {
   const [viewMode, setViewMode] = useState<TrackerViewMode>(initialViewMode);
   const [kanbanDensity, setKanbanDensity] = useState<'compact' | 'detail'>('compact');
-  const [mobileKanbanCol, setMobileKanbanCol] = useState<KanbanColumnId>('IN_PROGRESS');
+  const [mobileKanbanCol, setMobileKanbanCol] = useState<TaskStatus>('IN_PROGRESS');
+  const canLeaderApprove = user.role === 'LEAD' || user.role === 'ADMIN';
   const [movingTaskId, setMovingTaskId] = useState<string | null>(null);
   const [colBarOpen, setColBarOpen] = useState(false);
   const [visibleCols, setVisibleCols] = useState<VisibleColumns>({
@@ -736,9 +749,10 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
   const showStart = filtered.length === 0 ? 0 : startIdx + 1;
   const showEnd = Math.min(startIdx + PAGE_SIZE, filtered.length);
 
-  // Kanban Buckets (4 Canonical Columns Only)
+  // Kanban Buckets (5 Canonical Columns: BACKLOG/Hold, TODO, IN_PROGRESS, IN_REVIEW, DONE)
   const kanbanBuckets = useMemo(() => {
-    const buckets: Record<KanbanColumnId, TaskRecord[]> = {
+    const buckets: Record<TaskStatus, TaskRecord[]> = {
+      BACKLOG: [],
       TODO: [],
       IN_PROGRESS: [],
       IN_REVIEW: [],
@@ -810,12 +824,13 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
     }
   };
 
-  const renderKanbanCard = (task: TaskRecord, colId: KanbanColumnId) => {
+  const renderKanbanCard = (task: TaskRecord, colId: TaskStatus) => {
     const autoPrio = computeAutoPriority(task);
     const isOverdueInProgress =
       colId === 'IN_PROGRESS' && (task.peringatan_deadline === 'Terlambat' || autoPrio === 'URGENT');
     const assigneeDisplay = task.assignee_name || task.assignee_email || 'Belum ditentukan';
     const pct = Number(task.progress_pct ?? (task.status === 'DONE' ? 100 : 0));
+    const docsUrl = extractGoogleDocsUrl(task.description);
 
     return (
       <div
@@ -844,11 +859,11 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
               autoPrio
             )}`}
           >
-            {isOverdueInProgress && task.peringatan_deadline === 'Terlambat' ? 'URGENT • Terlambat' : autoPrio}
+            {autoPrio}
           </span>
         </div>
 
-        <p className="line-clamp-2 text-[15px] font-bold leading-snug text-light-on-surface dark:text-dark-on-surface">
+        <p className="line-clamp-2 text-[14px] font-bold leading-snug text-light-on-surface dark:text-dark-on-surface">
           {task.title}
         </p>
 
@@ -875,45 +890,77 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
           >
             {task.jenis_tugas || 'Produksi'}
           </span>
-          <span className="tabular-nums font-mono text-xs font-semibold text-light-helper dark:text-dark-helper">
-            {formatDateOnly(task.due_date)}
+          <span className="tabular-nums font-mono text-[11px] font-semibold text-light-helper dark:text-dark-helper">
+            {formatDateOnly(task.tanggal_digunakan || task.due_date)}
           </span>
         </div>
 
-        {onMoveTaskStatus && colId !== 'DONE' && (
-          <div className="flex items-center justify-end gap-1.5 border-t border-light-outline/15 pt-1.5 dark:border-dark-outline/40">
-            {colId === 'TODO' && (
-              <button
-                type="button"
-                disabled={movingTaskId === task.id}
-                onClick={(e) => void handleQuickMove(e, task, 'IN_PROGRESS')}
-                className="rounded-full border border-light-outline bg-light-surface px-2 py-0.5 text-[10px] font-bold hover:bg-accent hover:text-on-accent dark:border-dark-outline dark:bg-dark-surface"
+        <div className="flex flex-wrap items-center justify-between gap-1.5 border-t border-light-outline/15 pt-1.5 dark:border-dark-outline/40">
+          <div className="flex items-center gap-1.5">
+            {docsUrl && (
+              <a
+                href={docsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                title="Buka Google Docs"
+                className="inline-flex items-center gap-1 rounded-full border border-light-outline bg-light-accent-soft px-2 py-0.5 text-[10px] font-bold text-light-on-surface hover:bg-accent hover:text-on-accent dark:border-dark-outline dark:bg-dark-accent-soft dark:text-accent"
               >
-                Mulai →
-              </button>
+                <FileText className="h-2.5 w-2.5" />
+                <span>Docs</span>
+              </a>
             )}
-            {colId === 'IN_PROGRESS' && (
+            {onOpenTaskComments && (
               <button
                 type="button"
-                disabled={movingTaskId === task.id}
-                onClick={(e) => void handleQuickMove(e, task, 'IN_REVIEW')}
-                className="rounded-full border border-light-outline bg-light-surface px-2 py-0.5 text-[10px] font-bold hover:bg-accent hover:text-on-accent dark:border-dark-outline dark:bg-dark-surface"
+                aria-label={`Komentar ${task.title}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onOpenTaskComments(task);
+                }}
+                className="inline-flex items-center gap-1 rounded-full border border-light-outline bg-light-surface px-2 py-0.5 text-[10px] font-bold text-light-on-surface hover:bg-light-accent-soft dark:border-dark-outline dark:bg-dark-surface dark:text-dark-on-surface"
               >
-                Review →
-              </button>
-            )}
-            {colId === 'IN_REVIEW' && (
-              <button
-                type="button"
-                disabled={movingTaskId === task.id}
-                onClick={(e) => void handleQuickMove(e, task, 'DONE')}
-                className="rounded-full border border-light-outline bg-accent px-2 py-0.5 text-[10px] font-bold text-on-accent"
-              >
-                Selesai ✓
+                <MessageSquare className="h-2.5 w-2.5" />
+                <span className="tabular-nums">{task.comment_count || 0}</span>
               </button>
             )}
           </div>
-        )}
+
+          {onMoveTaskStatus && colId !== 'DONE' && (
+            <div className="flex items-center gap-1">
+              {(colId === 'TODO' || colId === 'BACKLOG') && (
+                <button
+                  type="button"
+                  disabled={movingTaskId === task.id}
+                  onClick={(e) => void handleQuickMove(e, task, 'IN_PROGRESS')}
+                  className="rounded-full border border-light-outline bg-light-surface px-2 py-0.5 text-[10px] font-bold hover:bg-accent hover:text-on-accent dark:border-dark-outline dark:bg-dark-surface"
+                >
+                  {colId === 'BACKLOG' ? 'Lanjut →' : 'Mulai →'}
+                </button>
+              )}
+              {colId === 'IN_PROGRESS' && (
+                <button
+                  type="button"
+                  disabled={movingTaskId === task.id}
+                  onClick={(e) => void handleQuickMove(e, task, 'IN_REVIEW')}
+                  className="rounded-full border border-light-outline bg-light-surface px-2 py-0.5 text-[10px] font-bold hover:bg-accent hover:text-on-accent dark:border-dark-outline dark:bg-dark-surface"
+                >
+                  Review →
+                </button>
+              )}
+              {colId === 'IN_REVIEW' && canLeaderApprove && (
+                <button
+                  type="button"
+                  disabled={movingTaskId === task.id}
+                  onClick={(e) => void handleQuickMove(e, task, 'DONE')}
+                  className="rounded-full border border-light-outline bg-accent px-2 py-0.5 text-[10px] font-bold text-on-accent"
+                >
+                  ACC Done ✓
+                </button>
+              )}
+            </div>
+          )}
+        </div>
       </div>
     );
   };
@@ -1253,13 +1300,16 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
                       Prioritas
                     </th>
                   )}
+                  <th className="px-3 py-3 text-right text-xs font-bold text-light-on-surface dark:text-dark-on-surface">
+                    Komentar
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-light-surface-variant dark:divide-dark-outline">
                 {pageTasks.length === 0 ? (
                   <tr>
                     <td
-                      colSpan={7}
+                      colSpan={8}
                       className="px-6 py-10 text-center text-sm font-semibold text-light-helper dark:text-dark-helper"
                     >
                       Tidak ada tugas yang cocok dengan filter saat ini.
@@ -1270,6 +1320,7 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
                     const assigneeDisplay = t.assignee_name || t.assignee_email || 'Belum ditentukan';
                     const pct = Number(t.progress_pct ?? (t.status === 'DONE' ? 100 : 0));
                     const autoPrio = computeAutoPriority(t);
+                    const docsUrl = extractGoogleDocsUrl(t.description);
                     return (
                       <tr
                         key={t.id}
@@ -1294,9 +1345,24 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
                               <span className="text-[15px] font-bold text-light-on-surface dark:text-dark-on-surface">
                                 {t.title}
                               </span>
-                              <span className="text-xs font-semibold text-light-helper dark:text-dark-helper">
-                                {t.sub_project || 'Umum'} • Modul: {t.modul ? 'Ya' : 'Tidak'}
-                              </span>
+                              <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-light-helper dark:text-dark-helper">
+                                <span>
+                                  {t.sub_project || 'Umum'} • Modul: {t.modul ? 'Ya' : 'Tidak'}
+                                </span>
+                                {docsUrl && (
+                                  <a
+                                    href={docsUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    onClick={(e) => e.stopPropagation()}
+                                    className="inline-flex items-center gap-1 rounded-full border border-light-outline bg-light-accent-soft px-2 py-0.5 text-[10px] font-bold text-light-on-surface hover:bg-accent hover:text-on-accent dark:border-dark-outline dark:bg-dark-accent-soft dark:text-accent"
+                                  >
+                                    <FileText className="h-2.5 w-2.5" />
+                                    <span>Docs</span>
+                                    <ExternalLink className="h-2.5 w-2.5" />
+                                  </a>
+                                )}
+                              </div>
                             </div>
                           </td>
                         )}
@@ -1328,7 +1394,7 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
                         )}
                         {visibleCols.tenggat && (
                           <td className="tabular-nums whitespace-nowrap px-4 py-3 font-mono text-xs font-semibold text-light-on-surface dark:text-dark-on-surface">
-                            {formatDateOnly(t.due_date)}
+                            {formatDateOnly(t.tanggal_digunakan || t.due_date)}
                           </td>
                         )}
                         {visibleCols.prioritas && (
@@ -1342,6 +1408,20 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
                             </span>
                           </td>
                         )}
+                        <td className="whitespace-nowrap px-3 py-3 text-right">
+                          <button
+                            type="button"
+                            aria-label={`Buka komentar ${t.title}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onOpenTaskComments?.(t);
+                            }}
+                            className="inline-flex min-h-[30px] items-center gap-1 rounded-full border-2 border-light-outline bg-light-surface-variant px-2.5 text-xs font-bold text-light-on-surface transition-colors hover:bg-accent hover:text-on-accent dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface"
+                          >
+                            <MessageSquare className="h-3 w-3" />
+                            <span className="tabular-nums font-mono text-[11px]">{t.comment_count || 0}</span>
+                          </button>
+                        </td>
                       </tr>
                     );
                   })
@@ -1361,12 +1441,20 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
                 const assigneeDisplay = t.assignee_name || t.assignee_email || 'Belum ditentukan';
                 const pct = Number(t.progress_pct ?? (t.status === 'DONE' ? 100 : 0));
                 const autoPrio = computeAutoPriority(t);
+                const docsUrl = extractGoogleDocsUrl(t.description);
                 return (
-                  <button
+                  <div
                     key={t.id}
-                    type="button"
+                    role="button"
+                    tabIndex={0}
                     onClick={() => onSelectTask(t)}
-                    className="flex flex-col gap-2.5 p-4 text-left hover:bg-light-accent-soft/40 dark:hover:bg-dark-accent-soft/30"
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        onSelectTask(t);
+                      }
+                    }}
+                    className="flex cursor-pointer flex-col gap-2.5 p-4 text-left hover:bg-light-accent-soft/40 dark:hover:bg-dark-accent-soft/30"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
@@ -1403,6 +1491,32 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
                           {t.sub_project}
                         </span>
                       )}
+                      {docsUrl && (
+                        <a
+                          href={docsUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={(e) => e.stopPropagation()}
+                          className="inline-flex items-center gap-1 rounded-full border border-light-outline bg-light-accent-soft px-2 py-0.5 text-[11px] font-bold text-light-on-surface dark:border-dark-outline dark:bg-dark-accent-soft dark:text-accent"
+                        >
+                          <FileText className="h-3 w-3" />
+                          <span>Docs</span>
+                        </a>
+                      )}
+                      {onOpenTaskComments && (
+                        <button
+                          type="button"
+                          aria-label={`Buka komentar ${t.title}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onOpenTaskComments(t);
+                          }}
+                          className="inline-flex items-center gap-1 rounded-full border border-light-outline bg-light-surface-variant px-2 py-0.5 text-[11px] font-bold text-light-on-surface dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface"
+                        >
+                          <MessageSquare className="h-3 w-3" />
+                          <span>{t.comment_count || 0}</span>
+                        </button>
+                      )}
                     </div>
 
                     <div className="flex items-center justify-between gap-3 pt-0.5">
@@ -1413,10 +1527,10 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
                         <span className="tabular-nums font-mono text-xs font-bold">{pct}%</span>
                       </div>
                       <span className="tabular-nums font-mono text-xs font-semibold text-light-helper dark:text-dark-helper">
-                        {formatDateOnly(t.due_date)}
+                        {formatDateOnly(t.tanggal_digunakan || t.due_date)}
                       </span>
                     </div>
-                  </button>
+                  </div>
                 );
               })
             )}
@@ -1480,7 +1594,7 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
 
           <section
             aria-label="Papan Kanban Task Tracker"
-            className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 xl:grid-cols-4"
+            className="grid grid-cols-1 items-start gap-3 md:grid-cols-2 xl:grid-cols-5"
           >
             {KANBAN_COLUMNS.map((col) => {
               const allItems = kanbanBuckets[col.id];

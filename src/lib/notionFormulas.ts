@@ -1,7 +1,6 @@
 import {
   ENUMS,
   type JenisTugas,
-  type KanbanColumnId,
   type PeringatanDeadline,
   type TaskPriority,
   type TaskRecord,
@@ -13,7 +12,9 @@ export type TrackerSortOption =
   | 'start_asc'
   | 'assignee_asc'
   | 'assignee_desc'
-  | 'due_asc';
+  | 'personel_asc'
+  | 'due_asc'
+  | 'progress_desc';
 
 export const DEFAULT_DURATION_BY_JENIS: Record<string, number> = {
   Animasi: 4,
@@ -23,6 +24,24 @@ export const DEFAULT_DURATION_BY_JENIS: Record<string, number> = {
 };
 
 export const STAGE_MODIFIERS = ['Revisi', 'Hold'] as const;
+
+const ACTIVE_PRODUCTION_STAGES = new Set([
+  'Asetting',
+  'Asetting & Editing',
+  'Editing',
+  'Analisis & Desain',
+  'Coding',
+  'Revisi'
+]);
+
+/**
+ * Extracts the first Google Docs/Drive document URL from task description or notes.
+ */
+export function extractGoogleDocsUrl(text?: string | null): string {
+  const raw = String(text || '');
+  const match = raw.match(/https?:\/\/docs\.google\.com\/[^\s<>"')\]]+/i);
+  return match ? match[0].replace(/[.,;!?]+$/, '') : '';
+}
 
 function parseIsoDate(dateStr?: string | null): Date | null {
   const clean = String(dateStr || '').trim();
@@ -35,6 +54,13 @@ function parseIsoDate(dateStr?: string | null): Date | null {
 
 function formatIsoDate(date: Date): string {
   return date.toISOString().slice(0, 10);
+}
+
+function diffCalendarDays(fromIso: string, toIso: string): number | null {
+  const fromDt = parseIsoDate(fromIso);
+  const toDt = parseIsoDate(toIso);
+  if (!fromDt || !toDt) return null;
+  return Math.round((toDt.getTime() - fromDt.getTime()) / 86_400_000);
 }
 
 export function isWorkday(date: Date): boolean {
@@ -103,7 +129,6 @@ export function computeHoldWorkdays(
   return countWorkdaysInclusive(start, end);
 }
 
-
 const ID_MONTHS_SHORT = [
   'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
   'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'
@@ -137,81 +162,133 @@ export function getOfficialProjectIdForJenis(jenis?: JenisTugas | string | null)
   return map[String(jenis || '').trim()] || '';
 }
 
-function addCalendarDaysIso(isoDateStr: string, days: number): string {
-  const dt = parseIsoDate(isoDateStr);
-  if (!dt) return '';
-  dt.setUTCDate(dt.getUTCDate() + days);
-  return formatIsoDate(dt);
-}
-
 /**
- * Computes automatic task priority from stage & deadline proximity:
- * - LOW: DONE (100%) or Hold
- * - URGENT: Active task overdue or due today (H-0)
- * - HIGH: Active task due within H-1..H-2 or in Revisi
- * - MEDIUM: Active task with due date >= H+3 (or no due date yet)
+ * Computes automatic task priority from remaining days until `tanggal_digunakan`
+ * (falling back to `due_date` when `tanggal_digunakan` is empty):
+ * - < 7 days (kurang dari sepekan, including overdue/today) -> URGENT
+ * - < 14 days (kurang dari 2 pekan) -> HIGH
+ * - < 21 days (kurang dari 3 pekan) -> MEDIUM
+ * - < 30 days or >= 21 days (kurang dari sebulan / lebih lama) -> LOW
+ * - Completed tasks (DONE) -> LOW
  */
 export function computeAutoPriority(
-  task: Pick<
-    TaskRecord,
-    'status' | 'progress_pct' | 'due_date' | 'status_stages' | 'mulai_hold' | 'selesai_hold' | 'durasi_revisi'
+  task: Partial<
+    Pick<
+      TaskRecord,
+      | 'status'
+      | 'progress_pct'
+      | 'tanggal_digunakan'
+      | 'due_date'
+      | 'status_stages'
+      | 'mulai_hold'
+      | 'selesai_hold'
+      | 'durasi_revisi'
+    >
   >,
   todayIso?: string
 ): TaskPriority {
-  const today = todayIso || new Date().toISOString().slice(0, 10);
-  const pct = Number(task.progress_pct ?? (task.status === 'DONE' ? 100 : 0));
-  const stages = String(task.status_stages || '')
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
-  const hasHold =
-    stages.includes('Hold') || (Boolean(String(task.mulai_hold || '').trim()) && !String(task.selesai_hold || '').trim());
-  const hasRevisi = stages.includes('Revisi') || Number(task.durasi_revisi || 0) > 0;
-
-  if (pct >= 100 || task.status === 'DONE' || hasHold) {
+  const today = (todayIso || new Date().toISOString().slice(0, 10)).slice(0, 10);
+  if (task.status === 'DONE') {
     return 'LOW';
   }
 
-  const due = String(task.due_date || '').trim().slice(0, 10);
-  if (due && due <= today) {
-    return 'URGENT';
+  const targetDate = String(task.tanggal_digunakan || '').trim().slice(0, 10) || String(task.due_date || '').trim().slice(0, 10);
+  if (!targetDate) {
+    return 'LOW';
   }
-  const plus2 = addCalendarDaysIso(today, 2);
-  if ((due && plus2 && due <= plus2) || hasRevisi) {
-    return 'HIGH';
+
+  const diffDays = diffCalendarDays(today, targetDate);
+  if (diffDays === null) {
+    return 'LOW';
   }
-  return 'MEDIUM';
+
+  if (diffDays < 7) return 'URGENT';
+  if (diffDays < 14) return 'HIGH';
+  if (diffDays < 21) return 'MEDIUM';
+  return 'LOW';
+}
+
+export interface AutoKanbanInput {
+  status?: TaskStatus;
+  status_stages?: string | string[];
+  mulai_hold?: string;
+  selesai_hold?: string;
+  leader_approved?: boolean;
 }
 
 /**
- * Maps any task into the canonical 4-column Hikmahku Hub Kanban board:
- * - DONE: 100% or status DONE
- * - IN_REVIEW: status IN_REVIEW, or Finishing / Revisi stage
- * - TODO: Hold, or 0% with no active progress (or BACKLOG/TODO)
- * - IN_PROGRESS: Ongoing production (including overdue active tasks)
+ * Computes canonical Kanban column / TaskStatus automatically from stage details:
+ * - Hold active (stage 'Hold' or open mulai_hold without selesai_hold) -> BACKLOG
+ * - Finishing selected -> DONE if Leader ACC, otherwise IN_REVIEW
+ * - Asetting, Asetting & Editing, Editing, Analisis & Desain, Coding, Revisi -> IN_PROGRESS
+ * - Already DONE (and not on Hold) -> DONE
+ * - Otherwise -> TODO
+ */
+export function computeAutoKanbanStatus(input: AutoKanbanInput): TaskStatus {
+  const stages = Array.isArray(input.status_stages)
+    ? input.status_stages.map((s) => s.trim()).filter(Boolean)
+    : String(input.status_stages || '')
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+  const hasHold =
+    stages.includes('Hold') ||
+    (Boolean(String(input.mulai_hold || '').trim()) && !String(input.selesai_hold || '').trim());
+
+  if (hasHold) {
+    return 'BACKLOG';
+  }
+
+  const isLeaderApproved =
+    input.leader_approved !== undefined ? input.leader_approved : input.status === 'DONE';
+
+  if (stages.includes('Finishing')) {
+    return isLeaderApproved ? 'DONE' : 'IN_REVIEW';
+  }
+
+  if (isLeaderApproved && input.status === 'DONE') {
+    return 'DONE';
+  }
+
+  if (input.leader_approved === true) {
+    return 'DONE';
+  }
+
+  if (stages.some((st) => ACTIVE_PRODUCTION_STAGES.has(st))) {
+    return 'IN_PROGRESS';
+  }
+
+  if (input.status === 'BACKLOG') {
+    return 'BACKLOG';
+  }
+  if (input.status === 'IN_REVIEW') {
+    return 'IN_REVIEW';
+  }
+  if (input.status === 'IN_PROGRESS') {
+    return 'IN_PROGRESS';
+  }
+
+  return 'TODO';
+}
+
+/**
+ * Maps any task into the canonical Hikmahku Hub Kanban column (`TaskStatus`):
+ * BACKLOG (Hold), TODO, IN_PROGRESS, IN_REVIEW (Finishing), DONE (Leader ACC).
  */
 export function getKanbanColumn(
   task: Pick<
     TaskRecord,
     'status' | 'progress_pct' | 'status_stages' | 'mulai_hold' | 'selesai_hold' | 'durasi_revisi'
   >
-): KanbanColumnId {
-  const pct = Number(task.progress_pct ?? (task.status === 'DONE' ? 100 : 0));
-  const stages = String(task.status_stages || '')
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
-  const hasHold =
-    stages.includes('Hold') || (Boolean(String(task.mulai_hold || '').trim()) && !String(task.selesai_hold || '').trim());
-  const hasRevisi = stages.includes('Revisi') || Number(task.durasi_revisi || 0) > 0;
-
-  if (pct >= 100 || task.status === 'DONE') return 'DONE';
-  if (task.status === 'IN_REVIEW' || stages.includes('Finishing') || hasRevisi) return 'IN_REVIEW';
-  if (hasHold || task.status === 'BACKLOG' || (task.status === 'TODO' && pct === 0 && stages.length === 0)) {
-    return 'TODO';
-  }
-  if (pct === 0 && stages.length === 0) return 'TODO';
-  return 'IN_PROGRESS';
+): TaskStatus {
+  return computeAutoKanbanStatus({
+    status: task.status,
+    status_stages: task.status_stages,
+    mulai_hold: task.mulai_hold,
+    selesai_hold: task.selesai_hold,
+    leader_approved: task.status === 'DONE'
+  });
 }
 
 export function getDefaultDurationForJenis(jenis?: JenisTugas | string): number {
@@ -269,6 +346,7 @@ export interface NotionFormulaInput {
   mulai_hold?: string;
   selesai_hold?: string;
   manual_due_date?: string;
+  leader_approved?: boolean;
   todayIso?: string;
 }
 
@@ -365,21 +443,18 @@ export function computeNotionTaskMetrics(input: NotionFormulaInput): NotionFormu
   }
   const validasiStatus = issues.length > 0 ? issues.join(' • ') : 'Sesuai alur';
 
-  // Recommended Kanban column based on Notion progress
-  let recommendedStatus: TaskStatus = input.status || 'TODO';
-  if (progressPct >= 100) {
-    recommendedStatus = 'DONE';
-  } else if (progressPct >= 75) {
-    recommendedStatus = 'IN_REVIEW';
-  } else if (progressPct > 0 || hasHoldStage || hasRevisiStage) {
-    recommendedStatus = 'IN_PROGRESS';
-  } else if (!input.status) {
-    recommendedStatus = 'TODO';
-  }
+  // Recommended Kanban column automatically derived from production stages, Hold, and Leader ACC
+  const recommendedStatus = computeAutoKanbanStatus({
+    status: input.status,
+    status_stages: stages,
+    mulai_hold: mulaiHold,
+    selesai_hold: selesaiHold,
+    leader_approved: input.leader_approved
+  });
 
   // Deadline warning classification
   let peringatanDeadline: PeringatanDeadline = 'On Progress';
-  if (progressPct >= 100 || input.status === 'DONE') {
+  if (recommendedStatus === 'DONE') {
     peringatanDeadline = 'Done';
   } else if (effectiveDueDate) {
     if (effectiveDueDate < today) {
@@ -451,8 +526,7 @@ export function filterAndSortTrackerTasks(
 ): TaskRecord[] {
   const q = String(opts.search || '').trim().toLowerCase();
   const filtered = tasks.filter((x) => {
-    const pct = Number(x.progress_pct ?? (x.status === 'DONE' ? 100 : 0));
-    if (opts.onlyActive && pct === 100) return false;
+    if (opts.onlyActive && getKanbanColumn(x) === 'DONE') return false;
     if (opts.filterJenis && String(x.jenis_tugas || '') !== opts.filterJenis) return false;
     if (
       opts.filterSubProject &&
@@ -508,6 +582,7 @@ export function filterAndSortTrackerTasks(
 
   return [...filtered].sort((a, b) => {
     switch (sortBy) {
+      case 'personel_asc':
       case 'assignee_asc': {
         const cmp = getPersonel(a).localeCompare(getPersonel(b), 'id', { sensitivity: 'base' });
         if (cmp !== 0) return cmp;
@@ -516,6 +591,12 @@ export function filterAndSortTrackerTasks(
       case 'assignee_desc': {
         const cmp = getPersonel(b).localeCompare(getPersonel(a), 'id', { sensitivity: 'base' });
         if (cmp !== 0) return cmp;
+        return getStart(b).localeCompare(getStart(a));
+      }
+      case 'progress_desc': {
+        const pa = Number(a.progress_pct ?? (a.status === 'DONE' ? 100 : 0));
+        const pb = Number(b.progress_pct ?? (b.status === 'DONE' ? 100 : 0));
+        if (pb !== pa) return pb - pa;
         return getStart(b).localeCompare(getStart(a));
       }
       case 'start_asc': {

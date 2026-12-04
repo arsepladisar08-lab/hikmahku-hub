@@ -1,27 +1,25 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  FolderKanban,
-  CheckCircle2,
-  Clock,
-  AlertTriangle,
   Plus,
   Search,
   Download,
   Paperclip,
   MessageSquare,
-  ArrowRight,
   Trash2,
   Loader2,
-  Send,
-  Edit3,
-  Calculator,
   PauseCircle,
-  RotateCcw
+  RotateCcw,
+  ExternalLink,
+  FileText,
+  ShieldCheck,
+  Layers
 } from 'lucide-react';
 import { callGas, isEnvelopeOk } from '../lib/gasClient';
 import {
+  computeAutoKanbanStatus,
   computeAutoPriority,
   computeNotionTaskMetrics,
+  extractGoogleDocsUrl,
   formatDateOnly,
   getOfficialProjectIdForJenis,
   getDefaultDurationForJenis,
@@ -46,7 +44,7 @@ import {
   type ToastItem
 } from '../types/contract';
 import { SlideOverDrawer } from './SlideOverDrawer';
-import { PrivateFileUploader } from './PrivateFileUploader';
+import { TaskCommentsModal } from './TaskCommentsModal';
 
 interface SharedWorkspaceProps {
   user: SessionUser;
@@ -101,18 +99,17 @@ interface NotionWorkflowPanelProps {
   onChangeTanggalMulai: (v: string) => void;
   tanggalDigunakan: string;
   onChangeTanggalDigunakan: (v: string) => void;
-  durasiPengerjaan: number;
-  onChangeDurasiPengerjaan: (v: number) => void;
   durasiRevisi: number;
   onChangeDurasiRevisi: (v: number) => void;
   mulaiHold: string;
   onChangeMulaiHold: (v: string) => void;
   selesaiHold: string;
   onChangeSelesaiHold: (v: string) => void;
-  autoFormulaDue: boolean;
-  onChangeAutoFormulaDue: (v: boolean) => void;
-  manualDueDate: string;
-  onChangeManualDueDate: (v: string) => void;
+  leaderApproved: boolean;
+  onChangeLeaderApproved: (v: boolean) => void;
+  canLeaderApprove: boolean;
+  autoPriority: TaskPriority;
+  autoKanbanStatus: TaskStatus;
   metrics: NotionFormulaResult;
 }
 
@@ -131,18 +128,17 @@ const NotionWorkflowPanel: React.FC<NotionWorkflowPanelProps> = ({
   onChangeTanggalMulai,
   tanggalDigunakan,
   onChangeTanggalDigunakan,
-  durasiPengerjaan,
-  onChangeDurasiPengerjaan,
   durasiRevisi,
   onChangeDurasiRevisi,
   mulaiHold,
   onChangeMulaiHold,
   selesaiHold,
   onChangeSelesaiHold,
-  autoFormulaDue,
-  onChangeAutoFormulaDue,
-  manualDueDate,
-  onChangeManualDueDate,
+  leaderApproved,
+  onChangeLeaderApproved,
+  canLeaderApprove,
+  autoPriority,
+  autoKanbanStatus,
   metrics
 }) => {
   const [customSubMode, setCustomSubMode] = useState(false);
@@ -155,6 +151,10 @@ const NotionWorkflowPanel: React.FC<NotionWorkflowPanelProps> = ({
     (s) => !pipeline.includes(s) && !(STAGE_MODIFIERS as readonly string[]).includes(s)
   );
   const isValidFlow = metrics.validasi_status === 'Sesuai alur';
+  const showHoldFields = stages.includes('Hold') || Boolean(mulaiHold) || Boolean(selesaiHold);
+  const showRevisiField = stages.includes('Revisi') || durasiRevisi > 0;
+  const showLeaderAccControl =
+    !metrics.has_hold && (stages.includes('Finishing') || metrics.progress_pct >= 100 || leaderApproved);
 
   return (
     <div
@@ -168,10 +168,10 @@ const NotionWorkflowPanel: React.FC<NotionWorkflowPanelProps> = ({
             className="inline-flex h-6 w-6 items-center justify-center rounded-[7px] border"
             style={{ backgroundColor: 'var(--accent-solid)', color: 'var(--accent-text-on-solid)', borderColor: 'var(--border-subtle)' }}
           >
-            <Calculator className="h-3.5 w-3.5" />
+            <Layers className="h-3.5 w-3.5" />
           </span>
           <span className="text-xs font-extrabold" style={{ color: 'var(--text-primary)' }}>
-            Alur Produksi Notion &amp; Rumus Hold/Revisi
+            Alur Produksi Media
           </span>
         </div>
         <span
@@ -210,7 +210,7 @@ const NotionWorkflowPanel: React.FC<NotionWorkflowPanelProps> = ({
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
         <div>
           <label htmlFor={`${idPrefix}-jenis`} className="mb-1 block text-xs font-semibold" style={{ color: 'var(--text-secondary)' }}>
-            Jenis Tugas (Pipeline Notion)
+            Jenis Tugas
           </label>
           <select
             id={`${idPrefix}-jenis`}
@@ -221,7 +221,7 @@ const NotionWorkflowPanel: React.FC<NotionWorkflowPanelProps> = ({
           >
             {ENUMS.JENIS_TUGAS.map((j) => (
               <option key={j} value={j}>
-                {j} (Default {getDefaultDurationForJenis(j)} hari kerja)
+                {j}
               </option>
             ))}
           </select>
@@ -282,10 +282,10 @@ const NotionWorkflowPanel: React.FC<NotionWorkflowPanelProps> = ({
       <div className="space-y-2">
         <div className="flex items-center justify-between">
           <span className="text-xs font-semibold" style={{ color: 'var(--text-secondary)' }}>
-            Tahap Pengerjaan — {jenisTugas || 'Pipeline'}
+            Update Tahap Pengerjaan — {jenisTugas || 'Produksi'}
           </span>
           <span className="tabular-nums text-[10px] font-mono" style={{ color: 'var(--text-helper)' }}>
-            {pipeline.filter((st) => stages.includes(st)).length}/{pipeline.length} tahap utama
+            {pipeline.filter((st) => stages.includes(st)).length}/{pipeline.length} tahap
           </span>
         </div>
         <div className="flex flex-wrap gap-1.5">
@@ -350,9 +350,48 @@ const NotionWorkflowPanel: React.FC<NotionWorkflowPanelProps> = ({
             );
           })}
         </div>
+
+        {/* Leader ACC Control when Finishing / ready for review */}
+        {showLeaderAccControl && (
+          <div
+            className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border-2 px-3 py-2 text-xs"
+            style={{
+              backgroundColor: leaderApproved ? 'var(--success-soft-bg)' : 'var(--bg-surface)',
+              borderColor: 'var(--border-subtle)'
+            }}
+          >
+            <div className="flex items-center gap-2">
+              <ShieldCheck
+                className="h-4 w-4 shrink-0"
+                style={{ color: leaderApproved ? 'var(--success-solid)' : 'var(--text-secondary)' }}
+              />
+              <span className="font-bold" style={{ color: 'var(--text-primary)' }}>
+                {leaderApproved ? 'Sudah di-ACC Leader (Done)' : 'Tahap Finishing — Menunggu ACC Leader'}
+              </span>
+            </div>
+            {canLeaderApprove ? (
+              <button
+                type="button"
+                onClick={() => onChangeLeaderApproved(!leaderApproved)}
+                className="min-h-[30px] rounded-full border-2 border-light-outline px-3 text-[11px] font-bold transition-colors dark:border-dark-outline"
+                style={
+                  leaderApproved
+                    ? { backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)' }
+                    : { backgroundColor: 'var(--accent-solid)', color: 'var(--accent-text-on-solid)' }
+                }
+              >
+                {leaderApproved ? 'Batalkan ACC' : 'ACC Leader → Done'}
+              </button>
+            ) : (
+              <span className="text-[11px] font-semibold" style={{ color: 'var(--text-helper)' }}>
+                Otorisasi Leader/Admin
+              </span>
+            )}
+          </div>
+        )}
       </div>
 
-      {/* Tanggal Mulai & Tanggal Digunakan */}
+      {/* Tanggal Mulai Pengerjaan & Tanggal Digunakan */}
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
         <div>
           <label htmlFor={`${idPrefix}-tgl-mulai`} className="mb-1 block text-[11px] font-semibold" style={{ color: 'var(--text-secondary)' }}>
@@ -369,7 +408,7 @@ const NotionWorkflowPanel: React.FC<NotionWorkflowPanelProps> = ({
         </div>
         <div>
           <label htmlFor={`${idPrefix}-tgl-digunakan`} className="mb-1 block text-[11px] font-semibold" style={{ color: 'var(--text-secondary)' }}>
-            Tanggal Digunakan (Opsional)
+            Tanggal Digunakan
           </label>
           <input
             id={`${idPrefix}-tgl-digunakan`}
@@ -382,107 +421,86 @@ const NotionWorkflowPanel: React.FC<NotionWorkflowPanelProps> = ({
         </div>
       </div>
 
-      {/* Durasi Pengerjaan, Revisi, Mulai Hold, Selesai Hold */}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <div>
-          <label htmlFor={`${idPrefix}-durasi`} className="mb-1 block text-[11px] font-semibold" style={{ color: 'var(--text-secondary)' }}>
-            Durasi Kerja (h)
-          </label>
-          <input
-            id={`${idPrefix}-durasi`}
-            type="number"
-            min={0}
-            value={durasiPengerjaan}
-            onChange={(e) => onChangeDurasiPengerjaan(Math.max(0, Number(e.target.value) || 0))}
-            className="tabular-nums min-h-[36px] w-full border px-2 font-mono text-xs"
-            style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
-          />
-        </div>
-        <div>
-          <label htmlFor={`${idPrefix}-revisi`} className="mb-1 block text-[11px] font-semibold" style={{ color: 'var(--text-secondary)' }}>
-            Durasi Revisi (h)
-          </label>
-          <input
-            id={`${idPrefix}-revisi`}
-            type="number"
-            min={0}
-            value={durasiRevisi}
-            onChange={(e) => onChangeDurasiRevisi(Math.max(0, Number(e.target.value) || 0))}
-            className="tabular-nums min-h-[36px] w-full border px-2 font-mono text-xs"
-            style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
-          />
-        </div>
-        <div>
-          <label htmlFor={`${idPrefix}-mhold`} className="mb-1 block text-[11px] font-semibold" style={{ color: 'var(--text-secondary)' }}>
-            Mulai Hold
-          </label>
-          <input
-            id={`${idPrefix}-mhold`}
-            type="date"
-            value={mulaiHold}
-            onChange={(e) => onChangeMulaiHold(e.target.value)}
-            className="tabular-nums min-h-[36px] w-full border px-1.5 font-mono text-[11px]"
-            style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
-          />
-        </div>
-        <div>
-          <label htmlFor={`${idPrefix}-shold`} className="mb-1 block text-[11px] font-semibold" style={{ color: 'var(--text-secondary)' }}>
-            Selesai Hold
-          </label>
-          <input
-            id={`${idPrefix}-shold`}
-            type="date"
-            value={selesaiHold}
-            onChange={(e) => onChangeSelesaiHold(e.target.value)}
-            className="tabular-nums min-h-[36px] w-full border px-1.5 font-mono text-[11px]"
-            style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
-          />
-        </div>
-      </div>
-
-      {/* Live Formula Calculation Box (Hold & Revisi Working Days) */}
-      <div
-        className="space-y-2 rounded-[10px] border-2 p-2.5 text-xs"
-        style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="font-bold" style={{ color: 'var(--text-secondary)' }}>
-            Rumus Tenggat Notion (Senin–Jumat):
-          </span>
-          <span className="tabular-nums font-mono text-[11px] font-extrabold" style={{ color: 'var(--accent-text)' }}>
-            {durasiPengerjaan}h + {durasiRevisi}h revisi + {metrics.hold_hari_kerja}h hold = {metrics.total_hari_kerja} hari kerja
-          </span>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-2" style={{ borderColor: 'var(--bg-interactive)' }}>
-          <label className="inline-flex cursor-pointer items-center gap-2 text-[11px] font-semibold" style={{ color: 'var(--text-primary)' }}>
-            <input
-              type="checkbox"
-              checked={autoFormulaDue}
-              onChange={(e) => onChangeAutoFormulaDue(e.target.checked)}
-            />
-            Otomatis ikuti rumus Notion
-          </label>
-
-          {autoFormulaDue ? (
-            <span className="tabular-nums rounded-full border px-2.5 py-0.5 font-mono text-xs font-extrabold" style={{ backgroundColor: 'var(--accent-soft-bg)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}>
-              Tenggat Terbaru: {metrics.computed_due_date || '-'}
-            </span>
-          ) : (
-            <div className="flex items-center gap-1.5">
-              <label htmlFor={`${idPrefix}-manual-due`} className="text-[11px] font-semibold" style={{ color: 'var(--text-helper)' }}>
-                Manual:
+      {/* Conditional Compact Revisi / Hold Inputs (only shown when active or filled) */}
+      {(showRevisiField || showHoldFields) && (
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+          {showRevisiField && (
+            <div>
+              <label htmlFor={`${idPrefix}-revisi`} className="mb-1 block text-[11px] font-semibold" style={{ color: 'var(--text-secondary)' }}>
+                Durasi Revisi (hari)
               </label>
               <input
-                id={`${idPrefix}-manual-due`}
-                type="date"
-                value={manualDueDate}
-                onChange={(e) => onChangeManualDueDate(e.target.value)}
-                className="tabular-nums min-h-[32px] border px-2 font-mono text-xs"
-                style={{ backgroundColor: 'var(--bg-base)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+                id={`${idPrefix}-revisi`}
+                type="number"
+                min={0}
+                value={durasiRevisi}
+                onChange={(e) => onChangeDurasiRevisi(Math.max(0, Number(e.target.value) || 0))}
+                className="tabular-nums min-h-[36px] w-full border px-2 font-mono text-xs"
+                style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
               />
             </div>
           )}
+          {showHoldFields && (
+            <>
+              <div>
+                <label htmlFor={`${idPrefix}-mhold`} className="mb-1 block text-[11px] font-semibold" style={{ color: 'var(--text-secondary)' }}>
+                  Mulai Hold
+                </label>
+                <input
+                  id={`${idPrefix}-mhold`}
+                  type="date"
+                  value={mulaiHold}
+                  onChange={(e) => onChangeMulaiHold(e.target.value)}
+                  className="tabular-nums min-h-[36px] w-full border px-2 font-mono text-[11px]"
+                  style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+                />
+              </div>
+              <div>
+                <label htmlFor={`${idPrefix}-shold`} className="mb-1 block text-[11px] font-semibold" style={{ color: 'var(--text-secondary)' }}>
+                  Selesai Hold
+                </label>
+                <input
+                  id={`${idPrefix}-shold`}
+                  type="date"
+                  value={selesaiHold}
+                  onChange={(e) => onChangeSelesaiHold(e.target.value)}
+                  className="tabular-nums min-h-[36px] w-full border px-2 font-mono text-[11px]"
+                  style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+                />
+              </div>
+            </>
+          )}
+        </div>
+      )}
+
+      {/* Auto-Computed Priority & Kanban Status Strip (Read-Only) */}
+      <div
+        className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border-2 px-3 py-2 text-xs"
+        style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[11px] font-semibold" style={{ color: 'var(--text-helper)' }}>
+            Prioritas Otomatis:
+          </span>
+          <span
+            data-testid={`${idPrefix}-auto-priority`}
+            className="rounded-full border px-2.5 py-0.5 text-[11px] font-extrabold"
+            style={{ ...priorityBadgeStyle(autoPriority), borderColor: 'var(--border-subtle)' }}
+          >
+            {autoPriority}
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[11px] font-semibold" style={{ color: 'var(--text-helper)' }}>
+            Kolom Kanban:
+          </span>
+          <span
+            data-testid={`${idPrefix}-auto-kanban`}
+            className="rounded-full border px-2.5 py-0.5 text-[11px] font-extrabold"
+            style={{ backgroundColor: 'var(--accent-soft-bg)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+          >
+            {TASK_STATUS_LABELS[autoKanbanStatus]}
+          </span>
         </div>
       </div>
     </div>
@@ -504,6 +522,8 @@ interface KanbanBoardViewProps extends SharedWorkspaceProps {
   onConsumeAutoOpenCreate?: () => void;
   initialActiveTaskId?: string | null;
   onConsumeInitialActiveTask?: () => void;
+  initialCommentTaskId?: string | null;
+  onConsumeInitialCommentTask?: () => void;
   drawersOnly?: boolean;
 }
 
@@ -519,6 +539,8 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
   onConsumeAutoOpenCreate,
   initialActiveTaskId = null,
   onConsumeInitialActiveTask,
+  initialCommentTaskId = null,
+  onConsumeInitialCommentTask,
   drawersOnly = false,
   onRefreshAll,
   onNotify,
@@ -535,14 +557,13 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
 
   const [createOpen, setCreateOpen] = useState(false);
   const [activeTaskId, setActiveTaskId] = useState<string | null>(null);
+  const [commentTaskId, setCommentTaskId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  // Create task form (Synchronized 100% with Notion Production Workflow)
+  // Create task form (Synchronized with Production Flow)
+  const [newAssignee, setNewAssignee] = useState(user.email);
   const [newTitle, setNewTitle] = useState('');
   const [newDesc, setNewDesc] = useState('');
-  const [newPriority, setNewPriority] = useState<TaskPriority>('MEDIUM');
-  const [newStatus, setNewStatus] = useState<TaskStatus>('TODO');
-  const [newAssignee, setNewAssignee] = useState(user.email);
   const [newJenisTugas, setNewJenisTugas] = useState<JenisTugas>('Animasi');
   const [newSubProject, setNewSubProject] = useState('');
   const [newModul, setNewModul] = useState(false);
@@ -553,17 +574,12 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
   const [newRevisi, setNewRevisi] = useState(0);
   const [newMulaiHold, setNewMulaiHold] = useState('');
   const [newSelesaiHold, setNewSelesaiHold] = useState('');
-  const [newAutoFormulaDue, setNewAutoFormulaDue] = useState(true);
-  const [newDueDate, setNewDueDate] = useState('');
+  const [newLeaderApproved, setNewLeaderApproved] = useState(false);
 
-  // Task detail edit + comment
+  // Compact Edit task state (Alur Produksi Media only)
   const activeTask = useMemo(() => tasks.find((t) => t.id === activeTaskId) || null, [tasks, activeTaskId]);
-  const [editTitle, setEditTitle] = useState('');
-  const [editDesc, setEditDesc] = useState('');
-  const [editPriority, setEditPriority] = useState<TaskPriority>('MEDIUM');
-  const [editAssignee, setEditAssignee] = useState('');
+  const commentTask = useMemo(() => tasks.find((t) => t.id === commentTaskId) || null, [tasks, commentTaskId]);
   const [editDueDate, setEditDueDate] = useState('');
-  const [editAutoFormulaDue, setEditAutoFormulaDue] = useState(true);
   const [editJenisTugas, setEditJenisTugas] = useState<JenisTugas>('Animasi');
   const [editSubProject, setEditSubProject] = useState('');
   const [editModul, setEditModul] = useState(false);
@@ -574,10 +590,10 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
   const [editRevisi, setEditRevisi] = useState(0);
   const [editMulaiHold, setEditMulaiHold] = useState('');
   const [editSelesaiHold, setEditSelesaiHold] = useState('');
-  const [commentText, setCommentText] = useState('');
-  const [commentSaving, setCommentSaving] = useState(false);
+  const [editLeaderApproved, setEditLeaderApproved] = useState(false);
 
   const canDeleteTask = user.role === 'LEAD' || user.role === 'ADMIN';
+  const canLeaderApprove = user.role === 'LEAD' || user.role === 'ADMIN';
 
   const sortedTeam = useMemo(
     () => [...team].sort((a, b) => a.full_name.localeCompare(b.full_name, 'id', { sensitivity: 'base' })),
@@ -604,37 +620,85 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
     [editJenisTugas, activeProject?.sub_projects, tasks]
   );
 
+  const newAutoStatus = useMemo(
+    () =>
+      computeAutoKanbanStatus({
+        status_stages: newStages,
+        mulai_hold: newMulaiHold,
+        selesai_hold: newSelesaiHold,
+        leader_approved: newLeaderApproved
+      }),
+    [newStages, newMulaiHold, newSelesaiHold, newLeaderApproved]
+  );
+
   const newTaskMetrics = useMemo(
     () =>
       computeNotionTaskMetrics({
         jenis_tugas: newJenisTugas,
-        status: newStatus,
+        status: newAutoStatus,
         status_stages: newStages,
         tanggal_mulai: newTanggalMulai,
         durasi_pengerjaan: newDurasi,
         durasi_revisi: newRevisi,
         mulai_hold: newMulaiHold,
         selesai_hold: newSelesaiHold,
-        manual_due_date: newDueDate
+        leader_approved: newLeaderApproved
       }),
-    [newJenisTugas, newStatus, newStages, newTanggalMulai, newDurasi, newRevisi, newMulaiHold, newSelesaiHold, newDueDate]
+    [newJenisTugas, newAutoStatus, newStages, newTanggalMulai, newDurasi, newRevisi, newMulaiHold, newSelesaiHold, newLeaderApproved]
+  );
+
+  const newAutoPriority = useMemo(
+    () =>
+      computeAutoPriority({
+        status: newAutoStatus,
+        tanggal_digunakan: newTanggalDigunakan,
+        due_date: newTaskMetrics.computed_due_date
+      }),
+    [newAutoStatus, newTanggalDigunakan, newTaskMetrics.computed_due_date]
+  );
+
+  const newDetectedDocsUrl = useMemo(() => extractGoogleDocsUrl(newDesc), [newDesc]);
+
+  const editAutoStatus = useMemo(
+    () =>
+      computeAutoKanbanStatus({
+        status: activeTask?.status,
+        status_stages: editStages,
+        mulai_hold: editMulaiHold,
+        selesai_hold: editSelesaiHold,
+        leader_approved: editLeaderApproved
+      }),
+    [activeTask?.status, editStages, editMulaiHold, editSelesaiHold, editLeaderApproved]
   );
 
   const editTaskMetrics = useMemo(
     () =>
       computeNotionTaskMetrics({
         jenis_tugas: editJenisTugas,
-        status: activeTask?.status || 'TODO',
+        status: editAutoStatus,
         status_stages: editStages,
         tanggal_mulai: editTanggalMulai,
         durasi_pengerjaan: editDurasi,
         durasi_revisi: editRevisi,
         mulai_hold: editMulaiHold,
         selesai_hold: editSelesaiHold,
-        manual_due_date: editDueDate
+        manual_due_date: editDueDate,
+        leader_approved: editLeaderApproved
       }),
-    [editJenisTugas, activeTask?.status, editStages, editTanggalMulai, editDurasi, editRevisi, editMulaiHold, editSelesaiHold, editDueDate]
+    [editJenisTugas, editAutoStatus, editStages, editTanggalMulai, editDurasi, editRevisi, editMulaiHold, editSelesaiHold, editDueDate, editLeaderApproved]
   );
+
+  const editAutoPriority = useMemo(
+    () =>
+      computeAutoPriority({
+        status: editAutoStatus,
+        tanggal_digunakan: editTanggalDigunakan,
+        due_date: editTaskMetrics.effective_due_date
+      }),
+    [editAutoStatus, editTanggalDigunakan, editTaskMetrics.effective_due_date]
+  );
+
+  const activeTaskDocsUrl = useMemo(() => extractGoogleDocsUrl(activeTask?.description), [activeTask?.description]);
 
   const filteredTasks = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -649,17 +713,26 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
     });
   }, [tasks, activeProject, filterAssignee, filterPriority, filterSubProject, overdueOnly, search]);
 
-  const activeTaskEvents = useMemo(
-    () => activity.filter((a) => activeTask && a.entity_type === 'TASKS' && a.entity_id === activeTask.id),
+  const activeTaskEventCount = useMemo(
+    () =>
+      activeTask
+        ? Math.max(
+            Number(activeTask.comment_count || 0),
+            activity.filter((a) => a.entity_type === 'TASKS' && a.entity_id === activeTask.id).length
+          )
+        : 0,
     [activity, activeTask]
   );
 
+  const commentTaskEvents = useMemo(
+    () => activity.filter((a) => commentTask && a.entity_type === 'TASKS' && a.entity_id === commentTask.id),
+    [activity, commentTask]
+  );
+
   function resetCreateForm() {
+    setNewAssignee(user.email);
     setNewTitle('');
     setNewDesc('');
-    setNewPriority('MEDIUM');
-    setNewStatus('TODO');
-    setNewAssignee(user.email);
     setNewJenisTugas('Animasi');
     setNewSubProject('');
     setNewModul(false);
@@ -670,16 +743,11 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
     setNewRevisi(0);
     setNewMulaiHold('');
     setNewSelesaiHold('');
-    setNewAutoFormulaDue(true);
-    setNewDueDate('');
+    setNewLeaderApproved(false);
   }
 
   function openTaskDetail(t: TaskRecord) {
     setActiveTaskId(t.id);
-    setEditTitle(t.title);
-    setEditDesc(t.description);
-    setEditPriority(t.priority);
-    setEditAssignee(t.assignee_email);
     setEditDueDate(t.due_date);
     const jenis = (t.jenis_tugas || 'Animasi') as JenisTugas;
     setEditJenisTugas(jenis);
@@ -692,8 +760,7 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
     setEditRevisi(Number(t.durasi_revisi || 0));
     setEditMulaiHold(String(t.mulai_hold || ''));
     setEditSelesaiHold(String(t.selesai_hold || ''));
-    setEditAutoFormulaDue(t.auto_deadline_rule !== 'MANUAL');
-    setCommentText('');
+    setEditLeaderApproved(t.status === 'DONE');
   }
 
   useEffect(() => {
@@ -713,6 +780,15 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
     }
   }, [initialActiveTaskId, tasks, onConsumeInitialActiveTask]);
 
+  useEffect(() => {
+    if (!initialCommentTaskId) return;
+    const match = tasks.find((t) => t.id === initialCommentTaskId);
+    if (match) {
+      setCommentTaskId(match.id);
+      onConsumeInitialCommentTask?.();
+    }
+  }, [initialCommentTaskId, tasks, onConsumeInitialCommentTask]);
+
   function handleToggleNewStage(stage: string) {
     const active = newStages.includes(stage);
     const nextStages = active ? newStages.filter((x) => x !== stage) : [...newStages, stage];
@@ -722,22 +798,14 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
     }
     if (!active && stage === 'Hold' && !newMulaiHold) {
       setNewMulaiHold(getTodayIso());
+      setNewLeaderApproved(false);
     }
     if (active && stage === 'Hold' && newMulaiHold && !newSelesaiHold) {
       setNewSelesaiHold(getTodayIso());
     }
-    // Sync Kanban column automatically when pipeline stages progress
-    const preview = computeNotionTaskMetrics({
-      jenis_tugas: newJenisTugas,
-      status: newStatus,
-      status_stages: nextStages,
-      tanggal_mulai: newTanggalMulai,
-      durasi_pengerjaan: newDurasi,
-      durasi_revisi: !active && stage === 'Revisi' && newRevisi === 0 ? 1 : newRevisi,
-      mulai_hold: !active && stage === 'Hold' && !newMulaiHold ? getTodayIso() : newMulaiHold,
-      selesai_hold: newSelesaiHold
-    });
-    setNewStatus(preview.recommended_status);
+    if (active && stage === 'Finishing') {
+      setNewLeaderApproved(false);
+    }
   }
 
   function handleToggleEditStage(stage: string) {
@@ -749,9 +817,13 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
     }
     if (!active && stage === 'Hold' && !editMulaiHold) {
       setEditMulaiHold(getTodayIso());
+      setEditLeaderApproved(false);
     }
     if (active && stage === 'Hold' && editMulaiHold && !editSelesaiHold) {
       setEditSelesaiHold(getTodayIso());
+    }
+    if (active && stage === 'Finishing') {
+      setEditLeaderApproved(false);
     }
   }
 
@@ -759,19 +831,19 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
     e.preventDefault();
     if (!activeProject) return;
     setSaving(true);
-    const effectiveDue = newAutoFormulaDue
-      ? newTaskMetrics.computed_due_date || newDueDate || undefined
-      : newDueDate || newTaskMetrics.computed_due_date || undefined;
+    const effectiveDue = newTaskMetrics.computed_due_date || undefined;
+    const officialProjectId = getOfficialProjectIdForJenis(newJenisTugas);
+    const targetProjectId = projects.some((p) => p.id === officialProjectId) ? officialProjectId : activeProject.id;
 
     const res = await callGas('tasks.create', {
-      project_id: activeProject.id,
-      title: newTitle,
-      description: newDesc,
-      priority: newPriority,
-      status: newStatus,
+      project_id: targetProjectId,
+      title: newTitle.trim(),
+      description: newDesc.trim(),
+      priority: newAutoPriority,
+      status: newAutoStatus,
       assignee_email: newAssignee,
       due_date: effectiveDue,
-      auto_deadline_rule: newAutoFormulaDue ? 'CUSTOM_SLA' : 'MANUAL',
+      auto_deadline_rule: 'CUSTOM_SLA',
       jenis_tugas: newJenisTugas,
       sub_project: newSubProject.trim(),
       modul: newModul,
@@ -794,8 +866,8 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
       resetCreateForm();
       onNotify({
         variant: 'success',
-        title: 'Tugas baru tersimpan sesuai alur Notion',
-        description: effectiveDue ? `Tenggat dihitung otomatis: ${effectiveDue}` : undefined
+        title: 'Tugas baru berhasil disimpan',
+        description: `Prioritas ${newAutoPriority} • Kanban ${TASK_STATUS_LABELS[newAutoStatus]}`
       });
       await onRefreshAll();
     } else {
@@ -824,19 +896,18 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
     e.preventDefault();
     if (!activeTask) return;
     setSaving(true);
-    const effectiveDue = editAutoFormulaDue
-      ? editTaskMetrics.computed_due_date || editDueDate
-      : editDueDate;
+    const effectiveDue = editTaskMetrics.computed_due_date || editDueDate;
 
     const res = await callGas<{ item?: TaskRecord; latestRecord?: TaskRecord }>('tasks.update', {
       id: activeTask.id,
       expected_updated_at: activeTask.updated_at,
-      title: editTitle,
-      description: editDesc,
-      priority: editPriority,
-      assignee_email: editAssignee,
+      title: activeTask.title,
+      description: activeTask.description,
+      priority: editAutoPriority,
+      status: editAutoStatus,
+      assignee_email: activeTask.assignee_email,
       due_date: effectiveDue,
-      auto_deadline_rule: editAutoFormulaDue ? 'CUSTOM_SLA' : 'MANUAL',
+      auto_deadline_rule: 'CUSTOM_SLA',
       jenis_tugas: editJenisTugas,
       sub_project: editSubProject.trim(),
       modul: editModul,
@@ -853,38 +924,29 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
       validasi_status: editTaskMetrics.validasi_status,
       peringatan_deadline: editTaskMetrics.peringatan_deadline
     });
-    setSaving(false);
+
     if (isEnvelopeOk(res)) {
+      const updatedItem = res.data?.item;
+      if (updatedItem && updatedItem.status !== editAutoStatus) {
+        await callGas('tasks.moveStatus', {
+          id: activeTask.id,
+          expected_updated_at: updatedItem.updated_at || activeTask.updated_at,
+          status: editAutoStatus
+        });
+      }
+      setSaving(false);
       onNotify({
         variant: 'success',
-        title: `Perubahan ${activeTask.task_key} tersimpan`,
-        description: `Progress ${editTaskMetrics.progress_pct}% • Tenggat ${effectiveDue || '-'}`
+        title: `Alur produksi ${activeTask.task_key} diperbarui`,
+        description: `Prioritas ${editAutoPriority} • Kanban ${TASK_STATUS_LABELS[editAutoStatus]}`
       });
       await onRefreshAll();
     } else if (res.code === 'CONFLICT') {
+      setSaving(false);
       onConflict(`Tugas ${activeTask.task_key}`, res.message, (res.data as { latestRecord?: TaskRecord })?.latestRecord?.updated_at);
     } else {
+      setSaving(false);
       onNotify({ variant: 'error', title: 'Gagal memperbarui tugas', description: res.message });
-    }
-  }
-
-  async function handleAddComment(e: React.FormEvent) {
-    e.preventDefault();
-    if (!activeTask || !commentText.trim()) return;
-    setCommentSaving(true);
-    const res = await callGas('comments.create', {
-      entity_type: 'TASKS',
-      entity_id: activeTask.id,
-      project_id: activeTask.project_id,
-      body: commentText.trim()
-    });
-    setCommentSaving(false);
-    if (isEnvelopeOk(res)) {
-      setCommentText('');
-      onNotify({ variant: 'success', title: 'Komentar terkirim' });
-      await onRefreshAll();
-    } else {
-      onNotify({ variant: 'error', title: 'Gagal mengirim komentar', description: res.message });
     }
   }
 
@@ -1237,14 +1299,36 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
       <SlideOverDrawer
         open={createOpen}
         wide
-        title="Tambah Tugas Baru (Alur Produksi Notion)"
-        subtitle="Durasi, Hold (hari kerja), Revisi, dan Tanggal Tenggat Terbaru dihitung otomatis mengikuti rumus Notion"
+        title="Tambah Tugas Baru"
+        subtitle="Isi data tugas dan alur produksi — prioritas & kolom Kanban terisi otomatis"
         onClose={() => setCreateOpen(false)}
       >
         <form onSubmit={handleCreateTask} className="space-y-4">
+          {/* 1. Penanggung Jawab */}
+          <div>
+            <label htmlFor="tsk-assignee" className="mb-1 block text-xs font-semibold" style={{ color: 'var(--text-secondary)' }}>
+              Penanggung Jawab (A–Z)
+            </label>
+            <select
+              id="tsk-assignee"
+              value={newAssignee}
+              onChange={(e) => setNewAssignee(e.target.value)}
+              className="min-h-[40px] w-full rounded-[8px] border-2 px-2.5 text-sm font-semibold"
+              style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+            >
+              <option value="">Belum ditentukan</option>
+              {sortedTeam.map((m) => (
+                <option key={m.id} value={m.email}>
+                  {m.full_name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* 2. Nama / Judul Tugas */}
           <div>
             <label htmlFor="tsk-title" className="mb-1 block text-xs font-semibold" style={{ color: 'var(--text-secondary)' }}>
-              Judul Tugas
+              Nama / Judul Tugas
             </label>
             <input
               id="tsk-title"
@@ -1252,83 +1336,48 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
               value={newTitle}
               onChange={(e) => setNewTitle(e.target.value)}
               placeholder="Contoh: Animasi Modul Cahaya & Optik Bab 3"
-              className="min-h-[40px] w-full rounded-[4px] border px-3 text-sm font-medium"
+              className="min-h-[40px] w-full rounded-[8px] border-2 px-3 text-sm font-medium"
               style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
             />
           </div>
-          <div>
+
+          {/* 3. Deskripsi / Catatan (bisa diisi link dokumen Google Docs) */}
+          <div className="space-y-2">
             <label htmlFor="tsk-desc" className="mb-1 block text-xs font-semibold" style={{ color: 'var(--text-secondary)' }}>
-              Deskripsi &amp; Brief Produksi
+              Deskripsi / Catatan (Tempel link Google Docs di sini)
             </label>
             <textarea
               id="tsk-desc"
               rows={2}
               value={newDesc}
               onChange={(e) => setNewDesc(e.target.value)}
-              placeholder="Catatan brief, referensi aset, atau instruksi khusus..."
-              className="w-full rounded-[4px] border p-2.5 text-sm"
+              placeholder="Catatan brief atau tempel tautan https://docs.google.com/document/d/... agar terhubung langsung ke dokumen"
+              className="w-full rounded-[8px] border-2 p-2.5 text-sm"
               style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
             />
+            {newDetectedDocsUrl && (
+              <div
+                className="flex items-center justify-between gap-2 rounded-[10px] border-2 px-3 py-2 text-xs"
+                style={{ backgroundColor: 'var(--accent-soft-bg)', borderColor: 'var(--border-subtle)' }}
+              >
+                <span className="inline-flex min-w-0 items-center gap-1.5 font-bold" style={{ color: 'var(--text-primary)' }}>
+                  <FileText className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">Terhubung ke Google Docs</span>
+                </span>
+                <a
+                  href={newDetectedDocsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full border border-light-outline bg-light-surface px-2.5 py-0.5 text-[11px] font-bold text-light-on-surface hover:bg-accent hover:text-on-accent dark:border-dark-outline dark:bg-dark-surface dark:text-dark-on-surface"
+                >
+                  <span>Buka Docs</span>
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+              </div>
+            )}
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div>
-              <label htmlFor="tsk-assignee" className="mb-1 block text-xs font-semibold" style={{ color: 'var(--text-secondary)' }}>
-                Penanggung Jawab (A–Z)
-              </label>
-              <select
-                id="tsk-assignee"
-                value={newAssignee}
-                onChange={(e) => setNewAssignee(e.target.value)}
-                className="min-h-[40px] w-full rounded-[4px] border px-2.5 text-sm"
-                style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
-              >
-                <option value="">Belum ditentukan</option>
-                {sortedTeam.map((m) => (
-                  <option key={m.id} value={m.email}>
-                    {m.full_name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label htmlFor="tsk-prio" className="mb-1 block text-xs font-semibold" style={{ color: 'var(--text-secondary)' }}>
-                Prioritas
-              </label>
-              <select
-                id="tsk-prio"
-                value={newPriority}
-                onChange={(e) => setNewPriority(e.target.value as TaskPriority)}
-                className="min-h-[40px] w-full rounded-[4px] border px-2.5 text-sm"
-                style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
-              >
-                {ENUMS.TASK_PRIORITY.map((pr) => (
-                  <option key={pr} value={pr}>
-                    {pr}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label htmlFor="tsk-status" className="mb-1 block text-xs font-semibold" style={{ color: 'var(--text-secondary)' }}>
-                Kolom Kanban
-              </label>
-              <select
-                id="tsk-status"
-                value={newStatus}
-                onChange={(e) => setNewStatus(e.target.value as TaskStatus)}
-                className="min-h-[40px] w-full rounded-[4px] border px-2.5 text-sm"
-                style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
-              >
-                {ENUMS.TASK_STATUS.map((s) => (
-                  <option key={s} value={s}>
-                    {TASK_STATUS_LABELS[s]}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
+          {/* 4. Alur Produksi Media */}
           <NotionWorkflowPanel
             idPrefix="new"
             jenisTugas={newJenisTugas}
@@ -1353,18 +1402,17 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
             onChangeTanggalMulai={setNewTanggalMulai}
             tanggalDigunakan={newTanggalDigunakan}
             onChangeTanggalDigunakan={setNewTanggalDigunakan}
-            durasiPengerjaan={newDurasi}
-            onChangeDurasiPengerjaan={setNewDurasi}
             durasiRevisi={newRevisi}
             onChangeDurasiRevisi={setNewRevisi}
             mulaiHold={newMulaiHold}
             onChangeMulaiHold={setNewMulaiHold}
             selesaiHold={newSelesaiHold}
             onChangeSelesaiHold={setNewSelesaiHold}
-            autoFormulaDue={newAutoFormulaDue}
-            onChangeAutoFormulaDue={setNewAutoFormulaDue}
-            manualDueDate={newDueDate}
-            onChangeManualDueDate={setNewDueDate}
+            leaderApproved={newLeaderApproved}
+            onChangeLeaderApproved={setNewLeaderApproved}
+            canLeaderApprove={canLeaderApprove}
+            autoPriority={newAutoPriority}
+            autoKanbanStatus={newAutoStatus}
             metrics={newTaskMetrics}
           />
 
@@ -1389,83 +1437,57 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
         </form>
       </SlideOverDrawer>
 
-      {/* Task Detail Slide-Over Drawer (Wide) */}
+      {/* Compact Task Edit Slide-Over Drawer (Alur Produksi Media Only) */}
       <SlideOverDrawer
         open={Boolean(activeTask)}
-        wide
         title={activeTask ? activeTask.title : ''}
-        subtitle={activeTask ? `${activeTask.jenis_tugas || 'Produksi'}${activeTask.sub_project ? ' · ' + activeTask.sub_project : ''} • Diperbarui ${formatDateOnly(activeTask.updated_at)}` : ''}
+        subtitle={
+          activeTask
+            ? `${activeTask.assignee_name || activeTask.assignee_email || 'Belum ditugaskan'} • Diperbarui ${formatDateOnly(activeTask.updated_at)}`
+            : ''
+        }
         onClose={() => setActiveTaskId(null)}
       >
         {activeTask && (
-          <div className="space-y-5">
-            <form onSubmit={handleUpdateTask} className="space-y-3.5">
-              <div>
-                <label htmlFor="edit-tsk-title" className="mb-1 block text-xs font-semibold" style={{ color: 'var(--text-secondary)' }}>
-                  Judul Tugas
-                </label>
-                <input
-                  id="edit-tsk-title"
-                  required
-                  value={editTitle}
-                  onChange={(e) => setEditTitle(e.target.value)}
-                  className="min-h-[40px] w-full rounded-[4px] border px-3 text-sm font-medium"
-                  style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
-                />
-              </div>
-              <div>
-                <label htmlFor="edit-tsk-desc" className="mb-1 block text-xs font-semibold" style={{ color: 'var(--text-secondary)' }}>
-                  Deskripsi
-                </label>
-                <textarea
-                  id="edit-tsk-desc"
-                  rows={2}
-                  value={editDesc}
-                  onChange={(e) => setEditDesc(e.target.value)}
-                  className="w-full rounded-[4px] border p-2.5 text-sm"
-                  style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
-                />
-              </div>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <label htmlFor="edit-tsk-prio" className="mb-1 block text-xs font-semibold" style={{ color: 'var(--text-secondary)' }}>
-                    Prioritas
-                  </label>
-                  <select
-                    id="edit-tsk-prio"
-                    value={editPriority}
-                    onChange={(e) => setEditPriority(e.target.value as TaskPriority)}
-                    className="min-h-[40px] w-full rounded-[4px] border px-2.5 text-sm"
-                    style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+          <div className="space-y-4">
+            {/* Quick Actions Bar: Google Docs Link & Standalone Comments Modal Trigger */}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                {activeTaskDocsUrl && (
+                  <a
+                    href={activeTaskDocsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border-2 border-light-outline bg-light-accent-soft px-3 text-xs font-bold text-light-on-surface transition-transform hover:-translate-y-0.5 dark:border-dark-outline dark:bg-dark-accent-soft dark:text-accent"
                   >
-                    {ENUMS.TASK_PRIORITY.map((pr) => (
-                      <option key={pr} value={pr}>
-                        {pr}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label htmlFor="edit-tsk-assignee" className="mb-1 block text-xs font-semibold" style={{ color: 'var(--text-secondary)' }}>
-                    Penanggung Jawab (A–Z)
-                  </label>
-                  <select
-                    id="edit-tsk-assignee"
-                    value={editAssignee}
-                    onChange={(e) => setEditAssignee(e.target.value)}
-                    className="min-h-[40px] w-full rounded-[4px] border px-2.5 text-sm"
-                    style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
-                  >
-                    <option value="">Belum ditentukan</option>
-                    {sortedTeam.map((m) => (
-                      <option key={m.id} value={m.email}>
-                        {m.full_name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                    <FileText className="h-3.5 w-3.5" />
+                    <span>Buka Google Docs</span>
+                    <ExternalLink className="h-3 w-3" />
+                  </a>
+                )}
               </div>
+              <button
+                type="button"
+                onClick={() => setCommentTaskId(activeTask.id)}
+                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border-2 border-light-outline bg-light-surface-variant px-3.5 text-xs font-bold text-light-on-surface nb-shadow-sm transition-transform hover:-translate-y-0.5 dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface"
+              >
+                <MessageSquare className="h-3.5 w-3.5" />
+                <span>Komentar ({activeTaskEventCount})</span>
+              </button>
+            </div>
 
+            {/* Compact Read-Only Description Note if present */}
+            {activeTask.description?.trim() && (
+              <div
+                className="rounded-[10px] border px-3 py-2 text-xs leading-relaxed"
+                style={{ backgroundColor: 'var(--bg-base)', borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
+              >
+                <p className="line-clamp-2 break-words">{activeTask.description}</p>
+              </div>
+            )}
+
+            {/* Compact Form: Alur Produksi Media Only */}
+            <form onSubmit={handleUpdateTask} className="space-y-4">
               <NotionWorkflowPanel
                 idPrefix="edit"
                 jenisTugas={editJenisTugas}
@@ -1487,22 +1509,21 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
                 onChangeTanggalMulai={setEditTanggalMulai}
                 tanggalDigunakan={editTanggalDigunakan}
                 onChangeTanggalDigunakan={setEditTanggalDigunakan}
-                durasiPengerjaan={editDurasi}
-                onChangeDurasiPengerjaan={setEditDurasi}
                 durasiRevisi={editRevisi}
                 onChangeDurasiRevisi={setEditRevisi}
                 mulaiHold={editMulaiHold}
                 onChangeMulaiHold={setEditMulaiHold}
                 selesaiHold={editSelesaiHold}
                 onChangeSelesaiHold={setEditSelesaiHold}
-                autoFormulaDue={editAutoFormulaDue}
-                onChangeAutoFormulaDue={setEditAutoFormulaDue}
-                manualDueDate={editDueDate}
-                onChangeManualDueDate={setEditDueDate}
+                leaderApproved={editLeaderApproved}
+                onChangeLeaderApproved={setEditLeaderApproved}
+                canLeaderApprove={canLeaderApprove}
+                autoPriority={editAutoPriority}
+                autoKanbanStatus={editAutoStatus}
                 metrics={editTaskMetrics}
               />
 
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3" style={{ borderColor: 'var(--border-subtle)' }}>
                 {canDeleteTask ? (
                   <button
                     type="button"
@@ -1540,84 +1561,18 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
                 </button>
               </div>
             </form>
-
-            <PrivateFileUploader
-              entity="tasks"
-              entityId={activeTask.id}
-              expectedUpdatedAt={activeTask.updated_at}
-              fileId={activeTask.file_id}
-              fileUrl={activeTask.file_url}
-              fileName={activeTask.file_name}
-              canDelete={canDeleteTask}
-              onUploaded={onRefreshAll}
-              onRequestDelete={() =>
-                onRequestStepUp('file.delete', `Hapus lampiran ${activeTask.task_key}`, async (stepUpToken) => {
-                  const res = await callGas('file.delete', {
-                    entity: 'tasks',
-                    entityId: activeTask.id,
-                    expected_updated_at: activeTask.updated_at,
-                    stepUpToken
-                  });
-                  if (isEnvelopeOk(res)) {
-                    onNotify({ variant: 'success', title: 'Lampiran dihapus' });
-                    await onRefreshAll();
-                  } else {
-                    onNotify({ variant: 'error', title: 'Gagal menghapus lampiran', description: res.message });
-                  }
-                })
-              }
-            />
-
-            {/* Comments & History (DELTA_LOCK_ONLY) */}
-            <div className="space-y-3 border-t pt-4" style={{ borderColor: 'var(--border-subtle)' }}>
-              <h3 className="text-xs font-semibold uppercase tracking-wide" style={{ color: 'var(--text-helper)' }}>
-                Komentar & Riwayat Tugas ({activeTaskEvents.length})
-              </h3>
-              <form onSubmit={handleAddComment} className="flex gap-2">
-                <input
-                  type="text"
-                  aria-label="Tulis komentar tugas"
-                  value={commentText}
-                  onChange={(e) => setCommentText(e.target.value)}
-                  placeholder="Tulis komentar tim (aman dari konflik simultan)..."
-                  className="min-h-[40px] flex-1 rounded-[6px] border px-3 text-xs"
-                  style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
-                />
-                <button
-                  type="submit"
-                  disabled={commentSaving || !commentText.trim()}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border-2 border-light-outline bg-accent px-4 text-xs font-bold text-on-accent nb-shadow-sm disabled:opacity-50"
-                >
-                  {commentSaving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
-                  Kirim
-                </button>
-              </form>
-
-              <div className="space-y-2">
-                {activeTaskEvents.map((ev) => (
-                  <div
-                    key={ev.id}
-                    className="rounded-DEFAULT border-2 p-2.5 text-xs"
-                    style={{ backgroundColor: 'var(--bg-base)', borderColor: 'var(--border-subtle)' }}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>
-                        {ev.actor_name || ev.actor_email}
-                      </span>
-                      <span className="tabular-nums font-mono text-[11px]" style={{ color: 'var(--text-helper)' }}>
-                        {formatDateOnly(ev.created_at)}
-                      </span>
-                    </div>
-                    <p className="mt-1" style={{ color: 'var(--text-secondary)' }}>
-                      {ev.body}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </div>
           </div>
         )}
       </SlideOverDrawer>
+
+      {/* Standalone Task Comments Modal */}
+      <TaskCommentsModal
+        task={commentTask}
+        events={commentTaskEvents}
+        onClose={() => setCommentTaskId(null)}
+        onRefreshAll={onRefreshAll}
+        onNotify={onNotify}
+      />
     </div>
   );
 };

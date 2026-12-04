@@ -172,6 +172,7 @@ export default function App() {
   const [trackerPreset, setTrackerPreset] = useState<{ jenis?: string; assignee?: string; warn?: string }>({});
   const [autoOpenCreateTask, setAutoOpenCreateTask] = useState(false);
   const [pendingTaskId, setPendingTaskId] = useState<string | null>(null);
+  const [pendingCommentTaskId, setPendingCommentTaskId] = useState<string | null>(null);
   const [docsLoaded, setDocsLoaded] = useState(false);
   const [activityLoaded, setActivityLoaded] = useState(false);
   const docsLoadedRef = useRef(false);
@@ -698,6 +699,10 @@ export default function App() {
                   setSelectedProjectId(t.project_id);
                   setPendingTaskId(t.id);
                 }}
+                onOpenTaskComments={(t) => {
+                  setSelectedProjectId(t.project_id);
+                  setPendingCommentTaskId(t.id);
+                }}
                 onCreateTaskClick={() => setAutoOpenCreateTask(true)}
                 onMoveTaskStatus={handleMoveTaskStatus}
               />
@@ -798,6 +803,8 @@ export default function App() {
         onConsumeAutoOpenCreate={() => setAutoOpenCreateTask(false)}
         initialActiveTaskId={pendingTaskId}
         onConsumeInitialActiveTask={() => setPendingTaskId(null)}
+        initialCommentTaskId={pendingCommentTaskId}
+        onConsumeInitialCommentTask={() => setPendingCommentTaskId(null)}
         onRefreshAll={refreshAll}
         onOpenProjectBoard={setSelectedProjectId}
         onNotify={notify}

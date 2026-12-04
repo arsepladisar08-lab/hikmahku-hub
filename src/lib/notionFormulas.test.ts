@@ -3,9 +3,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
   addWorkdaysInclusive,
+  computeAutoKanbanStatus,
+  computeAutoPriority,
   computeHoldWorkdays,
   computeNotionTaskMetrics,
   countWorkdaysInclusive,
+  extractGoogleDocsUrl,
   filterAndSortTrackerTasks,
   getSortedPersonelNames,
   getSubProjectOptions,
@@ -195,3 +198,67 @@ test('Sub Project helpers parse, merge per jenis tugas, and filter Task Tracker 
     ['2']
   );
 });
+
+test('computeAutoPriority derives URGENT/HIGH/MEDIUM/LOW from tanggal_digunakan', () => {
+  const today = '2026-12-01';
+  // < 7 days (including past/today) -> URGENT
+  assert.equal(computeAutoPriority({ status: 'IN_PROGRESS', tanggal_digunakan: '2026-11-29' }, today), 'URGENT');
+  assert.equal(computeAutoPriority({ status: 'IN_PROGRESS', tanggal_digunakan: '2026-12-01' }, today), 'URGENT');
+  assert.equal(computeAutoPriority({ status: 'IN_PROGRESS', tanggal_digunakan: '2026-12-07' }, today), 'URGENT');
+  // 7..13 days (< 2 pekan) -> HIGH
+  assert.equal(computeAutoPriority({ status: 'IN_PROGRESS', tanggal_digunakan: '2026-12-08' }, today), 'HIGH');
+  assert.equal(computeAutoPriority({ status: 'IN_PROGRESS', tanggal_digunakan: '2026-12-14' }, today), 'HIGH');
+  // 14..20 days (< 3 pekan) -> MEDIUM
+  assert.equal(computeAutoPriority({ status: 'IN_PROGRESS', tanggal_digunakan: '2026-12-15' }, today), 'MEDIUM');
+  assert.equal(computeAutoPriority({ status: 'IN_PROGRESS', tanggal_digunakan: '2026-12-21' }, today), 'MEDIUM');
+  // >= 21 days (< 1 bulan & lebih lama) -> LOW
+  assert.equal(computeAutoPriority({ status: 'IN_PROGRESS', tanggal_digunakan: '2026-12-22' }, today), 'LOW');
+  assert.equal(computeAutoPriority({ status: 'IN_PROGRESS', tanggal_digunakan: '2026-12-30' }, today), 'LOW');
+  assert.equal(computeAutoPriority({ status: 'IN_PROGRESS', tanggal_digunakan: '2027-01-15' }, today), 'LOW');
+  // Completed task -> LOW
+  assert.equal(computeAutoPriority({ status: 'DONE', tanggal_digunakan: '2026-12-02' }, today), 'LOW');
+});
+
+test('computeAutoKanbanStatus maps stages, Hold, and Leader ACC to Kanban columns', () => {
+  // Active production stages -> IN_PROGRESS
+  assert.equal(computeAutoKanbanStatus({ status_stages: ['Asetting'] }), 'IN_PROGRESS');
+  assert.equal(computeAutoKanbanStatus({ status_stages: ['Asetting', 'Asetting & Editing'] }), 'IN_PROGRESS');
+  assert.equal(computeAutoKanbanStatus({ status_stages: ['Editing'] }), 'IN_PROGRESS');
+  assert.equal(computeAutoKanbanStatus({ status_stages: ['Coding'] }), 'IN_PROGRESS');
+  // Finishing without Leader ACC -> IN_REVIEW
+  assert.equal(
+    computeAutoKanbanStatus({ status_stages: ['Asetting', 'Editing', 'Finishing'], leader_approved: false }),
+    'IN_REVIEW'
+  );
+  // Finishing with Leader ACC -> DONE
+  assert.equal(
+    computeAutoKanbanStatus({ status_stages: ['Asetting', 'Editing', 'Finishing'], leader_approved: true }),
+    'DONE'
+  );
+  // Hold -> BACKLOG (overrides other stages)
+  assert.equal(
+    computeAutoKanbanStatus({ status_stages: ['Asetting', 'Hold'], mulai_hold: '2026-12-01' }),
+    'BACKLOG'
+  );
+  assert.equal(
+    computeAutoKanbanStatus({ status_stages: ['Finishing', 'Hold'], leader_approved: true }),
+    'BACKLOG'
+  );
+  // Open mulai_hold without selesai_hold -> BACKLOG
+  assert.equal(
+    computeAutoKanbanStatus({ status_stages: ['Editing'], mulai_hold: '2026-12-01', selesai_hold: '' }),
+    'BACKLOG'
+  );
+  // Empty stages -> TODO
+  assert.equal(computeAutoKanbanStatus({ status_stages: [] }), 'TODO');
+});
+
+test('extractGoogleDocsUrl finds Google Docs link inside task description notes', () => {
+  assert.equal(
+    extractGoogleDocsUrl('Brief naskah di https://docs.google.com/document/d/1AbCdEfGh/edit?usp=sharing, tolong dicek.'),
+    'https://docs.google.com/document/d/1AbCdEfGh/edit?usp=sharing'
+  );
+  assert.equal(extractGoogleDocsUrl('Catatan tanpa tautan dokumen'), '');
+  assert.equal(extractGoogleDocsUrl(''), '');
+});
+
