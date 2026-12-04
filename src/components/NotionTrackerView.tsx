@@ -14,6 +14,7 @@ import {
   Kanban,
   LayoutGrid,
   List,
+  PanelLeftOpen,
   Plus,
   Search,
   SlidersHorizontal,
@@ -23,6 +24,7 @@ import {
   Users
 } from 'lucide-react';
 import { InspirationBoard } from './InspirationBoard';
+import { HikmahkuMascot } from './HikmahkuMascot';
 import {
   ENUMS,
   type AllowlistMember,
@@ -180,6 +182,8 @@ interface NotionHeroOverviewProps {
   onOpenTrackerFilter: (preset: { jenis?: string; assignee?: string; warn?: string }) => void;
   onSelectTask: (task: TaskRecord) => void;
   onCreateTaskClick: () => void;
+  onOpenSidebar?: () => void;
+  onStartTour?: () => void;
 }
 
 export const NotionHeroOverview: React.FC<NotionHeroOverviewProps> = ({
@@ -189,7 +193,9 @@ export const NotionHeroOverview: React.FC<NotionHeroOverviewProps> = ({
   projects = [],
   onOpenTrackerFilter,
   onSelectTask,
-  onCreateTaskClick
+  onCreateTaskClick,
+  onOpenSidebar,
+  onStartTour
 }) => {
   const [focusScope, setFocusScope] = useState<'mine' | 'team'>('mine');
 
@@ -323,9 +329,238 @@ export const NotionHeroOverview: React.FC<NotionHeroOverviewProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Top Personal Greeting & Primary Actions Banner */}
+      {/* ====================================================================
+       * MOBILE HERO LAYOUT (< 768px — Ailene Soft Neo-Brutalist Style)
+       * ==================================================================== */}
+      <div className="space-y-4 md:hidden">
+        {/* 1. Acid-Lime Highlighter Greeting + Circular Sidebar Trigger */}
+        <div className="flex items-start justify-between gap-3 pt-1">
+          <div className="min-w-0 space-y-1">
+            <h1 className="text-[28px] font-extrabold leading-tight tracking-tight" style={{ color: 'var(--text-primary)' }}>
+              <span className="mr-1 rounded-[6px] bg-[#D4F33D] px-1.5 py-0.5 text-[#0E2A1E]">Halo,</span>
+              <span className="inline-block rounded-[6px] bg-[#D4F33D] px-1.5 py-0.5 text-[#0E2A1E]">
+                {firstName}
+              </span>
+              <span>.</span>
+            </h1>
+            <p className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+              {stats.myActiveCount > 0
+                ? `Tinggal ${stats.myActiveCount} tugas aktif lagi buat dituntasin.`
+                : 'Semua tugas Anda sudah tuntas — siap ambil prioritas berikutnya.'}
+            </p>
+          </div>
+          {onOpenSidebar && (
+            <button
+              type="button"
+              onClick={onOpenSidebar}
+              aria-label="Buka sidebar navigasi"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 shadow-sm transition-transform active:scale-95"
+              style={{
+                backgroundColor: 'var(--bg-surface)',
+                borderColor: 'var(--border-subtle)',
+                color: 'var(--text-primary)'
+              }}
+            >
+              <PanelLeftOpen className="h-5 w-5" />
+            </button>
+          )}
+        </div>
+
+        {/* 2. Peeking Mascot + Speech Bubble Teaser above Main Card */}
+        <div className="relative pt-2">
+          {onStartTour && (
+            <div className="relative z-10 -mb-3 flex items-end justify-end gap-1.5 px-2">
+              <button
+                type="button"
+                onClick={onStartTour}
+                className="mb-3 rounded-[16px] border-2 px-3.5 py-2 text-left shadow-sm transition-transform active:scale-95"
+                style={{
+                  backgroundColor: 'var(--bg-surface)',
+                  borderColor: 'var(--border-subtle)',
+                  color: 'var(--text-primary)'
+                }}
+              >
+                <p className="text-[11px] font-bold leading-snug">Bingung mulai dari mana?</p>
+                <p className="text-[11px] font-extrabold underline decoration-2 underline-offset-2" style={{ color: 'var(--text-primary)' }}>
+                  Ikut tur 30 detik
+                </p>
+              </button>
+              <button
+                type="button"
+                onClick={onStartTour}
+                aria-label="Mulai tur interaktif 30 detik"
+                className="relative -mb-2 shrink-0 focus:outline-none"
+              >
+                <HikmahkuMascot character="boy" mood="happy" className="h-[74px] w-[74px]" />
+              </button>
+            </div>
+          )}
+
+          {/* 3. Main Tactile Focus Card (Dot-Grid Header + Tilted Pill + Progress Ring + Top-3 Checklist) */}
+          <div
+            data-tour="progress-ring"
+            className="relative z-20 overflow-hidden rounded-[24px] border-2 shadow-md"
+            style={{
+              backgroundColor: 'var(--bg-surface)',
+              borderColor: 'var(--border-subtle)'
+            }}
+          >
+            {/* Top Dot-Grid Panel */}
+            <div
+              className="dot-grid-bg relative flex flex-col items-center justify-center border-b-2 px-5 py-6"
+              style={{
+                backgroundColor: 'var(--bg-base)',
+                borderColor: 'var(--border-subtle)'
+              }}
+            >
+              <span
+                className="absolute left-4 top-3.5 -rotate-2 rounded-full border-2 px-3 py-0.5 text-[11px] font-extrabold shadow-sm"
+                style={{
+                  backgroundColor: 'var(--bg-surface)',
+                  borderColor: 'var(--border-subtle)',
+                  color: 'var(--text-primary)'
+                }}
+              >
+                Fokus Hari Ini
+              </span>
+
+              {/* Circular Progress Ring Badge */}
+              <div
+                className="relative mt-2 flex h-24 w-24 items-center justify-center rounded-full border-2 shadow-sm"
+                style={{
+                  backgroundColor: 'var(--bg-surface)',
+                  borderColor: 'var(--border-subtle)'
+                }}
+              >
+                <svg className="h-20 w-20 -rotate-90" viewBox="0 0 112 112" aria-hidden="true">
+                  <circle cx="56" cy="56" r={ringRadius} fill="none" stroke="var(--bg-interactive)" strokeWidth="10" />
+                  <circle
+                    cx="56"
+                    cy="56"
+                    r={ringRadius}
+                    fill="none"
+                    stroke="var(--accent-solid)"
+                    strokeWidth="10"
+                    strokeLinecap="round"
+                    strokeDasharray={ringCircumference}
+                    strokeDashoffset={ringOffset}
+                    className="nb-ring-progress"
+                  />
+                </svg>
+                <span className="tabular-nums absolute text-lg font-extrabold" style={{ color: 'var(--text-primary)' }}>
+                  {stats.pctAll}%
+                </span>
+              </div>
+            </div>
+
+            {/* Bottom Content Body */}
+            <div className="space-y-4 p-5">
+              <div className="space-y-1">
+                <p className="text-xs font-extrabold" style={{ color: 'var(--accent-text)' }}>
+                  Lanjut Produksi
+                </p>
+                <h2 className="text-xl font-extrabold leading-snug tracking-tight" style={{ color: 'var(--text-primary)' }}>
+                  {activeList[0] ? activeList[0].title : 'Semua Tugas Rampung'}
+                </h2>
+                <p className="text-xs" style={{ color: 'var(--text-helper)' }}>
+                  {activeList[0]
+                    ? `${activeList[0].jenis_tugas || 'Produksi'}${activeList[0].sub_project ? ' · ' + activeList[0].sub_project : ''} • Tenggat ${formatDateOnly(activeList[0].due_date)}`
+                    : `${stats.done} dari ${stats.total} tugas tim telah selesai.`}
+                </p>
+              </div>
+
+              {/* Full-Width Acid-Lime Pill CTA */}
+              <button
+                type="button"
+                onClick={() => (activeList[0] ? onSelectTask(activeList[0]) : onOpenTrackerFilter({}))}
+                className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full border-2 px-5 text-sm font-extrabold"
+                style={{
+                  backgroundColor: 'var(--accent-solid)',
+                  color: 'var(--accent-text-on-solid)',
+                  borderColor: '#0E2A1E'
+                }}
+              >
+                {activeList[0] ? 'Lanjutkan Tugas Prioritas' : 'Buka Task Tracker'}
+                <ArrowRight className="h-4 w-4" />
+              </button>
+
+              {/* Top-3 Tactile Numbered Task Queue */}
+              {activeList.length > 0 && (
+                <div className="space-y-2 pt-1">
+                  {activeList.slice(0, 3).map((item, idx) => {
+                    const isFirst = idx === 0;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => onSelectTask(item)}
+                        className="flex w-full items-center justify-between gap-3 rounded-[14px] px-3 py-2.5 text-left transition-colors"
+                        style={
+                          isFirst
+                            ? {
+                                backgroundColor: 'var(--accent-soft-bg)',
+                                border: '2px solid var(--border-subtle)',
+                                color: 'var(--accent-soft-text)'
+                              }
+                            : {
+                                backgroundColor: 'transparent',
+                                border: '1px solid transparent',
+                                color: 'var(--text-primary)'
+                              }
+                        }
+                      >
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <span
+                            className={`tabular-nums flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] border text-xs font-extrabold ${
+                              isFirst ? 'border-2 shadow-sm' : ''
+                            }`}
+                            style={
+                              isFirst
+                                ? { backgroundColor: '#D4F33D', borderColor: '#0E2A1E', color: '#0E2A1E' }
+                                : { backgroundColor: 'var(--bg-base)', borderColor: 'var(--border-subtle)', color: 'var(--text-helper)' }
+                            }
+                          >
+                            {idx + 1}
+                          </span>
+                          <span className="truncate text-xs font-extrabold">{item.title}</span>
+                        </div>
+                        <span
+                          className="tabular-nums shrink-0 text-[11px] font-bold"
+                          style={{ color: isFirst ? 'var(--text-primary)' : 'var(--text-helper)' }}
+                        >
+                          {isFirst ? 'Berikutnya' : formatDateOnly(item.due_date)}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* 4. Quick Action Pill Bar (mirrors "Mulai streak hari ini >" strip) */}
+        <button
+          type="button"
+          onClick={() => onOpenTrackerFilter({})}
+          className="flex min-h-[48px] w-full items-center justify-between rounded-[18px] border-2 px-4 text-xs font-extrabold shadow-sm"
+          style={{
+            backgroundColor: 'var(--bg-surface)',
+            borderColor: 'var(--border-subtle)',
+            color: 'var(--text-primary)'
+          }}
+        >
+          <span className="inline-flex items-center gap-2">
+            <Table2 className="h-4 w-4" style={{ color: 'var(--accent-text)' }} />
+            Lihat semua {stats.active} tugas aktif di Task Tracker
+          </span>
+          <ArrowRight className="h-4 w-4" />
+        </button>
+      </div>
+
+      {/* Top Personal Greeting & Primary Actions Banner (Desktop >= 768px) */}
       <section
-        className="nb-stagger-item forest-dot-grid overflow-hidden rounded-[20px] border-2 p-5 shadow-md sm:p-6"
+        className="nb-stagger-item forest-dot-grid hidden overflow-hidden rounded-[20px] border-2 p-5 shadow-md sm:p-6 md:block"
         style={{
           backgroundColor: 'var(--forest-solid)',
           borderColor: 'var(--border-subtle)',
@@ -438,7 +673,8 @@ export const NotionHeroOverview: React.FC<NotionHeroOverviewProps> = ({
 
       {/* FULL-WIDTH 12-COL: Fokus Produksi Saat Ini + Animated SVG Progress Ring */}
       <section
-        className="nb-stagger-item dot-grid-bg rounded-[20px] border-2 p-5 shadow-md sm:p-6"
+        data-tour="progress-ring"
+        className="nb-stagger-item dot-grid-bg hidden rounded-[20px] border-2 p-5 shadow-md sm:p-6 md:block"
         style={{
           backgroundColor: 'var(--bg-surface)',
           borderColor: 'var(--border-subtle)'

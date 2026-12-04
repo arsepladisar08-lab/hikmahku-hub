@@ -15,7 +15,7 @@ import {
   PanelLeftOpen,
   PanelLeftClose,
   X,
-  Sparkles
+  HelpCircle
 } from 'lucide-react';
 import {
   callGas,
@@ -46,8 +46,9 @@ import { DocumentsView, ActivityView, AdminView } from './components/DocsActivit
 import { StepUpPinModal } from './components/StepUpPinModal';
 import { ConflictRecoveryModal } from './components/ConflictRecoveryModal';
 import { ToastContainer } from './components/ToastContainer';
-import { OnboardingModal } from './components/OnboardingModal';
 import { BrandLogo } from './components/BrandLogo';
+import { GuidedTour } from './components/GuidedTour';
+import { isTourCompleted } from './lib/tourConfig';
 
 export default function App() {
   const [user, setUser] = useState<SessionUser | null>(() => getSessionUser());
@@ -55,7 +56,7 @@ export default function App() {
   const [trackerViewMode, setTrackerViewMode] = useState<TrackerViewMode>('table');
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [showOnboarding, setShowOnboarding] = useState(false);
+  const [showTour, setShowTour] = useState(false);
 
   const handleToggleTheme = useCallback((e?: React.MouseEvent<HTMLButtonElement>) => {
     const nextTheme: 'light' | 'dark' = theme === 'light' ? 'dark' : 'light';
@@ -292,6 +293,15 @@ export default function App() {
     })();
   }, [user?.email, refreshAll]);
 
+  // Auto-start Guided Product Tour once for new users (persisted in localStorage)
+  useEffect(() => {
+    if (!user || !getSessionToken()) return;
+    if (!isTourCompleted()) {
+      const t = window.setTimeout(() => setShowTour(true), 500);
+      return () => window.clearTimeout(t);
+    }
+  }, [user]);
+
   async function handleLogout() {
     await callGas('auth.logout', {});
     clearSession();
@@ -341,11 +351,20 @@ export default function App() {
         <LoginView
           onAuthenticated={(u) => {
             setUser(u);
-            setShowOnboarding(true);
+            if (!isTourCompleted()) {
+              window.setTimeout(() => setShowTour(true), 450);
+            }
             notify({ variant: 'success', title: `Selamat datang, ${u.full_name}` });
           }}
         />
-        <ToastContainer toasts={toasts} onDismiss={(id) => setToasts((p) => p.filter((x) => x.id !== id))} />
+        <GuidedTour
+        open={showTour}
+        onClose={() => setShowTour(false)}
+        onComplete={() => notify({ variant: 'success', title: 'Panduan selesai — selamat berkarya!' })}
+        onEnsureOverview={() => setActiveTab('overview')}
+      />
+
+      <ToastContainer toasts={toasts} onDismiss={(id) => setToasts((p) => p.filter((x) => x.id !== id))} />
       </>
     );
   }
@@ -376,6 +395,7 @@ export default function App() {
           <button
             type="button"
             onClick={() => setSidebarOpen((v) => !v)}
+            data-tour="sidebar-nav"
             aria-label={sidebarOpen ? 'Sembunyikan sidebar navigasi' : 'Tampilkan sidebar navigasi'}
             aria-expanded={sidebarOpen}
             title="Tampilkan / Sembunyikan Sidebar (Ctrl+B / ⌘B)"
@@ -419,6 +439,7 @@ export default function App() {
         <div className="flex items-center gap-1.5">
           <button
             type="button"
+            data-tour="tracker-cta"
             onClick={() => {
               setTrackerPreset({});
               setTrackerViewMode('table');
@@ -432,6 +453,7 @@ export default function App() {
           </button>
           <button
             type="button"
+            data-tour="add-task-cta"
             onClick={() => setAutoOpenCreateTask(true)}
             className="inline-flex min-h-[30px] items-center gap-1 rounded-full px-3 text-[11px] font-extrabold"
             style={{ backgroundColor: '#D4F33D', color: '#0E2A1E' }}
@@ -441,12 +463,13 @@ export default function App() {
           </button>
           <button
             type="button"
-            onClick={() => setShowOnboarding(true)}
-            aria-label="Buka panduan onboarding interaktif"
-            title="Panduan Singkat Workspace"
-            className="hidden h-8 w-8 items-center justify-center rounded-full border border-white/25 text-[#D4F33D] hover:bg-white/10 sm:flex"
+            onClick={() => setShowTour(true)}
+            aria-label="Putar ulang Panduan Fitur interaktif"
+            title="Panduan Fitur"
+            className="inline-flex h-8 items-center gap-1 rounded-full border border-white/25 px-2.5 text-[11px] font-bold text-[#D4F33D] transition-colors hover:bg-white/10"
           >
-            <Sparkles className="h-3.5 w-3.5" />
+            <HelpCircle className="h-3.5 w-3.5" />
+            <span className="hidden md:inline">Panduan</span>
           </button>
           <button
             type="button"
@@ -459,6 +482,7 @@ export default function App() {
           <button
             type="button"
             onClick={(e) => handleToggleTheme(e)}
+            data-tour="theme-toggle"
             aria-label="Ubah tema terang atau gelap"
             title={theme === 'light' ? 'Beralih ke Mode Gelap' : 'Beralih ke Mode Terang'}
             className="relative flex h-8 w-8 items-center justify-center overflow-hidden rounded-full border border-white/25 text-white transition-colors hover:bg-white/15 active:scale-95"
@@ -593,6 +617,8 @@ export default function App() {
                     setPendingTaskId(t.id);
                   }}
                   onCreateTaskClick={() => setAutoOpenCreateTask(true)}
+                  onOpenSidebar={() => setSidebarOpen(true)}
+                  onStartTour={() => setShowTour(true)}
                 />
                 <OverviewView
                   user={user}
@@ -676,13 +702,13 @@ export default function App() {
         </main>
       </div>
 
-      {/* Mobile Bottom Navigation (lg:hidden) */}
+      {/* Floating Rounded Pill Mobile Bottom Dock with Elevated Center FAB (lg:hidden) */}
       <nav
         aria-label="Navigasi bawah mobile"
-        className="fixed bottom-0 left-0 right-0 z-30 flex items-center justify-around border-t-2 px-1 py-1.5 lg:hidden"
+        className="fixed bottom-3 left-3 right-3 z-30 mx-auto flex max-w-md items-center justify-around rounded-[24px] border-2 px-2 py-1.5 shadow-md lg:hidden"
         style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
       >
-        {navItems.slice(0, 5).map((item) => {
+        {navItems.slice(0, 2).map((item) => {
           const Icon = item.icon;
           const active = activeTab === item.id;
           return (
@@ -690,8 +716,55 @@ export default function App() {
               key={item.id}
               type="button"
               onClick={() => setActiveTab(item.id)}
-              className="flex min-h-[44px] min-w-[52px] flex-col items-center justify-center gap-0.5 rounded-[10px] px-2 text-[10px] font-bold"
-              style={active ? { backgroundColor: 'var(--forest-solid)', color: '#D4F33D' } : { color: 'var(--text-helper)' }}
+              className="flex min-h-[44px] min-w-[62px] flex-col items-center justify-center gap-0.5 rounded-[16px] px-2.5 text-[10px] font-extrabold transition-colors"
+              style={
+                active
+                  ? { backgroundColor: '#D4F33D', color: '#0E2A1E', border: '1.5px solid #0E2A1E' }
+                  : { color: 'var(--text-secondary)' }
+              }
+            >
+              <Icon className="h-4 w-4" />
+              <span>{item.label === 'Task Tracker' ? 'Tracker' : item.label}</span>
+            </button>
+          );
+        })}
+
+        {/* Elevated Center Circular Acid-Lime FAB (+ Tambah Tugas) */}
+        <button
+          type="button"
+          onClick={() => setAutoOpenCreateTask(true)}
+          aria-label="Tambah tugas baru"
+          className="flex -mt-6 flex-col items-center justify-center gap-0.5"
+        >
+          <span
+            className="flex h-12 w-12 items-center justify-center rounded-full border-2 shadow-sm transition-transform active:scale-95"
+            style={{
+              backgroundColor: '#D4F33D',
+              borderColor: '#0E2A1E',
+              color: '#0E2A1E'
+            }}
+          >
+            <Plus className="h-6 w-6 stroke-[2.5]" />
+          </span>
+          <span className="text-[10px] font-extrabold" style={{ color: 'var(--text-primary)' }}>
+            Tambah
+          </span>
+        </button>
+
+        {navItems.slice(2, 4).map((item) => {
+          const Icon = item.icon;
+          const active = activeTab === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setActiveTab(item.id)}
+              className="flex min-h-[44px] min-w-[62px] flex-col items-center justify-center gap-0.5 rounded-[16px] px-2.5 text-[10px] font-extrabold transition-colors"
+              style={
+                active
+                  ? { backgroundColor: '#D4F33D', color: '#0E2A1E', border: '1.5px solid #0E2A1E' }
+                  : { color: 'var(--text-secondary)' }
+              }
             >
               <Icon className="h-4 w-4" />
               <span>{item.label}</span>
@@ -744,18 +817,6 @@ export default function App() {
           setConflictState({ open: false, entityLabel: '', message: '' });
           await refreshAll();
           notify({ variant: 'info', title: 'Data terbaru berhasil dimuat ulang' });
-        }}
-      />
-
-      <OnboardingModal
-        open={showOnboarding}
-        user={user}
-        theme={theme}
-        onToggleTheme={() => handleToggleTheme()}
-        onComplete={(targetTab, viewMode) => {
-          setShowOnboarding(false);
-          if (viewMode) setTrackerViewMode(viewMode);
-          if (targetTab) setActiveTab(targetTab);
         }}
       />
 
