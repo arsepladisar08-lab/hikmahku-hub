@@ -1162,6 +1162,7 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
   onConsumeAutoOpenCreate,
   initialActiveTaskId = null,
   onConsumeInitialActiveTask,
+  drawersOnly = false,
   onRefreshAll,
   onNotify,
   onConflict,
