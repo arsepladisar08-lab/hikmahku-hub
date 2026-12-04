@@ -397,9 +397,9 @@ export default function App() {
           >
             <span
               className="flex h-6 w-6 items-center justify-center rounded-[7px] border"
-              style={{ backgroundColor: '#D4F33D', borderColor: '#0E2A1E', color: '#0E2A1E' }}
+              style={{ backgroundColor: '#FFFFFF', borderColor: '#0E2A1E', color: '#1D4ED8' }}
             >
-              <BrandLogo className="h-4 w-4" color="#0E2A1E" />
+              <BrandLogo className="h-4 w-4" color="#1D4ED8" />
             </span>
             <span className="hidden tracking-tight sm:inline">Hikmahku Hub</span>
           </button>

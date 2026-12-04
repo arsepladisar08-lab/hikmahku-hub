@@ -3,6 +3,8 @@ import {
   AlertTriangle,
   ArrowRight,
   Calendar,
+  ChevronLeft,
+  ChevronRight,
   CheckCircle2,
   Clock,
   Download,
@@ -14,11 +16,13 @@ import {
   List,
   Plus,
   Search,
+  SlidersHorizontal,
   Sparkles,
   Table2,
   User as UserIcon,
   Users
 } from 'lucide-react';
+import { InspirationBoard } from './InspirationBoard';
 import {
   ENUMS,
   type AllowlistMember,
@@ -321,7 +325,7 @@ export const NotionHeroOverview: React.FC<NotionHeroOverviewProps> = ({
     <div className="space-y-6">
       {/* Top Personal Greeting & Primary Actions Banner */}
       <section
-        className="nb-stagger-item overflow-hidden rounded-[20px] border-2 p-5 shadow-md sm:p-6"
+        className="nb-stagger-item forest-dot-grid overflow-hidden rounded-[20px] border-2 p-5 shadow-md sm:p-6"
         style={{
           backgroundColor: 'var(--forest-solid)',
           borderColor: 'var(--border-subtle)',
@@ -434,7 +438,7 @@ export const NotionHeroOverview: React.FC<NotionHeroOverviewProps> = ({
 
       {/* FULL-WIDTH 12-COL: Fokus Produksi Saat Ini + Animated SVG Progress Ring */}
       <section
-        className="nb-stagger-item rounded-[20px] border-2 p-5 shadow-md sm:p-6"
+        className="nb-stagger-item dot-grid-bg rounded-[20px] border-2 p-5 shadow-md sm:p-6"
         style={{
           backgroundColor: 'var(--bg-surface)',
           borderColor: 'var(--border-subtle)'
@@ -712,6 +716,9 @@ export const NotionHeroOverview: React.FC<NotionHeroOverviewProps> = ({
         </div>
       </section>
 
+      {/* PAPAN INSPIRASI & QUOTES (Moodboard Tim — Stitch v1.4) */}
+      <InspirationBoard />
+
       {/* SECONDARY BOTTOM SECTION: Beban Kerja Tim Hikmahku (dipindah ke bawah sesuai review) */}
       <section
         className="rounded-[18px] border-2 p-5"
@@ -815,6 +822,12 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
   const [viewMode, setViewMode] = useState<TrackerViewMode>(initialViewMode);
   const [kanbanDensity, setKanbanDensity] = useState<'compact' | 'detail'>('compact');
   const [movingTaskId, setMovingTaskId] = useState<string | null>(null);
+  const [colMenuOpen, setColMenuOpen] = useState(false);
+  const [showSubProjectCol, setShowSubProjectCol] = useState(true);
+  const [showStartDateCol, setShowStartDateCol] = useState(false);
+  const [showModulCol, setShowModulCol] = useState(false);
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 25;
 
   const [search, setSearch] = useState('');
   const [onlyActive, setOnlyActive] = useState(initialWarn !== 'Done');
@@ -926,6 +939,13 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
     sortBy
   ]);
 
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const pagedTasks = useMemo(
+    () => filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE),
+    [filtered, safePage]
+  );
+
   const activeFilterCount = [
     search,
     filterJenis,
@@ -950,6 +970,7 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
     setFilterStartTo('');
     setOnlyActive(true);
     setSortBy('start_desc');
+    setPage(1);
   };
 
   const handleExportCsv = () => {
@@ -1102,6 +1123,47 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
             </div>
           )}
 
+          {viewMode === 'table' && (
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setColMenuOpen((v) => !v)}
+                aria-expanded={colMenuOpen}
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border-2 px-3.5 text-xs font-bold"
+                style={{
+                  backgroundColor: colMenuOpen ? 'var(--accent-soft-bg)' : 'var(--bg-base)',
+                  borderColor: 'var(--border-subtle)',
+                  color: 'var(--text-primary)'
+                }}
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5" />
+                Kolom
+              </button>
+              {colMenuOpen && (
+                <div
+                  className="absolute right-0 z-20 mt-2 w-48 space-y-2 rounded-[14px] border-2 p-3 shadow-md"
+                  style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+                >
+                  <p className="text-[10px] font-extrabold uppercase tracking-wider" style={{ color: 'var(--text-helper)' }}>
+                    Kolom Opsional
+                  </p>
+                  <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold">
+                    <input type="checkbox" checked={showSubProjectCol} onChange={(e) => setShowSubProjectCol(e.target.checked)} className="accent-[#0E2A1E]" />
+                    Sub Project
+                  </label>
+                  <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold">
+                    <input type="checkbox" checked={showStartDateCol} onChange={(e) => setShowStartDateCol(e.target.checked)} className="accent-[#0E2A1E]" />
+                    Tanggal Mulai
+                  </label>
+                  <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold">
+                    <input type="checkbox" checked={showModulCol} onChange={(e) => setShowModulCol(e.target.checked)} className="accent-[#0E2A1E]" />
+                    Kolom Modul
+                  </label>
+                </div>
+              )}
+            </div>
+          )}
+
           <button
             type="button"
             onClick={handleExportCsv}
@@ -1185,22 +1247,40 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
           </button>
 
           {viewMode === 'table' && (
-            <label
-              className="inline-flex min-h-[38px] cursor-pointer items-center gap-2 rounded-full border-2 px-3.5 text-xs font-bold"
-              style={{
-                backgroundColor: onlyActive ? 'var(--accent-soft-bg)' : 'var(--bg-base)',
-                borderColor: 'var(--border-subtle)',
-                color: 'var(--text-primary)'
-              }}
-            >
-              <input
-                type="checkbox"
-                checked={onlyActive}
-                onChange={(e) => setOnlyActive(e.target.checked)}
-                className="h-3.5 w-3.5 accent-[#0E2A1E]"
-              />
-              Aktif saja
-            </label>
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  setOnlyActive(true);
+                  setFilterWarn('');
+                  setPage(1);
+                }}
+                className="nb-chip-toggle inline-flex min-h-[38px] items-center gap-1.5 rounded-full border-2 px-3.5 text-xs font-extrabold"
+                style={
+                  onlyActive && !filterWarn
+                    ? { backgroundColor: 'var(--accent-soft-bg)', color: 'var(--accent-soft-text)', borderColor: 'var(--border-subtle)' }
+                    : { backgroundColor: 'var(--bg-base)', color: 'var(--text-primary)', borderColor: 'var(--border-subtle)' }
+                }
+              >
+                Sedang Berjalan
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setOnlyActive(false);
+                  setFilterWarn('');
+                  setPage(1);
+                }}
+                className="nb-chip-toggle inline-flex min-h-[38px] items-center gap-1.5 rounded-full border-2 px-3.5 text-xs font-extrabold"
+                style={
+                  !onlyActive && !filterWarn
+                    ? { backgroundColor: 'var(--forest-solid)', color: '#D4F33D', borderColor: 'var(--forest-solid)' }
+                    : { backgroundColor: 'var(--bg-base)', color: 'var(--text-primary)', borderColor: 'var(--border-subtle)' }
+                }
+              >
+                Semua
+              </button>
+            </>
           )}
 
           {activeFilterCount > 0 && (
@@ -1397,12 +1477,14 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
                       <th className="px-3 py-3">Jenis</th>
                       <th className="px-3 py-3">Progress</th>
                       <th className="px-3 py-3">Tahap Berikutnya</th>
+                      {showStartDateCol && <th className="px-3 py-3">Tgl Mulai</th>}
                       <th className="px-3 py-3">Tenggat</th>
+                      {showModulCol && <th className="px-3 py-3">Modul</th>}
                       <th className="px-4 py-3 text-right">Prioritas</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y" style={{ borderColor: 'var(--border-subtle)' }}>
-                    {filtered.map((x) => {
+                    {pagedTasks.map((x) => {
                       const pct = Number(x.progress_pct ?? (x.status === 'DONE' ? 100 : 0));
                       const autoPrio = computeAutoPriority(x);
                       return (
@@ -1436,7 +1518,7 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
                               {x.title}
                             </p>
                             <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px]" style={{ color: 'var(--text-helper)' }}>
-                              {x.sub_project && (
+                              {showSubProjectCol && x.sub_project && (
                                 <span className="inline-flex items-center gap-1 font-semibold">
                                   <FolderTree className="h-3 w-3" />
                                   {x.sub_project}
@@ -1488,6 +1570,12 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
                             {x.tahap_berikutnya || (pct >= 100 ? 'Selesai' : '—')}
                           </td>
 
+                          {showStartDateCol && (
+                            <td className="tabular-nums whitespace-nowrap px-3 py-3 font-medium" style={{ color: 'var(--text-helper)' }}>
+                              {formatDateOnly(x.tanggal_mulai || x.created_at)}
+                            </td>
+                          )}
+
                           {/* 6. TENGGAT (DATE-ONLY!) */}
                           <td className="whitespace-nowrap px-3 py-3">
                             <span
@@ -1498,6 +1586,12 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
                               {formatDateOnly(x.due_date)}
                             </span>
                           </td>
+
+                          {showModulCol && (
+                            <td className="whitespace-nowrap px-3 py-3 font-bold" style={{ color: 'var(--text-secondary)' }}>
+                              {x.modul ? 'Ya' : 'Tidak'}
+                            </td>
+                          )}
 
                           {/* 7. PRIORITAS OTOMATIS */}
                           <td className="whitespace-nowrap px-4 py-3 text-right">
@@ -1518,7 +1612,7 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
 
               {/* Mobile Card List (Personel first, no ticket code, date-only) */}
               <div className="divide-y md:hidden" style={{ borderColor: 'var(--border-subtle)' }}>
-                {filtered.map((x) => {
+                {pagedTasks.map((x) => {
                   const pct = Number(x.progress_pct ?? (x.status === 'DONE' ? 100 : 0));
                   const autoPrio = computeAutoPriority(x);
                   return (
@@ -1568,6 +1662,40 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
                   );
                 })}
               </div>
+
+              {/* Pagination Footer (25 baris/halaman — Stitch v1.4) */}
+              {filtered.length > PAGE_SIZE && (
+                <div
+                  className="flex flex-wrap items-center justify-between gap-2 border-t-2 px-4 py-3 text-xs"
+                  style={{ backgroundColor: 'var(--bg-base)', borderColor: 'var(--border-subtle)' }}
+                >
+                  <span className="tabular-nums font-semibold" style={{ color: 'var(--text-helper)' }}>
+                    Menampilkan {(safePage - 1) * PAGE_SIZE + 1}–{Math.min(safePage * PAGE_SIZE, filtered.length)} dari {filtered.length} tugas (Halaman {safePage}/{totalPages})
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={safePage <= 1}
+                      onClick={() => setPage((p) => Math.max(1, p - 1))}
+                      className="inline-flex min-h-[34px] items-center gap-1 rounded-full border-2 px-3 font-bold disabled:opacity-40"
+                      style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+                    >
+                      <ChevronLeft className="h-3.5 w-3.5" />
+                      Sebelumnya
+                    </button>
+                    <button
+                      type="button"
+                      disabled={safePage >= totalPages}
+                      onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                      className="inline-flex min-h-[34px] items-center gap-1 rounded-full border-2 px-3 font-bold disabled:opacity-40"
+                      style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+                    >
+                      Berikutnya
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+              )}
             </>
           )}
         </div>

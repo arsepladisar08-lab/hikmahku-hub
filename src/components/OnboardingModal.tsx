@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { ENUMS, type JenisTugas, type NavTab, type SessionUser, type TrackerViewMode } from '../types/contract';
 import { BrandLogo } from './BrandLogo';
+import { HikmahkuMascot, type MascotCharacter, type MascotMood } from './HikmahkuMascot';
 
 interface OnboardingModalProps {
   open: boolean;
@@ -118,9 +119,9 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
           <div className="flex items-center gap-2.5">
             <span
               className="flex h-8 w-8 items-center justify-center rounded-[10px] border-2"
-              style={{ backgroundColor: '#D4F33D', color: '#0E2A1E', borderColor: '#0E2A1E' }}
+              style={{ backgroundColor: '#FFFFFF', color: '#1D4ED8', borderColor: '#0E2A1E' }}
             >
-              <BrandLogo className="h-4 w-4" color="#0E2A1E" />
+              <BrandLogo className="h-4 w-4" color="#1D4ED8" />
             </span>
             <div>
               <p className="text-sm font-extrabold tracking-tight text-white">Panduan Cepat Hikmahku Hub</p>
@@ -158,8 +159,29 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
           ))}
         </div>
 
-        {/* Interactive Step Canvas */}
+        {/* Interactive Step Canvas with Stitch Animated Mascot Guide */}
         <div key={step} className="nb-view-enter min-h-[310px] px-6 py-5">
+          <div className="mb-4 flex items-center gap-3 rounded-[14px] border-2 px-3.5 py-2.5 dot-grid-bg" style={{ backgroundColor: 'var(--bg-base)', borderColor: 'var(--border-subtle)' }}>
+            <HikmahkuMascot
+              character={(['boy', 'girl', 'boy', 'girl'][step] as MascotCharacter) || 'boy'}
+              mood={(['happy', 'thinking', 'excited', 'happy'][step] as MascotMood) || 'happy'}
+              className="h-16 w-16 shrink-0"
+            />
+            <div className="min-w-0 text-xs">
+              <p className="font-extrabold" style={{ color: 'var(--text-primary)' }}>
+                {step === 0
+                  ? `Halo ${firstName}! Siap atur fokus produksi hari ini?`
+                  : step === 1
+                    ? 'Tips cepat: tekan Ctrl+B atau ⌘B untuk membuka navigasi kapan saja!'
+                    : step === 2
+                      ? 'Semua 4 divisi produksi kini rapi dengan preset Sub Project.'
+                      : 'Pilih mode Terang atau Soft Dark — nyaman untuk sesi kerja panjang.'}
+              </p>
+              <p className="mt-0.5 text-[11px]" style={{ color: 'var(--text-helper)' }}>
+                Pemandu Interaktif Hikmahku Hub • Langkah {step + 1} dari {totalSteps}
+              </p>
+            </div>
+          </div>
           {step === 0 && (
             <div className="space-y-4">
               <div>

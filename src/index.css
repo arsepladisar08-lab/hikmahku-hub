@@ -355,3 +355,43 @@ html.theme-transitioning * {
     scroll-behavior: auto !important;
   }
 }
+
+/* === Stitch v1.4 Visual Textures & Mascot Animations === */
+.dot-grid-bg {
+  background-image: radial-gradient(rgba(14, 42, 30, 0.14) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+[data-theme="dark"] .dot-grid-bg,
+.dark .dot-grid-bg {
+  background-image: radial-gradient(rgba(212, 243, 61, 0.12) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+.forest-dot-grid {
+  background-image: radial-gradient(rgba(212, 243, 61, 0.16) 1.5px, transparent 1.5px);
+  background-size: 20px 20px;
+}
+
+.nb-shadow-accent {
+  box-shadow: 4px 4px 0px #D4F33D;
+}
+
+@keyframes mascotFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-5px); }
+}
+
+@keyframes mascotPop {
+  0% { transform: scale(0.84) rotate(-4deg); }
+  60% { transform: scale(1.07) rotate(2deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
+.mascot-idle {
+  animation: mascotFloat 2.8s ease-in-out infinite;
+}
+
+.mascot-pop {
+  animation: mascotPop 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
