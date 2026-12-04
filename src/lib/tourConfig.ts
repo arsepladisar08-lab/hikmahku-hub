@@ -58,8 +58,8 @@ export const TOUR_CONFIG: TourConfig = {
       placement: 'bottom'
     },
     {
-      id: 'tracker-cta',
-      target: '[data-tour="tracker-cta"]',
+      id: 'tracker-quick',
+      target: '[data-tour="tracker-quick"]',
       title: 'Task Tracker Terpadu (Tabel & Kanban)',
       body: 'Pantau seluruh tugas Animasi, Footage, Gambar, dan Simulasi dalam mode Tabel atau Kanban 4 kolom dengan prioritas otomatis.',
       icon: 'table',

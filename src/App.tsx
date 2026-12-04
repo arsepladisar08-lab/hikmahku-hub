@@ -1,19 +1,16 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Layers,
-  LayoutDashboard,
+  Home,
   Table2,
   Plus,
   FileText,
-  History,
-  Settings,
+  Activity,
+  ShieldCheck,
   LogOut,
-  Sun,
-  Moon,
+  SunMoon,
   RefreshCw,
-  Film,
-  PanelLeftOpen,
-  PanelLeftClose,
+  Sparkles,
+  PanelLeft,
   X,
   HelpCircle
 } from 'lucide-react';
@@ -40,66 +37,115 @@ import type {
   TrackerViewMode
 } from './types/contract';
 import { LoginView } from './components/LoginView';
-import { OverviewView, KanbanBoardView } from './components/OverviewAndKanban';
 import { NotionHeroOverview, NotionTrackerView } from './components/NotionTrackerView';
-import { DocumentsView, ActivityView, AdminView } from './components/DocsActivityAdmin';
 import { StepUpPinModal } from './components/StepUpPinModal';
 import { ConflictRecoveryModal } from './components/ConflictRecoveryModal';
 import { ToastContainer } from './components/ToastContainer';
 import { BrandLogo } from './components/BrandLogo';
-import { GuidedTour } from './components/GuidedTour';
+
+const KanbanBoardView = lazy(() =>
+  import('./components/OverviewAndKanban').then((m) => ({ default: m.KanbanBoardView }))
+);
+const DocumentsView = lazy(() =>
+  import('./components/DocsActivityAdmin').then((m) => ({ default: m.DocumentsView }))
+);
+const ActivityView = lazy(() =>
+  import('./components/DocsActivityAdmin').then((m) => ({ default: m.ActivityView }))
+);
+const AdminView = lazy(() =>
+  import('./components/DocsActivityAdmin').then((m) => ({ default: m.AdminView }))
+);
+const GuidedTour = lazy(() =>
+  import('./components/GuidedTour').then((m) => ({ default: m.GuidedTour }))
+);
 import { isTourCompleted } from './lib/tourConfig';
+
+const THEME_STORAGE_KEY = 'hikmahku_theme_v1';
+
+function getInitialTheme(): 'light' | 'dark' {
+  try {
+    const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+    if (saved === 'dark' || saved === 'light') return saved;
+  } catch {
+    // Ignore storage error
+  }
+  return 'light';
+}
+
+function applyThemeToDocument(nextTheme: 'light' | 'dark') {
+  const root = document.documentElement;
+  root.setAttribute('data-theme', nextTheme);
+  root.classList.toggle('dark', nextTheme === 'dark');
+  root.classList.toggle('light', nextTheme === 'light');
+  try {
+    window.localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
+  } catch {
+    // Ignore storage error
+  }
+}
 
 export default function App() {
   const [user, setUser] = useState<SessionUser | null>(() => getSessionUser());
   const [activeTab, setActiveTab] = useState<NavTab>('overview');
   const [trackerViewMode, setTrackerViewMode] = useState<TrackerViewMode>('table');
-  const [theme, setTheme] = useState<'light' | 'dark'>('light');
+  const [theme, setTheme] = useState<'light' | 'dark'>(getInitialTheme);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [showTour, setShowTour] = useState(false);
 
-  const handleToggleTheme = useCallback((e?: React.MouseEvent<HTMLButtonElement>) => {
-    const nextTheme: 'light' | 'dark' = theme === 'light' ? 'dark' : 'light';
-    const prefersReduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const handleToggleTheme = useCallback(
+    (e?: React.MouseEvent<HTMLButtonElement>) => {
+      const nextTheme: 'light' | 'dark' = theme === 'light' ? 'dark' : 'light';
+      const prefersReduced =
+        typeof window !== 'undefined' &&
+        window.matchMedia &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    const docAny = document as Document & {
-      startViewTransition?: (cb: () => void) => { ready: Promise<void> };
-    };
+      const docAny = document as Document & {
+        startViewTransition?: (cb: () => void) => { ready: Promise<void> };
+      };
 
-    if (!prefersReduced && typeof docAny.startViewTransition === 'function') {
-      const rect = e?.currentTarget?.getBoundingClientRect();
-      const x = rect ? rect.left + rect.width / 2 : window.innerWidth - 36;
-      const y = rect ? rect.top + rect.height / 2 : 22;
-      const endRadius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
-
-      const transition = docAny.startViewTransition(() => {
-        document.documentElement.setAttribute('data-theme', nextTheme);
-        setTheme(nextTheme);
-      });
-
-      void transition.ready.then(() => {
-        document.documentElement.animate(
-          {
-            clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${endRadius}px at ${x}px ${y}px)`]
-          },
-          {
-            duration: 460,
-            easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-            pseudoElement: '::view-transition-new(root)'
-          }
+      if (!prefersReduced && typeof docAny.startViewTransition === 'function') {
+        const rect = e?.currentTarget?.getBoundingClientRect();
+        const x = rect ? rect.left + rect.width / 2 : window.innerWidth - 36;
+        const y = rect ? rect.top + rect.height / 2 : 22;
+        const endRadius = Math.hypot(
+          Math.max(x, window.innerWidth - x),
+          Math.max(y, window.innerHeight - y)
         );
-      });
-      return;
-    }
 
-    if (!prefersReduced) {
-      document.documentElement.classList.add('theme-transitioning');
-      window.setTimeout(() => document.documentElement.classList.remove('theme-transitioning'), 320);
-    }
-    setTheme(nextTheme);
+        const transition = docAny.startViewTransition(() => {
+          applyThemeToDocument(nextTheme);
+          setTheme(nextTheme);
+        });
+
+        void transition.ready.then(() => {
+          document.documentElement.animate(
+            {
+              clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${endRadius}px at ${x}px ${y}px)`]
+            },
+            {
+              duration: 460,
+              easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+              pseudoElement: '::view-transition-new(root)'
+            }
+          );
+        });
+        return;
+      }
+
+      if (!prefersReduced) {
+        document.documentElement.classList.add('theme-transitioning');
+        window.setTimeout(() => document.documentElement.classList.remove('theme-transitioning'), 320);
+      }
+      applyThemeToDocument(nextTheme);
+      setTheme(nextTheme);
+    },
+    [theme]
+  );
+
+  // Sync theme on mount and updates
+  useEffect(() => {
+    applyThemeToDocument(theme);
   }, [theme]);
 
   // Global keyboard shortcut: Cmd/Ctrl + B toggles sidebar, Escape closes it
@@ -128,7 +174,6 @@ export default function App() {
   const [trackerPreset, setTrackerPreset] = useState<{ jenis?: string; assignee?: string; warn?: string }>({});
   const [autoOpenCreateTask, setAutoOpenCreateTask] = useState(false);
   const [pendingTaskId, setPendingTaskId] = useState<string | null>(null);
-  const [syncingMore, setSyncingMore] = useState(false);
   const [docsLoaded, setDocsLoaded] = useState(false);
   const [activityLoaded, setActivityLoaded] = useState(false);
   const docsLoadedRef = useRef(false);
@@ -156,10 +201,6 @@ export default function App() {
       setToasts((prev) => prev.filter((t) => t.id !== id));
     }, 4500);
   }, []);
-
-  useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
-  }, [theme]);
 
   useEffect(() => {
     return onSessionChange(() => {
@@ -194,7 +235,9 @@ export default function App() {
       callGas<{ items: TaskRecord[]; total?: number; hasMore?: boolean }>('tasks.list', { limit: 50, offset: 0 }),
       callGas<{ items: AllowlistMember[] }>('team.list', {}),
       docsLoadedRef.current ? callGas<{ items: DocumentRecord[] }>('docs.list', {}) : Promise.resolve(null),
-      activityLoadedRef.current ? callGas<{ items: ActivityCommentRecord[] }>('activity.list', { limit: 60 }) : Promise.resolve(null)
+      activityLoadedRef.current
+        ? callGas<{ items: ActivityCommentRecord[] }>('activity.list', { limit: 60 })
+        : Promise.resolve(null)
     ]);
     setLoading(false);
 
@@ -223,11 +266,13 @@ export default function App() {
 
       // Progressive background fetch for remaining pages without blocking UI
       if (tFirst.data.hasMore) {
-        setSyncingMore(true);
         let offset = accumulatedTasks.length;
         let more = true;
         while (more && getSessionToken()) {
-          const nextPage = await callGas<{ items: TaskRecord[]; hasMore?: boolean }>('tasks.list', { limit: 80, offset });
+          const nextPage = await callGas<{ items: TaskRecord[]; hasMore?: boolean }>('tasks.list', {
+            limit: 80,
+            offset
+          });
           if (isEnvelopeOk(nextPage) && nextPage.data.items?.length) {
             accumulatedTasks = [...accumulatedTasks, ...nextPage.data.items];
             setTasks(accumulatedTasks);
@@ -237,7 +282,6 @@ export default function App() {
             more = false;
           }
         }
-        setSyncingMore(false);
       }
     }
 
@@ -271,7 +315,10 @@ export default function App() {
         }
       });
     }
-    if ((activeTab === 'activity' || activeTab === 'overview' || activeTab === 'tracker' || activeTab === 'docs') && !activityLoaded) {
+    if (
+      (activeTab === 'activity' || activeTab === 'overview' || activeTab === 'tracker' || activeTab === 'docs') &&
+      !activityLoaded
+    ) {
       void callGas<{ items: ActivityCommentRecord[] }>('activity.list', { limit: 60 }).then((res) => {
         if (isEnvelopeOk(res)) {
           setActivity(res.data.items || []);
@@ -314,6 +361,8 @@ export default function App() {
     activityLoadedRef.current = false;
     setDocsLoaded(false);
     setActivityLoaded(false);
+    setSidebarOpen(false);
+    setShowTour(false);
     setUser(null);
     setProjects([]);
     setTasks([]);
@@ -331,7 +380,11 @@ export default function App() {
       notify({ variant: 'success', title: `Status diperbarui ke ${targetStatus.replace('_', ' ')}` });
       await refreshAll();
     } else if (res.code === 'CONFLICT') {
-      handleConflict(task.title, res.message, (res.data as { latest_updated_at?: string } | null)?.latest_updated_at);
+      handleConflict(
+        task.title,
+        res.message,
+        (res.data as { latest_updated_at?: string } | null)?.latest_updated_at
+      );
     } else {
       notify({ variant: 'error', title: 'Gagal memindahkan tugas', description: res.message });
     }
@@ -349,22 +402,17 @@ export default function App() {
     return (
       <>
         <LoginView
+          theme={theme}
+          onToggleTheme={handleToggleTheme}
           onAuthenticated={(u) => {
             setUser(u);
             if (!isTourCompleted()) {
-              window.setTimeout(() => setShowTour(true), 450);
+              window.setTimeout(() => setShowTour(true), 550);
             }
             notify({ variant: 'success', title: `Selamat datang, ${u.full_name}` });
           }}
         />
-        <GuidedTour
-        open={showTour}
-        onClose={() => setShowTour(false)}
-        onComplete={() => notify({ variant: 'success', title: 'Panduan selesai — selamat berkarya!' })}
-        onEnsureOverview={() => setActiveTab('overview')}
-      />
-
-      <ToastContainer toasts={toasts} onDismiss={(id) => setToasts((p) => p.filter((x) => x.id !== id))} />
+        <ToastContainer toasts={toasts} onDismiss={(id) => setToasts((p) => p.filter((x) => x.id !== id))} />
       </>
     );
   }
@@ -372,26 +420,73 @@ export default function App() {
   const allNavItems: Array<{
     id: NavTab;
     label: string;
+    mobileLabel: string;
+    sidebarLabel: string;
     icon: React.ComponentType<{ className?: string }>;
-    chipBg: string;
+    chipClass: string;
+    hasDot?: boolean;
     adminOnly?: boolean;
   }> = [
-    { id: 'overview', label: 'Beranda', icon: LayoutDashboard, chipBg: '#D4F33D' },
-    { id: 'tracker', label: 'Task Tracker', icon: Table2, chipBg: '#BAE6FD' },
-    { id: 'docs', label: 'Dokumen', icon: FileText, chipBg: '#E9D5FF' },
-    { id: 'activity', label: 'Aktivitas', icon: History, chipBg: '#FDE68A' },
-    { id: 'admin', label: 'Admin', icon: Settings, chipBg: '#BBF7D0', adminOnly: true }
+    {
+      id: 'overview',
+      label: 'Beranda',
+      mobileLabel: 'Beranda',
+      sidebarLabel: 'Beranda',
+      icon: Home,
+      chipClass: 'bg-chip-beranda'
+    },
+    {
+      id: 'tracker',
+      label: 'Task Tracker',
+      mobileLabel: 'Tracker',
+      sidebarLabel: 'Task Tracker (Tabel & Kanban)',
+      icon: Table2,
+      chipClass: 'bg-chip-tracker'
+    },
+    {
+      id: 'docs',
+      label: 'Dokumen',
+      mobileLabel: 'Dokumen',
+      sidebarLabel: 'Dokumen',
+      icon: FileText,
+      chipClass: 'bg-chip-dokumen'
+    },
+    {
+      id: 'activity',
+      label: 'Aktivitas',
+      mobileLabel: 'Aktivitas',
+      sidebarLabel: 'Aktivitas',
+      icon: Activity,
+      chipClass: 'bg-chip-aktivitas',
+      hasDot: true
+    },
+    {
+      id: 'admin',
+      label: 'Admin',
+      mobileLabel: 'Admin',
+      sidebarLabel: 'Admin',
+      icon: ShieldCheck,
+      chipClass: 'bg-chip-admin',
+      adminOnly: true
+    }
   ];
   const navItems = allNavItems.filter((item) => !item.adminOnly || user.role === 'ADMIN');
+  const useLightMobileHeader = activeTab === 'docs' || activeTab === 'activity' || activeTab === 'admin';
 
   return (
-    <div className="flex min-h-screen flex-col" style={{ backgroundColor: 'var(--bg-base)', color: 'var(--text-primary)' }}>
-      {/* Top Slim Deep Forest Status Bar */}
-      <div
-        className="sticky top-0 z-30 flex min-h-[44px] flex-wrap items-center justify-between gap-2 px-4 py-1.5 text-xs"
-        style={{ backgroundColor: 'var(--forest-solid)', color: '#F4F7F3' }}
-      >
-        <div className="flex flex-wrap items-center gap-2.5">
+    <div className="flex min-h-screen flex-col bg-light-background text-light-on-background transition-colors duration-300 dark:bg-dark-background dark:text-dark-on-background">
+      {/* ==================== DESKTOP SLIM TOP BAR (h-11, Exact Stitch) ==================== */}
+      <header className="sticky top-0 z-30 hidden h-11 w-full items-center justify-between border-b-2 border-light-outline bg-light-primary px-4 text-light-on-primary dark:border-dark-outline dark:bg-dark-forest lg:flex">
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => setActiveTab('overview')}
+            aria-label="Kembali ke Beranda Hikmahku Hub"
+            className="flex h-7 w-7 items-center justify-center rounded-[8px] border border-light-outline bg-white text-blue-700 transition-transform hover:scale-105"
+          >
+            <BrandLogo className="h-4 w-4" color="#1D4ED8" />
+          </button>
+
           <button
             type="button"
             onClick={() => setSidebarOpen((v) => !v)}
@@ -399,280 +494,326 @@ export default function App() {
             aria-label={sidebarOpen ? 'Sembunyikan sidebar navigasi' : 'Tampilkan sidebar navigasi'}
             aria-expanded={sidebarOpen}
             title="Tampilkan / Sembunyikan Sidebar (Ctrl+B / ⌘B)"
-            className="inline-flex min-h-[30px] items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-2.5 text-[11px] font-bold text-white transition-all hover:bg-white/20 active:scale-95"
+            className="inline-flex h-8 items-center gap-1.5 rounded-[8px] border border-white/20 bg-[#2E433A] px-2.5 text-xs font-bold text-white transition-colors hover:bg-[#3A5449]"
           >
-            {sidebarOpen ? <PanelLeftClose className="h-3.5 w-3.5 text-[#D4F33D]" /> : <PanelLeftOpen className="h-3.5 w-3.5 text-[#D4F33D]" />}
-            <span className="hidden sm:inline">Menu</span>
-            <kbd
-              className="hidden rounded-[4px] px-1.5 py-0.5 font-mono text-[9px] font-extrabold sm:inline-block"
-              style={{ backgroundColor: 'rgba(212,243,61,0.2)', color: '#D4F33D', border: '1px solid rgba(212,243,61,0.45)' }}
-            >
-              ⌘B
-            </kbd>
+            <PanelLeft className="h-3.5 w-3.5 text-accent" />
+            <span>Menu</span>
+            <kbd className="rounded bg-black/35 px-1.5 py-0.5 font-mono text-[10px] text-accent">⌘B</kbd>
           </button>
+
           <button
             type="button"
-            onClick={() => setActiveTab('overview')}
-            className="inline-flex items-center gap-2 rounded-full px-2 py-0.5 text-xs font-extrabold text-white transition-opacity hover:opacity-90"
-          >
-            <span
-              className="flex h-6 w-6 items-center justify-center rounded-[7px] border"
-              style={{ backgroundColor: '#FFFFFF', borderColor: '#0E2A1E', color: '#1D4ED8' }}
-            >
-              <BrandLogo className="h-4 w-4" color="#1D4ED8" />
-            </span>
-            <span className="hidden tracking-tight sm:inline">Hikmahku Hub</span>
-          </button>
-          <span
-            className="hidden items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider md:inline-flex"
-            style={{ backgroundColor: 'rgba(212,243,61,0.14)', color: '#D4F33D', border: '1px solid rgba(212,243,61,0.45)' }}
-          >
-            <Film className="h-3 w-3" />
-            {tasks.length} Tugas
-          </span>
-          {isSimulationMode() && (
-            <span className="rounded-full bg-amber-300 px-2 py-0.5 text-[10px] font-extrabold text-slate-900">
-              Simulasi Lokal
-            </span>
-          )}
-        </div>
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            data-tour="tracker-cta"
+            data-tour="tracker-quick"
             onClick={() => {
               setTrackerPreset({});
               setTrackerViewMode('table');
               setActiveTab('tracker');
             }}
-            className="inline-flex min-h-[30px] items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3 text-[11px] font-extrabold text-white transition-colors hover:bg-white/20"
-            style={activeTab === 'tracker' ? { borderColor: '#D4F33D', color: '#D4F33D' } : undefined}
+            className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-bold transition-colors ${
+              activeTab === 'tracker'
+                ? 'border-light-outline bg-accent text-on-accent'
+                : 'border-white/20 bg-white/10 text-white hover:bg-white/20'
+            }`}
           >
-            <Table2 className="h-3.5 w-3.5 text-[#D4F33D]" />
-            Task Tracker
+            <Table2 className={`h-3.5 w-3.5 ${activeTab === 'tracker' ? 'text-on-accent' : 'text-accent'}`} />
+            <span>Task Tracker</span>
           </button>
+
+          <span className="inline-flex h-7 items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-2.5 text-[11px] font-medium text-[#D6E2DC]">
+            <Sparkles className="h-3 w-3 text-accent" />
+            Multimedia &amp; Teknologi
+          </span>
+
+          {isSimulationMode() && (
+            <span className="inline-flex h-6 items-center rounded-full border border-light-outline bg-chip-aktivitas px-2 text-[10px] font-bold text-light-on-surface">
+              Simulasi Lokal
+            </span>
+          )}
+        </div>
+
+        <div className="flex items-center gap-2">
           <button
             type="button"
             data-tour="add-task-cta"
             onClick={() => setAutoOpenCreateTask(true)}
-            className="inline-flex min-h-[30px] items-center gap-1 rounded-full px-3 text-[11px] font-extrabold"
-            style={{ backgroundColor: '#D4F33D', color: '#0E2A1E' }}
+            className="inline-flex h-8 items-center gap-1.5 rounded-full border-2 border-light-outline bg-accent px-3.5 text-xs font-bold text-on-accent transition-transform hover:-translate-y-0.5 active:translate-y-0"
           >
-            <Plus className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Tambah Tugas</span>
+            <Plus className="h-3.5 w-3.5 stroke-[2.5]" />
+            <span>Tambah Tugas</span>
           </button>
+
           <button
             type="button"
             onClick={() => setShowTour(true)}
-            aria-label="Putar ulang Panduan Fitur interaktif"
-            title="Panduan Fitur"
-            className="inline-flex h-8 items-center gap-1 rounded-full border border-white/25 px-2.5 text-[11px] font-bold text-[#D4F33D] transition-colors hover:bg-white/10"
+            aria-label="Panduan Fitur Interaktif"
+            title="Putar Ulang Panduan Interaktif"
+            className="inline-flex h-8 items-center gap-1 rounded-[8px] border border-white/20 bg-white/10 px-2.5 text-xs font-semibold text-white transition-colors hover:bg-white/20"
           >
-            <HelpCircle className="h-3.5 w-3.5" />
-            <span className="hidden md:inline">Panduan</span>
+            <HelpCircle className="h-3.5 w-3.5 text-accent" />
+            <span>Panduan</span>
           </button>
+
           <button
             type="button"
             onClick={() => void refreshAll()}
             aria-label="Muat ulang data workspace"
-            className="flex h-8 w-8 items-center justify-center rounded-full border border-white/25 text-white hover:bg-white/10"
+            title="Muat ulang data"
+            className="flex h-8 w-8 items-center justify-center rounded-[8px] border border-white/20 bg-white/10 text-white transition-colors hover:bg-white/20"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
           </button>
+
           <button
             type="button"
             onClick={(e) => handleToggleTheme(e)}
             data-tour="theme-toggle"
             aria-label="Ubah tema terang atau gelap"
             title={theme === 'light' ? 'Beralih ke Mode Gelap' : 'Beralih ke Mode Terang'}
-            className="relative flex h-8 w-8 items-center justify-center overflow-hidden rounded-full border border-white/25 text-white transition-colors hover:bg-white/15 active:scale-95"
+            className="flex h-8 w-8 items-center justify-center rounded-[8px] border border-white/20 bg-white/10 text-accent transition-colors hover:bg-white/20"
           >
-            <Sun
-              className={`nb-theme-icon absolute h-3.5 w-3.5 text-[#D4F33D] ${
-                theme === 'dark' ? 'rotate-0 scale-100 opacity-100' : 'rotate-90 scale-0 opacity-0'
-              }`}
-            />
-            <Moon
-              className={`nb-theme-icon absolute h-3.5 w-3.5 text-white ${
-                theme === 'light' ? 'rotate-0 scale-100 opacity-100' : '-rotate-90 scale-0 opacity-0'
-              }`}
-            />
-          </button>
-          <button
-            type="button"
-            onClick={() => void handleLogout()}
-            aria-label="Keluar dari workspace"
-            className="flex h-8 w-8 items-center justify-center rounded-full border border-white/25 text-white hover:bg-white/10 lg:hidden"
-          >
-            <LogOut className="h-3.5 w-3.5" />
+            <SunMoon className="h-4 w-4" />
           </button>
         </div>
-      </div>
+      </header>
 
-      <div className="flex flex-1">
-        {/* Premium Default-Hidden Slide-In Sidebar (Toggle via Menu button or Cmd/Ctrl+B) */}
-        {sidebarOpen && (
-          <div className="fixed inset-0 z-40 flex" role="dialog" aria-modal="true" aria-label="Sidebar navigasi Hikmahku Hub">
-            <div
-              className="nb-drawer-backdrop fixed inset-0 bg-slate-950/35 backdrop-blur-[2px]"
-              onClick={() => setSidebarOpen(false)}
-              aria-hidden="true"
-            />
-            <aside
-              className="nb-sidebar-panel relative z-10 flex h-full w-64 shrink-0 flex-col border-r-2 shadow-md"
-              style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
-            >
-              <div className="flex h-14 items-center justify-between gap-2 border-b px-4" style={{ borderColor: 'var(--border-subtle)' }}>
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <div
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px]"
-                    style={{ backgroundColor: 'var(--forest-solid)', color: '#D4F33D' }}
-                  >
-                    <Layers className="h-4 w-4" aria-hidden="true" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="truncate text-base font-extrabold leading-tight">Hikmahku Hub</p>
-                    <p className="text-[10px]" style={{ color: 'var(--text-helper)' }}>
-                      Tekan ⌘B / Ctrl+B
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setSidebarOpen(false)}
-                  aria-label="Tutup sidebar"
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] hover:bg-[var(--bg-interactive)]"
-                  style={{ color: 'var(--text-helper)' }}
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
+      {/* ==================== MOBILE TOP BAR (lg:hidden, Exact Stitch) ==================== */}
+      {useLightMobileHeader ? (
+        <header className="sticky top-0 z-30 flex h-14 w-full items-center justify-between border-b-2 border-light-outline bg-light-surface px-4 dark:border-dark-outline dark:bg-dark-surface lg:hidden">
+          <div className="flex w-16 items-center">
+            {activeTab === 'admin' ? (
+              <span className="rounded-full border border-light-outline bg-chip-admin px-2 py-0.5 text-[10px] font-bold text-light-on-surface">
+                ADMIN
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setSidebarOpen(true)}
+                aria-label="Buka menu navigasi"
+                className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-light-outline bg-light-surface-variant text-light-on-surface dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface"
+              >
+                <PanelLeft className="h-4 w-4" />
+              </button>
+            )}
+          </div>
 
-          <nav className="flex-1 space-y-1.5 p-3" aria-label="Navigasi utama">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const active = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => { setActiveTab(item.id); setSidebarOpen(false); }}
-                  className="nb-nav-item flex min-h-[42px] w-full items-center gap-2.5 rounded-[12px] px-2.5 text-sm font-bold"
-                  style={
-                    active
-                      ? { backgroundColor: 'var(--forest-solid)', color: '#FFFFFF' }
-                      : { color: 'var(--text-secondary)' }
-                  }
-                >
-                  <span
-                    className="nb-nav-chip flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px]"
-                    style={{ backgroundColor: item.chipBg, color: '#0E2A1E', border: '1.5px solid #0E2A1E' }}
-                  >
-                    <Icon className="h-3.5 w-3.5" />
-                  </span>
-                  {item.label}
-                </button>
-              );
-            })}
-          </nav>
+          <button
+            type="button"
+            onClick={() => setActiveTab('overview')}
+            className="flex items-center gap-2"
+          >
+            <span className="flex h-8 w-8 items-center justify-center rounded-[8px] border-2 border-light-outline bg-white text-blue-700 nb-shadow-sm dark:border-dark-outline">
+              <BrandLogo className="h-5 w-5" color="#1D4ED8" />
+            </span>
+            <span className="font-display text-base font-bold tracking-tight">Hikmahku Hub</span>
+          </button>
 
-          <div className="border-t p-3" style={{ borderColor: 'var(--border-subtle)' }}>
-            <div className="mb-2.5 min-w-0">
-              <p className="truncate text-xs font-extrabold">{user.full_name}</p>
-              <p className="truncate font-mono text-[11px]" style={{ color: 'var(--text-helper)' }}>
-                {user.role} • {user.email}
-              </p>
-            </div>
+          <div className="flex w-16 items-center justify-end gap-1.5">
             <button
               type="button"
-              onClick={() => void handleLogout()}
-              className="flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-full border-2 text-xs font-bold hover:bg-[var(--bg-interactive)]"
-              style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+              onClick={(e) => handleToggleTheme(e)}
+              aria-label="Ubah tema terang atau gelap"
+              className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-light-outline bg-light-surface-variant text-light-on-surface dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface"
             >
-              <LogOut className="h-3.5 w-3.5" />
-              Keluar
+              <SunMoon className="h-4 w-4" />
             </button>
           </div>
-            </aside>
+        </header>
+      ) : (
+        <header className="sticky top-0 z-30 flex h-12 w-full items-center justify-between border-b-2 border-light-outline bg-light-primary px-3.5 text-light-on-primary dark:border-dark-outline dark:bg-dark-forest lg:hidden">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              data-tour="sidebar-nav"
+              onClick={() => setSidebarOpen(true)}
+              aria-label="Buka menu navigasi"
+              className="flex h-8 w-8 items-center justify-center rounded-[8px] border border-white/20 bg-white/10 text-accent"
+            >
+              <PanelLeft className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('overview')}
+              className="flex items-center gap-2"
+            >
+              <span className="flex h-7 w-7 items-center justify-center rounded-[8px] border border-light-outline bg-white text-blue-700">
+                <BrandLogo className="h-4 w-4" color="#1D4ED8" />
+              </span>
+              <span className="font-display text-sm font-bold tracking-tight text-white">Hikmahku Hub</span>
+            </button>
           </div>
-        )}
-
-        {/* Main Content Area */}
-        <main className="min-w-0 flex-1 p-4 pb-24 lg:p-7 lg:pb-8">
-          <div key={activeTab} className="nb-view-enter">
+          <div className="flex items-center gap-1.5">
             {activeTab === 'overview' && (
-              <div className="mx-auto max-w-6xl space-y-8">
-                <NotionHeroOverview
-                  user={user}
-                  tasks={tasks}
-                  team={team}
-                  projects={projects}
-                  onOpenTrackerFilter={(preset) => {
-                    setTrackerPreset(preset || {});
-                    setTrackerViewMode('table');
-                    setActiveTab('tracker');
-                  }}
-                  onSelectTask={(t) => {
-                    setSelectedProjectId(t.project_id);
-                    setPendingTaskId(t.id);
-                  }}
-                  onCreateTaskClick={() => setAutoOpenCreateTask(true)}
-                  onOpenSidebar={() => setSidebarOpen(true)}
-                  onStartTour={() => setShowTour(true)}
-                />
-                <OverviewView
-                  user={user}
-                  projects={projects}
-                  tasks={tasks}
-                  activity={activity}
-                  team={team}
-                  loading={loading}
-                  onRefreshAll={refreshAll}
-                  onOpenProjectBoard={(pid) => {
-                    setSelectedProjectId(pid);
-                    const matched = projects.find((p) => p.id === pid);
-                    const jenisGuess = matched?.name.includes('Animasi')
-                      ? 'Animasi'
-                      : matched?.name.includes('Footage')
-                        ? 'Footage'
-                        : matched?.name.includes('Gambar')
-                          ? 'Gambar'
-                          : matched?.name.includes('Simulasi')
-                            ? 'Simulasi Interaktif'
-                            : '';
-                    setTrackerPreset(jenisGuess ? { jenis: jenisGuess } : {});
-                    setActiveTab('tracker');
-                  }}
-                  onNotify={notify}
-                  onConflict={handleConflict}
-                  onRequestStepUp={handleRequestStepUp}
-                />
-              </div>
+              <button
+                type="button"
+                data-tour="tracker-quick"
+                onClick={() => {
+                  setTrackerPreset({});
+                  setTrackerViewMode('table');
+                  setActiveTab('tracker');
+                }}
+                className="inline-flex h-8 items-center gap-1 rounded-full border border-white/20 bg-white/10 px-2.5 text-[11px] font-bold text-white"
+              >
+                <Table2 className="h-3.5 w-3.5 text-accent" />
+                <span>Tracker</span>
+              </button>
             )}
+            <button
+              type="button"
+              onClick={() => setShowTour(true)}
+              aria-label="Panduan Fitur"
+              className="flex h-8 w-8 items-center justify-center rounded-[8px] border border-white/20 bg-white/10 text-accent"
+            >
+              <HelpCircle className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              data-tour="theme-toggle"
+              onClick={(e) => handleToggleTheme(e)}
+              aria-label="Ubah tema terang atau gelap"
+              className="flex h-8 w-8 items-center justify-center rounded-[8px] border border-white/20 bg-white/10 text-accent"
+            >
+              <SunMoon className="h-4 w-4" />
+            </button>
+          </div>
+        </header>
+      )}
 
-            {activeTab === 'tracker' && (
-              <div className="mx-auto max-w-6xl">
-                <NotionTrackerView
-                  key={`${trackerPreset.jenis || ''}-${trackerPreset.assignee || ''}-${trackerPreset.warn || ''}-${trackerViewMode}`}
-                  user={user}
-                  tasks={tasks}
-                  team={team}
-                  projects={projects}
-                  initialJenis={trackerPreset.jenis}
-                  initialAssignee={trackerPreset.assignee}
-                  initialWarn={trackerPreset.warn}
-                  initialViewMode={trackerViewMode}
-                  onSelectTask={(t) => {
-                    setSelectedProjectId(t.project_id);
-                    setPendingTaskId(t.id);
-                  }}
-                  onCreateTaskClick={() => setAutoOpenCreateTask(true)}
-                  onMoveTaskStatus={handleMoveTaskStatus}
-                />
+      {/* ==================== DEFAULT-HIDDEN SLIDE-IN SIDEBAR (Exact Stitch) ==================== */}
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 z-50 flex"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Sidebar navigasi Hikmahku Hub"
+        >
+          <div
+            className="nb-drawer-backdrop fixed inset-0 bg-[#0E2A1E]/45 backdrop-blur-[2px]"
+            onClick={() => setSidebarOpen(false)}
+            aria-hidden="true"
+          />
+          <aside className="nb-sidebar-panel relative z-10 flex h-full w-64 shrink-0 flex-col border-r-2 border-light-outline bg-light-surface text-light-on-surface nb-shadow-md dark:border-dark-outline dark:bg-dark-surface dark:text-dark-on-surface">
+            <div className="flex items-center justify-between border-b-2 border-light-outline p-4 dark:border-dark-outline">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] border-2 border-light-outline bg-white text-blue-700 dark:border-dark-outline">
+                  <BrandLogo className="h-5 w-5" color="#1D4ED8" />
+                </span>
+                <div>
+                  <div className="font-display text-sm font-bold leading-tight">Hikmahku Hub</div>
+                  <div className="font-mono text-[10px] text-light-helper dark:text-dark-helper">
+                    Tekan ⌘B / Ctrl+B
+                  </div>
+                </div>
               </div>
-            )}
+              <button
+                type="button"
+                onClick={() => setSidebarOpen(false)}
+                aria-label="Tutup sidebar"
+                className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-light-outline hover:bg-light-surface-variant dark:border-dark-outline dark:hover:bg-dark-surface-variant"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
 
-            {activeTab === 'docs' && (
+            <nav className="flex-1 space-y-1.5 overflow-y-auto p-3" aria-label="Navigasi utama">
+              {navItems.map((item) => {
+                const Icon = item.icon;
+                const active = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      setActiveTab(item.id);
+                      setSidebarOpen(false);
+                    }}
+                    className={`nb-nav-item flex w-full items-center gap-3 rounded-[12px] px-3 py-2.5 text-left text-sm font-bold transition-colors ${
+                      active
+                        ? 'border-2 border-light-outline bg-light-primary text-light-on-primary nb-shadow-sm dark:border-dark-outline dark:bg-dark-forest dark:text-white'
+                        : 'border-2 border-transparent hover:bg-light-surface-variant dark:hover:bg-dark-surface-variant'
+                    }`}
+                  >
+                    <span
+                      className={`nb-nav-chip flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] border border-light-outline text-light-on-surface ${item.chipClass}`}
+                    >
+                      <Icon className="h-4 w-4" />
+                    </span>
+                    <span className="truncate">{item.sidebarLabel}</span>
+                  </button>
+                );
+              })}
+            </nav>
+
+            <div className="border-t-2 border-light-outline p-3 dark:border-dark-outline">
+              <div className="mb-2.5 rounded-[12px] border-2 border-light-outline bg-light-surface-variant p-2.5 dark:border-dark-outline dark:bg-dark-surface-variant">
+                <div className="truncate text-xs font-bold">{user.full_name}</div>
+                <div className="truncate font-mono text-[11px] text-light-helper dark:text-dark-helper">
+                  {user.role} • P4
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => void handleLogout()}
+                className="flex w-full items-center justify-center gap-2 rounded-full border-2 border-light-outline bg-light-danger-soft py-2 text-xs font-bold text-light-on-danger-soft nb-shadow-sm transition-transform hover:-translate-y-0.5 dark:border-dark-outline dark:bg-dark-danger-soft dark:text-dark-on-danger-soft"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                <span>Keluar</span>
+              </button>
+            </div>
+          </aside>
+        </div>
+      )}
+
+      {/* ==================== MAIN CONTENT AREA ==================== */}
+      <main className="min-w-0 flex-1 pb-24 lg:pb-12">
+        <div key={activeTab} className="nb-view-enter">
+          {activeTab === 'overview' && (
+            <div className="mx-auto max-w-[1440px] px-3.5 py-5 sm:px-6 lg:px-8 lg:py-7">
+              <NotionHeroOverview
+                user={user}
+                tasks={tasks}
+                team={team}
+                projects={projects}
+                onOpenTrackerFilter={(preset) => {
+                  setTrackerPreset(preset || {});
+                  setTrackerViewMode('table');
+                  setActiveTab('tracker');
+                }}
+                onSelectTask={(t) => {
+                  setSelectedProjectId(t.project_id);
+                  setPendingTaskId(t.id);
+                }}
+                onCreateTaskClick={() => setAutoOpenCreateTask(true)}
+                onOpenSidebar={() => setSidebarOpen(true)}
+                onStartTour={() => setShowTour(true)}
+              />
+            </div>
+          )}
+
+          {activeTab === 'tracker' && (
+            <div className="mx-auto max-w-[1440px] px-3.5 py-4 sm:px-6 lg:px-8 lg:py-6">
+              <NotionTrackerView
+                key={`${trackerPreset.jenis || ''}-${trackerPreset.assignee || ''}-${trackerPreset.warn || ''}-${trackerViewMode}`}
+                user={user}
+                tasks={tasks}
+                team={team}
+                projects={projects}
+                initialJenis={trackerPreset.jenis}
+                initialAssignee={trackerPreset.assignee}
+                initialWarn={trackerPreset.warn}
+                initialViewMode={trackerViewMode}
+                onSelectTask={(t) => {
+                  setSelectedProjectId(t.project_id);
+                  setPendingTaskId(t.id);
+                }}
+                onCreateTaskClick={() => setAutoOpenCreateTask(true)}
+                onMoveTaskStatus={handleMoveTaskStatus}
+              />
+            </div>
+          )}
+
+          <Suspense fallback={<div className="py-12 text-center text-xs font-bold text-light-helper dark:text-dark-helper">Memuat modul...</div>}>
+          {activeTab === 'docs' && (
+            <div className="mx-auto max-w-[1440px] px-3.5 py-4 sm:px-6 lg:px-6 lg:py-6">
               <DocumentsView
                 user={user}
                 projects={projects}
@@ -683,32 +824,40 @@ export default function App() {
                 onConflict={handleConflict}
                 onRequestStepUp={handleRequestStepUp}
               />
-            )}
+            </div>
+          )}
 
-            {activeTab === 'activity' && (
+          {activeTab === 'activity' && (
+            <div className="mx-auto max-w-[960px] px-3.5 py-4 sm:px-6 lg:py-6">
               <ActivityView projects={projects} activity={activity} onRefreshAll={refreshAll} />
-            )}
+            </div>
+          )}
 
-            {activeTab === 'admin' && (
+          {activeTab === 'admin' && (
+            <div className="mx-auto max-w-[1200px] px-3.5 py-4 sm:px-6 lg:py-6">
               <AdminView
                 user={user}
                 team={team}
+                tasksCount={tasks.length}
+                docsCount={documents.length}
                 onRefreshAll={refreshAll}
                 onNotify={notify}
                 onRequestStepUp={handleRequestStepUp}
               />
-            )}
-          </div>
-        </main>
-      </div>
+            </div>
+          )}
+          </Suspense>
+        </div>
+      </main>
 
-      {/* Floating Rounded Pill Mobile Bottom Dock with Elevated Center FAB (lg:hidden) */}
+      {/* ==================== FLOATING PILL MOBILE BOTTOM NAV (Exact Stitch — All 5 Tabs Visible!) ==================== */}
       <nav
         aria-label="Navigasi bawah mobile"
-        className="fixed bottom-3 left-3 right-3 z-30 mx-auto flex max-w-md items-center justify-around rounded-[24px] border-2 px-2 py-1.5 shadow-md lg:hidden"
-        style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+        className={`fixed inset-x-3 bottom-3 z-40 grid h-16 items-center rounded-[18px] border-2 border-light-outline bg-light-surface px-2 nb-shadow-md dark:border-dark-outline dark:bg-dark-surface lg:hidden ${
+          navItems.length === 5 ? 'grid-cols-5' : 'grid-cols-4'
+        }`}
       >
-        {navItems.slice(0, 2).map((item) => {
+        {navItems.map((item) => {
           const Icon = item.icon;
           const active = activeTab === item.id;
           return (
@@ -716,65 +865,33 @@ export default function App() {
               key={item.id}
               type="button"
               onClick={() => setActiveTab(item.id)}
-              className="flex min-h-[44px] min-w-[62px] flex-col items-center justify-center gap-0.5 rounded-[16px] px-2.5 text-[10px] font-extrabold transition-colors"
-              style={
+              aria-current={active ? 'page' : undefined}
+              className={`relative flex flex-col items-center justify-center gap-0.5 rounded-[12px] py-1.5 transition-colors ${
                 active
-                  ? { backgroundColor: '#D4F33D', color: '#0E2A1E', border: '1.5px solid #0E2A1E' }
-                  : { color: 'var(--text-secondary)' }
-              }
+                  ? 'border border-light-outline bg-light-primary text-accent dark:border-dark-outline dark:bg-dark-forest'
+                  : 'text-light-helper dark:text-dark-helper'
+              }`}
             >
-              <Icon className="h-4 w-4" />
-              <span>{item.label === 'Task Tracker' ? 'Tracker' : item.label}</span>
-            </button>
-          );
-        })}
-
-        {/* Elevated Center Circular Acid-Lime FAB (+ Tambah Tugas) */}
-        <button
-          type="button"
-          onClick={() => setAutoOpenCreateTask(true)}
-          aria-label="Tambah tugas baru"
-          className="flex -mt-6 flex-col items-center justify-center gap-0.5"
-        >
-          <span
-            className="flex h-12 w-12 items-center justify-center rounded-full border-2 shadow-sm transition-transform active:scale-95"
-            style={{
-              backgroundColor: '#D4F33D',
-              borderColor: '#0E2A1E',
-              color: '#0E2A1E'
-            }}
-          >
-            <Plus className="h-6 w-6 stroke-[2.5]" />
-          </span>
-          <span className="text-[10px] font-extrabold" style={{ color: 'var(--text-primary)' }}>
-            Tambah
-          </span>
-        </button>
-
-        {navItems.slice(2, 4).map((item) => {
-          const Icon = item.icon;
-          const active = activeTab === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setActiveTab(item.id)}
-              className="flex min-h-[44px] min-w-[62px] flex-col items-center justify-center gap-0.5 rounded-[16px] px-2.5 text-[10px] font-extrabold transition-colors"
-              style={
-                active
-                  ? { backgroundColor: '#D4F33D', color: '#0E2A1E', border: '1.5px solid #0E2A1E' }
-                  : { color: 'var(--text-secondary)' }
-              }
-            >
-              <Icon className="h-4 w-4" />
-              <span>{item.label}</span>
+              <span className="relative">
+                <Icon className="h-4 w-4" />
+                {item.hasDot && !active && (
+                  <span
+                    className="absolute -right-1 -top-0.5 h-2 w-2 rounded-full border border-light-outline bg-accent"
+                    aria-hidden="true"
+                  />
+                )}
+              </span>
+              <span className={`text-[10px] ${active ? 'font-bold text-white' : 'font-semibold'}`}>
+                {item.mobileLabel}
+              </span>
             </button>
           );
         })}
       </nav>
 
-      {/* Global In-Place Task Detail & Create Task Drawers (Never Jumps Tabs!) */}
-      <KanbanBoardView
+      {/* Global In-Place Task Detail & Create Task Drawers (Lazy Loaded) */}
+      <Suspense fallback={null}>
+        <KanbanBoardView
         drawersOnly
         user={user}
         projects={projects}
@@ -794,6 +911,19 @@ export default function App() {
         onConflict={handleConflict}
         onRequestStepUp={handleRequestStepUp}
       />
+      </Suspense>
+
+      {/* Interactive Guided Product Tour (Mounted in Authenticated Shell!) */}
+      {showTour && (
+        <Suspense fallback={null}>
+          <GuidedTour
+            open={showTour}
+        onClose={() => setShowTour(false)}
+        onComplete={() => notify({ variant: 'success', title: 'Panduan selesai — selamat berkarya!' })}
+            onEnsureOverview={() => setActiveTab('overview')}
+          />
+        </Suspense>
+      )}
 
       <StepUpPinModal
         open={stepUpState.open}

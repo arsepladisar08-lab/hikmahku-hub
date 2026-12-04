@@ -2,7 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Hikmahku Hub — Forest-Ink & Acid-Lime Soft Neo-Brutalist Theme (WCAG AA >= 4.5:1) */
+/* Hikmahku Hub — Forest-Ink & Acid-Lime Soft Neo-Brutalist Theme (Stitch v1.4 Exact Tokens) */
 :root,
 [data-theme="light"] {
   --bg-base: #F4F7F3;
@@ -50,24 +50,25 @@
   --accent-solid: #D4F33D;
   --accent-text: #D4F33D;
   --accent-text-on-solid: #0E2A1E;
-  --accent-soft-bg: #263B23;
+  --accent-soft-bg: #2B3F24;
   --accent-soft-text: #D4F33D;
   --forest-solid: #16221D;
   --success-solid: #10B981;
   --success-text-on-solid: #0E2A1E;
-  --success-soft-bg: #163C30;
+  --success-soft-bg: #164639;
   --success-soft-text: #A7F3D0;
   --warning-solid: #F59E0B;
   --warning-text-on-solid: #16221D;
-  --warning-soft-bg: #452809;
+  --warning-soft-bg: #4A2B11;
   --warning-soft-text: #FDE68A;
   --danger-solid: #F43F5E;
   --danger-text-on-solid: #FFFFFF;
-  --danger-soft-bg: #4A1525;
+  --danger-soft-bg: #52182A;
   --danger-soft-text: #FECDD3;
-  --nb-shadow-sm: 2px 2px 0px #0B1410;
-  --nb-shadow-md: 4px 4px 0px #0B1410;
+  --nb-shadow-sm: 2px 2px 0px #08120E;
+  --nb-shadow-md: 4px 4px 0px #08120E;
 }
+
 html,
 body {
   background-color: var(--bg-base);
@@ -82,42 +83,35 @@ h1, h2, h3 {
   letter-spacing: -0.02em;
 }
 
-.shadow-sm {
-  box-shadow: var(--nb-shadow-sm) !important;
-  border-width: 2px !important;
-  border-radius: 16px !important;
+/* === Exact Stitch Neo-Brutalist Hard Offset Shadows === */
+.nb-shadow-sm {
+  box-shadow: 2px 2px 0px #0E2A1E;
+}
+.nb-shadow-md {
+  box-shadow: 4px 4px 0px #0E2A1E;
+}
+.nb-shadow-accent {
+  box-shadow: 4px 4px 0px #D4F33D;
 }
 
-.shadow-md {
-  box-shadow: var(--nb-shadow-md) !important;
-  border-width: 2px !important;
-  border-radius: 18px !important;
+.dark .nb-shadow-sm,
+[data-theme="dark"] .nb-shadow-sm {
+  box-shadow: 2px 2px 0px #08120E;
+}
+.dark .nb-shadow-md,
+[data-theme="dark"] .nb-shadow-md {
+  box-shadow: 4px 4px 0px #08120E;
 }
 
-button[style*="var(--accent-solid)"] {
-  border: 2px solid #0E2A1E !important;
-  box-shadow: var(--nb-shadow-sm);
-  border-radius: 9999px !important;
-  font-weight: 800;
-  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 150ms cubic-bezier(0.16, 1, 0.3, 1), opacity 150ms ease;
+.nb-press {
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 140ms cubic-bezier(0.16, 1, 0.3, 1);
 }
-
-button[style*="var(--accent-solid)"]:hover:not(:disabled) {
+.nb-press:hover:not(:disabled) {
   transform: translate(-1.5px, -1.5px);
-  box-shadow: var(--nb-shadow-md);
 }
-
-button[style*="var(--accent-solid)"]:active:not(:disabled) {
+.nb-press:active:not(:disabled) {
   transform: translate(2px, 2px);
-  box-shadow: none;
-}
-
-input:not([type="checkbox"]),
-select,
-textarea {
-  border-width: 2px !important;
-  border-radius: 12px !important;
-  transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+  box-shadow: none !important;
 }
 
 /* ============================================================================
@@ -204,7 +198,16 @@ textarea {
     transform: scaleY(0.76);
   }
   50% {
-    transform: scaleY(1.12);
+    transform: scaleY(1.14);
+  }
+}
+
+@keyframes waveBounce {
+  0%, 100% {
+    transform: scaleY(0.55);
+  }
+  50% {
+    transform: scaleY(1.1);
   }
 }
 
@@ -222,27 +225,19 @@ textarea {
 }
 
 .nb-interactive-card:hover {
-  transform: translate(-2px, -2px);
-  box-shadow: var(--nb-shadow-md) !important;
+  transform: translate(-1.5px, -1.5px);
 }
 
 .nb-interactive-card:active {
   transform: translate(1px, 1px);
-  box-shadow: var(--nb-shadow-sm) !important;
 }
 
 .nb-chip-toggle {
   transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 140ms cubic-bezier(0.16, 1, 0.3, 1), background-color 140ms ease, color 140ms ease;
 }
 
-.nb-chip-toggle:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: var(--nb-shadow-sm);
-}
-
 .nb-chip-toggle:active:not(:disabled) {
   transform: translateY(1px) scale(0.97);
-  box-shadow: none;
 }
 
 .nb-nav-item {
@@ -259,10 +254,6 @@ textarea {
 
 .nb-nav-item:hover .nb-nav-chip {
   transform: rotate(-4deg) scale(1.06);
-}
-
-.nb-row-hover {
-  transition: background-color 140ms ease;
 }
 
 .nb-progress-fill {
@@ -301,6 +292,10 @@ textarea {
   animation: nbWavePulse 2.4s ease-in-out infinite;
 }
 
+.wave-bar {
+  transform-origin: bottom;
+  animation: waveBounce 1.4s ease-in-out infinite;
+}
 
 /* === Animated Dark/Light Theme Transition (View Transitions Radial Wave + Smooth Fallback) === */
 ::view-transition-old(root),
@@ -347,6 +342,16 @@ html.theme-transitioning * {
 
 .tabular-nums { font-variant-numeric: tabular-nums; }
 *:focus-visible { outline: 3px solid var(--border-focus); outline-offset: 2px; }
+
+/* Hide scrollbars on horizontal filter chip bars */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
@@ -373,10 +378,6 @@ html.theme-transitioning * {
   background-size: 20px 20px;
 }
 
-.nb-shadow-accent {
-  box-shadow: 4px 4px 0px #D4F33D;
-}
-
 @keyframes mascotFloat {
   0%, 100% { transform: translateY(0px); }
   50% { transform: translateY(-5px); }
@@ -397,22 +398,37 @@ html.theme-transitioning * {
 }
 
 /* === Interactive Product Tour / Guided Onboarding Animations === */
-@keyframes tourSpotlightPulse {
-  0%, 100% {
-    box-shadow: 0 0 0 9999px rgba(14, 42, 30, 0.62), 0 0 0 4px rgba(212, 243, 61, 0.45);
+@keyframes pulseRing {
+  0% {
+    transform: scale(1);
+    opacity: 0.85;
   }
-  50% {
-    box-shadow: 0 0 0 9999px rgba(14, 42, 30, 0.62), 0 0 0 9px rgba(212, 243, 61, 0.22);
+  70% {
+    transform: scale(1.07);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.07);
+    opacity: 0;
   }
 }
 
+#tour-pulse-ring {
+  position: absolute;
+  inset: -6px;
+  border-radius: 14px;
+  border: 3px solid #D4F33D;
+  pointer-events: none;
+  animation: pulseRing 2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
 .tour-spotlight-box {
+  box-shadow: 0 0 0 9999px rgba(14, 42, 30, 0.62);
   transition:
     top 360ms cubic-bezier(0.22, 1, 0.36, 1),
     left 360ms cubic-bezier(0.22, 1, 0.36, 1),
     width 360ms cubic-bezier(0.22, 1, 0.36, 1),
     height 360ms cubic-bezier(0.22, 1, 0.36, 1);
-  animation: tourSpotlightPulse 2.2s ease-in-out infinite;
 }
 
 .tour-popover-box {

@@ -1,15 +1,29 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 370.734 590.291">
-  <defs>
-    <style>
-      .cls-1{fill:#111111;stroke:#111111;stroke-width:15;stroke-linecap:round;stroke-linejoin:round}
-      .cls-2{fill:none;stroke:#111111;stroke-width:15;stroke-linecap:round;stroke-linejoin:round}
-    </style>
-  </defs>
-  <title>Asset 1</title>
-  <g id="Layer_8" data-name="Layer 8">
-    <polygon points="133.41,173.962 133.41,582.791 213.052,540.315 213.052,375.722 298.383,327.178 299.521,490.634 363.234,454.605 363.234,45.018 297.245,80.667 294.97,252.846 213.052,299.872 213.052,127.694" class="cls-1"/>
-    <polyline points="291.936,37.433 91.693,155 91.693,553.21" class="cls-2"/>
-    <path d="M67.421 472.809 L7.5 494.047 L7.5 95.079 L263.871 10.886 C319.208 0.633 350.145 14.137 363.234 45.018 L297.245 80.667" class="cls-2"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#FFFFFF" stroke="#0E2A1E" stroke-width="4" />
+  <g transform="translate(17.5, 9) scale(0.078)">
+    <polygon
+      points="133.41,173.962 133.41,582.791 213.052,540.315 213.052,375.722 298.383,327.178 299.521,490.634 363.234,454.605 363.234,45.018 297.245,80.667 294.97,252.846 213.052,299.872 213.052,127.694"
+      fill="#1D4ED8"
+      stroke="#1D4ED8"
+      stroke-width="15"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+    <polyline
+      points="291.936,37.433 91.693,155 91.693,553.21"
+      fill="none"
+      stroke="#1D4ED8"
+      stroke-width="15"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+    <path
+      d="M67.421 472.809 L7.5 494.047 L7.5 95.079 L263.871 10.886 C319.208 0.633 350.145 14.137 363.234 45.018 L297.245 80.667"
+      fill="none"
+      stroke="#1D4ED8"
+      stroke-width="15"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
   </g>
 </svg>

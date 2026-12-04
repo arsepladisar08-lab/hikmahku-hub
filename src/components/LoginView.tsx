@@ -1,18 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  Layers,
+  AlertCircle,
+  ArrowLeft,
+  ArrowRight,
+  Clapperboard,
+  Cpu,
   Eye,
   EyeOff,
-  Loader2,
-  AlertCircle,
-  Link2,
-  ShieldCheck,
   Film,
-  Clapperboard,
   Image as ImageIcon,
-  Code2,
-  KeyRound,
-  ArrowLeft
+  Link2,
+  Loader2,
+  ShieldCheck,
+  SunMoon,
+  Video
 } from 'lucide-react';
 import {
   callGas,
@@ -28,6 +29,8 @@ import { BrandLogo } from './BrandLogo';
 
 interface LoginViewProps {
   onAuthenticated: (user: SessionUser) => void;
+  theme?: 'light' | 'dark';
+  onToggleTheme?: (e?: React.MouseEvent<HTMLButtonElement>) => void;
 }
 
 declare global {
@@ -43,7 +46,7 @@ declare global {
   }
 }
 
-export const LoginView: React.FC<LoginViewProps> = ({ onAuthenticated }) => {
+export const LoginView: React.FC<LoginViewProps> = ({ onAuthenticated, onToggleTheme }) => {
   const [email, setEmail] = useState('');
   const [passphrase, setPassphrase] = useState('');
   const [showPass, setShowPass] = useState(false);
@@ -182,217 +185,303 @@ export const LoginView: React.FC<LoginViewProps> = ({ onAuthenticated }) => {
     }
   }
 
+  const jenisChips = [
+    { label: 'Animasi', icon: Film, chipClass: 'bg-chip-beranda' },
+    { label: 'Footage', icon: Video, chipClass: 'bg-chip-kanban' },
+    { label: 'Gambar', icon: ImageIcon, chipClass: 'bg-chip-dokumen' },
+    { label: 'Simulasi Interaktif', icon: Cpu, chipClass: 'bg-chip-tracker' }
+  ];
+
   return (
-    <div className="grid min-h-screen grid-cols-1 lg:grid-cols-12" style={{ backgroundColor: 'var(--bg-base)' }}>
-      {/* Left Clean Editorial Brand Panel */}
-      <div
-        className="relative flex flex-col justify-between overflow-hidden border-b-2 px-6 py-8 lg:col-span-6 lg:border-b-0 lg:border-r-2 lg:px-14 lg:py-12"
-        style={{
-          backgroundColor: '#0E2A1E',
-          borderColor: '#0E2A1E',
-          color: '#F4F7F3',
-          backgroundImage: 'radial-gradient(rgba(212,243,61,0.12) 1.2px, transparent 1.2px)',
-          backgroundSize: '22px 22px'
-        }}
-      >
-        <div className="flex items-center gap-3">
-          <div
-            className="flex h-10 w-10 items-center justify-center rounded-[12px] border-2"
-            style={{ backgroundColor: '#D4F33D', color: '#0E2A1E', borderColor: '#0E2A1E' }}
-          >
-            <Layers className="h-5 w-5" aria-hidden="true" />
-          </div>
-          <div>
-            <p className="text-lg font-extrabold tracking-tight text-white">Hikmahku Hub</p>
-            <p className="text-[11px] font-medium text-[#9BB8A8]">Creative &amp; Technology Workspace</p>
-          </div>
-        </div>
-
-        <div className="my-10 max-w-lg space-y-6 lg:my-0">
-          <span
-            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider"
-            style={{ backgroundColor: 'rgba(212,243,61,0.14)', color: '#D4F33D', border: '1px solid rgba(212,243,61,0.4)' }}
-          >
-            Portal Internal P4 • Multimedia &amp; Tech
+    <div className="min-h-screen bg-light-background text-light-on-background dark:bg-dark-background dark:text-dark-on-background">
+      {/* Mobile Centered Brand Bar (< lg, Exact Stitch code_ed075326.html) */}
+      <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b-2 border-light-outline bg-light-surface px-4 dark:border-dark-outline dark:bg-dark-surface lg:hidden">
+        <div className="w-9" />
+        <div className="flex items-center gap-2">
+          <span className="flex h-8 w-8 items-center justify-center rounded-[8px] border-2 border-light-outline bg-white text-blue-700 nb-shadow-sm dark:border-dark-outline">
+            <BrandLogo className="h-5 w-5" color="#1D4ED8" />
           </span>
+          <span className="font-display text-base font-bold tracking-tight">Hikmahku Hub</span>
+        </div>
+        <div className="flex w-9 justify-end">
+          {onToggleTheme && (
+            <button
+              type="button"
+              onClick={(e) => onToggleTheme(e)}
+              aria-label="Ubah tema terang atau gelap"
+              className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-light-outline bg-light-surface-variant text-light-on-surface dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface"
+            >
+              <SunMoon className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+      </header>
 
-          <h1 className="text-3xl font-extrabold leading-[1.15] tracking-tight text-white sm:text-4xl">
-            Fokus berkarya,{' '}
-            <span className="inline-block rounded-[8px] px-2.5 py-0.5 text-[#0E2A1E]" style={{ backgroundColor: '#D4F33D' }}>
-              alur rapi terjaga
-            </span>
-            .
-          </h1>
+      <main className="grid min-h-[calc(100vh-56px)] grid-cols-1 lg:min-h-screen lg:grid-cols-2">
+        {/* Left Editorial Brand Panel (50% Desktop / Compact Hero Mobile) */}
+        <section
+          aria-label="Identitas Workspace Hikmahku Hub"
+          className="forest-dot-grid flex flex-col justify-between gap-6 border-b-2 border-light-outline bg-light-primary p-6 text-light-on-primary dark:border-dark-outline dark:bg-dark-forest lg:gap-8 lg:border-b-0 lg:border-r-2 lg:p-12"
+        >
+          {/* Desktop Top Wordmark */}
+          <header className="hidden items-center justify-between gap-3.5 lg:flex">
+            <div className="flex items-center gap-3.5">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] border-2 border-light-outline bg-white text-blue-700 nb-shadow-sm">
+                <BrandLogo className="h-6 w-6" color="#1D4ED8" />
+              </div>
+              <div className="flex flex-col">
+                <span className="font-display text-lg font-bold leading-tight text-white">Hikmahku Hub</span>
+                <span className="text-xs font-semibold text-[#D6E2DC]">Creative &amp; Technology Workspace</span>
+              </div>
+            </div>
+            {onToggleTheme && (
+              <button
+                type="button"
+                onClick={(e) => onToggleTheme(e)}
+                aria-label="Ubah tema terang atau gelap"
+                className="flex h-9 w-9 items-center justify-center rounded-[8px] border border-white/20 bg-white/10 text-accent transition-colors hover:bg-white/20"
+              >
+                <SunMoon className="h-4 w-4" />
+              </button>
+            )}
+          </header>
 
-          <p className="text-sm leading-relaxed text-[#CBD8D1]">
-            Kelola produksi Animasi, Footage, Gambar, dan Simulasi Interaktif dengan formula progres otomatis, SOP Google Docs terintegrasi, dan aset Drive Private.
-          </p>
+          {/* Editorial Headline + Minimalist SVG Pipeline Card */}
+          <div className="flex max-w-xl flex-col gap-6 lg:gap-8">
+            <h1 className="font-display text-[28px] font-bold leading-[1.18] tracking-tight text-white sm:text-[36px] sm:leading-[42px]">
+              Fokus berkarya,{' '}
+              <span className="mt-1 inline-block rounded-[8px] border-2 border-light-outline bg-accent px-3 py-0.5 text-on-accent nb-shadow-sm">
+                alur rapi terjaga.
+              </span>
+            </h1>
 
-          {/* Refined Minimalist SVG Visual Card */}
-          <div className="hidden pt-1 sm:block">
-            <svg viewBox="0 0 440 132" className="w-full max-w-md" role="img" aria-label="Visualisasi alur kerja Multimedia dan Teknologi">
-              <rect x="2" y="4" width="432" height="122" rx="16" fill="#133325" stroke="#2D5A46" strokeWidth="2" />
-              <rect x="20" y="24" width="212" height="32" rx="8" fill="#0B1E16" />
-              <rect x="30" y="33" width="66" height="14" rx="4" fill="#D4F33D" />
-              <rect x="104" y="33" width="54" height="14" rx="4" fill="#BAE6FD" />
-              <rect x="166" y="33" width="54" height="14" rx="4" fill="#FED7AA" />
-              <rect x="20" y="68" width="212" height="40" rx="8" fill="#0B1E16" />
-              <g fill="#D4F33D">
-                <rect className="nb-wave-bar" x="38" y="82" width="5" height="14" rx="2.5" />
-                <rect className="nb-wave-bar" x="52" y="75" width="5" height="28" rx="2.5" />
-                <rect className="nb-wave-bar" x="66" y="79" width="5" height="20" rx="2.5" />
-                <rect className="nb-wave-bar" x="80" y="73" width="5" height="32" rx="2.5" />
-                <rect className="nb-wave-bar" x="94" y="81" width="5" height="16" rx="2.5" />
-                <rect className="nb-wave-bar" x="108" y="76" width="5" height="26" rx="2.5" />
-                <rect className="nb-wave-bar" x="122" y="83" width="5" height="12" rx="2.5" />
-                <rect className="nb-wave-bar" x="136" y="77" width="5" height="24" rx="2.5" />
-                <rect className="nb-wave-bar" x="150" y="80" width="5" height="18" rx="2.5" />
-                <rect className="nb-wave-bar" x="164" y="74" width="5" height="30" rx="2.5" />
-                <rect className="nb-wave-bar" x="178" y="81" width="5" height="16" rx="2.5" />
-                <rect className="nb-wave-bar" x="192" y="84" width="5" height="10" rx="2.5" />
-              </g>
-              <rect x="248" y="24" width="168" height="84" rx="12" fill="#FFFFFF" stroke="#0E2A1E" strokeWidth="2" />
-              <circle cx="290" cy="66" r="24" fill="#F2FCD0" stroke="#0E2A1E" strokeWidth="2.5" />
-              <text x="290" y="71" textAnchor="middle" fontSize="13" fontWeight="800" fill="#0E2A1E" fontFamily="monospace">100%</text>
-              <rect x="326" y="48" width="72" height="9" rx="4" fill="#0E2A1E" />
-              <rect x="326" y="64" width="54" height="7" rx="3.5" fill="#4A6156" />
-              <rect x="326" y="79" width="66" height="15" rx="7.5" fill="#D4F33D" stroke="#0E2A1E" strokeWidth="1.5" />
-            </svg>
+            {/* Pipeline Produksi Card (Desktop & Tablet) */}
+            <div className="hidden flex-col gap-5 rounded-[18px] border-2 border-dark-outline bg-dark-surface p-6 nb-shadow-accent sm:flex">
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex items-center gap-2.5">
+                  <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] border border-light-outline bg-accent text-on-accent">
+                    <Clapperboard className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <span className="text-sm font-bold text-dark-on-surface">Pipeline Produksi</span>
+                </div>
+                <span className="tabular-nums shrink-0 rounded-full border border-dark-outline bg-dark-surface-variant px-2.5 py-0.5 font-mono text-xs font-semibold text-accent">
+                  P4 INTERNAL
+                </span>
+              </div>
+
+              <div className="grid grid-cols-12 items-center gap-4">
+                {/* Video Timeline Bars & Animated Audio Waveform */}
+                <div className="col-span-8 flex flex-col gap-3">
+                  <svg
+                    viewBox="0 0 260 54"
+                    className="h-auto w-full"
+                    role="img"
+                    aria-label="Ilustrasi timeline video produksi"
+                  >
+                    <rect x="0" y="4" width="260" height="12" rx="6" fill="#1B3529" />
+                    <rect x="6" y="6" width="112" height="8" rx="4" fill="#D4F33D" />
+                    <rect x="124" y="6" width="84" height="8" rx="4" fill="#BAE6FD" />
+
+                    <rect x="0" y="22" width="260" height="12" rx="6" fill="#1B3529" />
+                    <rect x="34" y="24" width="146" height="8" rx="4" fill="#FED7AA" />
+                    <rect x="186" y="24" width="58" height="8" rx="4" fill="#E9D5FF" />
+
+                    <rect x="0" y="40" width="260" height="12" rx="6" fill="#1B3529" />
+                    <rect x="14" y="42" width="194" height="8" rx="4" fill="#BBF7D0" />
+                  </svg>
+
+                  <div className="flex items-center justify-between gap-3 rounded-[12px] border border-dark-outline bg-dark-forest px-3 py-2">
+                    <span className="tabular-nums font-mono text-xs font-semibold text-dark-helper">AUDIO SYNC</span>
+                    <svg
+                      viewBox="0 0 120 28"
+                      className="h-7 w-28"
+                      role="img"
+                      aria-label="Gelombang audio tersinkron"
+                    >
+                      {[
+                        { x: 4, y: 8, h: 12, fill: '#D4F33D', delay: '0s' },
+                        { x: 15, y: 4, h: 20, fill: '#D4F33D', delay: '0.2s' },
+                        { x: 26, y: 6, h: 16, fill: '#BAE6FD', delay: '0.4s' },
+                        { x: 37, y: 2, h: 24, fill: '#D4F33D', delay: '0.6s' },
+                        { x: 48, y: 7, h: 14, fill: '#FED7AA', delay: '0.8s' },
+                        { x: 59, y: 3, h: 22, fill: '#D4F33D', delay: '0.2s' },
+                        { x: 70, y: 6, h: 16, fill: '#E9D5FF', delay: '0.6s' },
+                        { x: 81, y: 4, h: 20, fill: '#D4F33D', delay: '0s' },
+                        { x: 92, y: 8, h: 12, fill: '#BBF7D0', delay: '0.4s' },
+                        { x: 103, y: 5, h: 18, fill: '#D4F33D', delay: '0.8s' }
+                      ].map((bar) => (
+                        <rect
+                          key={bar.x}
+                          className="nb-wave-bar"
+                          x={bar.x}
+                          y={bar.y}
+                          width="5"
+                          height={bar.h}
+                          rx="2.5"
+                          fill={bar.fill}
+                          style={{ animationDelay: bar.delay }}
+                        />
+                      ))}
+                    </svg>
+                  </div>
+                </div>
+
+                {/* 100% Progress Ring Card */}
+                <div className="col-span-4 flex flex-col items-center justify-center gap-1.5 rounded-[16px] border border-dark-outline bg-dark-surface-variant p-3">
+                  <div className="relative flex h-16 w-16 items-center justify-center">
+                    <svg
+                      viewBox="0 0 64 64"
+                      className="h-16 w-16 -rotate-90"
+                      role="img"
+                      aria-label="Progres sinkronisasi 100 persen"
+                    >
+                      <circle cx="32" cy="32" r="26" fill="none" stroke="#12241C" strokeWidth="6" />
+                      <circle
+                        cx="32"
+                        cy="32"
+                        r="26"
+                        fill="none"
+                        stroke="#D4F33D"
+                        strokeWidth="6"
+                        strokeLinecap="round"
+                        strokeDasharray="163.36"
+                        strokeDashoffset="0"
+                      />
+                    </svg>
+                    <span className="tabular-nums absolute font-mono text-xs font-bold text-accent">100%</span>
+                  </div>
+                  <span className="whitespace-nowrap text-xs font-bold text-dark-on-surface-variant">Siap Rilis</span>
+                </div>
+              </div>
+            </div>
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            {[
-              { label: 'Animasi', icon: Film, bg: '#D4F33D' },
-              { label: 'Footage', icon: Clapperboard, bg: '#BAE6FD' },
-              { label: 'Gambar', icon: ImageIcon, bg: '#FED7AA' },
-              { label: 'Simulasi Interaktif', icon: Code2, bg: '#E9D5FF' }
-            ].map((chip) => {
+          {/* Bottom Strip: 4 Official Task Type Pastel Chips */}
+          <footer className="flex flex-wrap items-center gap-2">
+            {jenisChips.map((chip) => {
               const Icon = chip.icon;
               return (
                 <span
                   key={chip.label}
-                  className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-extrabold text-[#0E2A1E]"
-                  style={{ backgroundColor: chip.bg, border: '1.5px solid #0E2A1E' }}
+                  className={`inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-light-outline px-3 py-1.5 text-xs font-bold text-light-on-surface ${chip.chipClass}`}
                 >
-                  <Icon className="h-3.5 w-3.5" />
+                  <Icon className="h-3.5 w-3.5" aria-hidden="true" />
                   {chip.label}
                 </span>
               );
             })}
-          </div>
-        </div>
+          </footer>
+        </section>
 
-        <p className="hidden text-xs text-[#8BA899] lg:block">
-          Akses eksklusif tim terdaftar di ALLOWLIST • Enkripsi sesi HMAC-SHA256
-        </p>
-      </div>
-
-      {/* Right Clean Auth Form Panel */}
-      <div className="flex items-center justify-center px-5 py-10 lg:col-span-6 lg:px-12">
-        <div className="w-full max-w-[400px]">
-          <div
-            className="border p-7 shadow-md"
-            style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
-          >
+        {/* Right Auth Card Panel (50% Desktop / Stacked Mobile) */}
+        <section
+          aria-label="Autentikasi Internal Workspace"
+          className="flex items-center justify-center bg-light-background px-4 py-8 dark:bg-dark-background lg:p-12"
+        >
+          <div className="flex w-full max-w-[400px] flex-col gap-6 rounded-[18px] border-2 border-light-outline bg-light-surface p-6 text-light-on-surface nb-shadow-md dark:border-dark-outline dark:bg-dark-surface dark:text-dark-on-surface sm:p-8">
             {altStep ? (
-              <form onSubmit={handleAltConfirmSubmit} className="space-y-4">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAltStep(false);
-                    setError('');
-                  }}
-                  className="inline-flex items-center gap-1 text-xs font-bold underline"
-                  style={{ color: 'var(--text-helper)' }}
-                >
-                  <ArrowLeft className="h-3.5 w-3.5" />
-                  Kembali ke Login
-                </button>
-                <div className="flex items-center gap-3 pt-1">
-                  <span
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border-2"
-                    style={{ backgroundColor: 'var(--warning-soft-bg)', color: 'var(--warning-soft-text)', borderColor: 'var(--border-subtle)' }}
-                  >
-                    <KeyRound className="h-5 w-5" />
-                  </span>
-                  <div>
-                    <h2 className="text-base font-extrabold">Tautkan Email Alternatif</h2>
-                    <p className="text-xs" style={{ color: 'var(--text-helper)' }}>
-                      Verifikasi Nama Lengkap &amp; PIN 6 digit Anda
-                    </p>
-                  </div>
-                </div>
+              <div className="flex flex-col gap-5">
+                <header className="flex flex-col gap-1">
+                  <h2 className="font-display text-[22px] font-bold leading-7">Konfirmasi Email Lain</h2>
+                  <p className="text-xs font-semibold text-light-helper dark:text-dark-helper">
+                    Verifikasi identitas Anda sesuai daftar ALLOWLIST internal.
+                  </p>
+                </header>
 
-                <div className="space-y-3">
-                  <div>
-                    <label htmlFor="alt-email" className="mb-1 block text-xs font-bold">Email Alternatif</label>
+                <form onSubmit={handleAltConfirmSubmit} className="flex flex-col gap-4">
+                  <div className="flex flex-col gap-1.5">
+                    <label htmlFor="alt-email" className="text-xs font-bold">
+                      Email Alternatif
+                    </label>
                     <input
                       id="alt-email"
                       type="email"
                       required
                       value={altEmail}
                       onChange={(e) => setAltEmail(e.target.value)}
-                      placeholder="email.kedua@gmail.com"
-                      className="min-h-[42px] w-full border px-3 text-sm"
-                      style={{ backgroundColor: 'var(--bg-base)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+                      placeholder="email.alternatif@domain.id"
+                      className="min-h-[44px] w-full rounded-[12px] border-2 border-light-outline bg-light-surface px-3.5 py-2 text-sm font-medium text-light-on-surface placeholder:text-light-helper dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface dark:placeholder:text-dark-helper"
                     />
                   </div>
-                  <div>
-                    <label htmlFor="alt-name" className="mb-1 block text-xs font-bold">Nama Lengkap (sesuai ALLOWLIST)</label>
+
+                  <div className="flex flex-col gap-1.5">
+                    <label htmlFor="alt-name" className="text-xs font-bold">
+                      Nama Lengkap sesuai ALLOWLIST
+                    </label>
                     <input
                       id="alt-name"
                       type="text"
                       required
                       value={altName}
                       onChange={(e) => setAltName(e.target.value)}
-                      placeholder="Contoh: Arsep Ladisar"
-                      className="min-h-[42px] w-full border px-3 text-sm"
-                      style={{ backgroundColor: 'var(--bg-base)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+                      placeholder="Nama lengkap terdaftar"
+                      className="min-h-[44px] w-full rounded-[12px] border-2 border-light-outline bg-light-surface px-3.5 py-2 text-sm font-medium text-light-on-surface placeholder:text-light-helper dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface dark:placeholder:text-dark-helper"
                     />
                   </div>
-                  <div>
-                    <label htmlFor="alt-pin" className="mb-1 block text-xs font-bold">PIN Verifikasi 6 Digit</label>
+
+                  <div className="flex flex-col gap-1.5">
+                    <label htmlFor="alt-pin" className="text-xs font-bold">
+                      PIN 6 Digit
+                    </label>
                     <input
                       id="alt-pin"
                       type="password"
                       inputMode="numeric"
+                      pattern="[0-9]{6}"
                       maxLength={6}
                       required
                       value={altPin}
                       onChange={(e) => setAltPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                      placeholder="••••••"
-                      className="tabular-nums min-h-[42px] w-full border px-3 font-mono text-sm tracking-[0.3em]"
-                      style={{ backgroundColor: 'var(--bg-base)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+                      placeholder="6 digit PIN internal"
+                      className="tabular-nums min-h-[44px] w-full rounded-[12px] border-2 border-light-outline bg-light-surface px-3.5 py-2 font-mono text-sm tracking-widest text-light-on-surface placeholder:text-light-helper dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface dark:placeholder:text-dark-helper"
                     />
                   </div>
+
+                  {error && (
+                    <div
+                      role="alert"
+                      className="flex items-start gap-2 rounded-[12px] border border-light-outline bg-light-danger-soft px-3 py-2 text-xs font-semibold text-light-on-danger-soft dark:border-dark-outline dark:bg-dark-danger-soft dark:text-dark-on-danger-soft"
+                    >
+                      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                      <span>{error}</span>
+                    </div>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="nb-press mt-1 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border-2 border-light-outline bg-accent px-5 py-2.5 text-sm font-bold text-on-accent nb-shadow-sm disabled:opacity-50"
+                  >
+                    {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+                    <span>Konfirmasi &amp; Masuk</span>
+                    <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </form>
+
+                <div className="pt-1 text-center">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAltStep(false);
+                      setError('');
+                    }}
+                    className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-[8px] px-2 text-xs font-bold underline decoration-2 underline-offset-4 hover:bg-light-accent-soft dark:hover:bg-dark-accent-soft"
+                  >
+                    <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                    Kembali ke Masuk Utama
+                  </button>
                 </div>
-
-                {error && (
-                  <div role="alert" className="flex items-start gap-2 rounded-[8px] px-3 py-2 text-xs font-medium" style={{ backgroundColor: 'var(--danger-soft-bg)', color: 'var(--danger-soft-text)' }}>
-                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                    <span>{error}</span>
-                  </div>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 text-sm font-extrabold disabled:opacity-50"
-                  style={{ backgroundColor: 'var(--accent-solid)', color: 'var(--accent-text-on-solid)' }}
-                >
-                  {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-                  Tautkan &amp; Masuk
-                </button>
-              </form>
+              </div>
             ) : (
-              <div className="space-y-5">
-                <div>
-                  <h2 className="text-2xl font-extrabold tracking-tight">Masuk Workspace</h2>
-                  <p className="mt-1 text-xs" style={{ color: 'var(--text-helper)' }}>
-                    Pilih akun Google tim atau masukkan kredensial internal Anda.
+              <div className="flex flex-col gap-5">
+                <header className="flex flex-col gap-1">
+                  <h2 className="font-display text-[22px] font-bold leading-7">Masuk Workspace</h2>
+                  <p className="text-xs font-semibold text-light-helper dark:text-dark-helper">
+                    Akses khusus tim internal Multimedia &amp; Teknologi.
                   </p>
-                </div>
+                </header>
 
+                {/* Primary Google Sign-In Button */}
                 {googleClientId ? (
                   <div className="flex justify-center">
                     <div ref={googleBtnRef} />
@@ -402,59 +491,83 @@ export const LoginView: React.FC<LoginViewProps> = ({ onAuthenticated }) => {
                     type="button"
                     disabled={loading}
                     onClick={handleGoogleFallbackClick}
-                    className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border-2 px-4 text-sm font-bold transition-colors hover:bg-[var(--bg-interactive)]"
-                    style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+                    className="nb-press inline-flex min-h-[44px] w-full items-center justify-center gap-2.5 rounded-full border-2 border-light-outline bg-light-surface px-4 py-2 text-sm font-bold text-light-on-surface nb-shadow-sm dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface"
                   >
-                    <ShieldCheck className="h-4 w-4" />
-                    Masuk dengan Google
+                    <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        fill="currentColor"
+                        d="M21.8 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.5c-.2 1.2-1 2.3-2 3v2.5h3.3c1.9-1.8 3-4.4 3-7.3z"
+                      />
+                      <path
+                        fill="currentColor"
+                        opacity="0.8"
+                        d="M12 22c2.7 0 5-.9 6.7-2.4l-3.3-2.5c-.9.6-2.1 1-3.4 1-2.6 0-4.9-1.8-5.7-4.2H2.9v2.6C4.6 19.8 8 22 12 22z"
+                      />
+                      <path
+                        fill="currentColor"
+                        opacity="0.6"
+                        d="M6.3 13.9c-.2-.6-.3-1.2-.3-1.9s.1-1.3.3-1.9V7.5H2.9C2.3 8.8 2 10.4 2 12s.3 3.2.9 4.5l3.4-2.6z"
+                      />
+                      <path
+                        fill="currentColor"
+                        d="M12 5.9c1.5 0 2.8.5 3.9 1.5l2.9-2.9C17 2.9 14.7 2 12 2 8 2 4.6 4.2 2.9 7.5l3.4 2.6c.8-2.4 3.1-4.2 5.7-4.2z"
+                      />
+                    </svg>
+                    <span>Masuk dengan Google</span>
                   </button>
                 )}
 
+                {/* Subtle Divider */}
                 <div className="flex items-center gap-3">
-                  <div className="h-px flex-1 opacity-25" style={{ backgroundColor: 'var(--border-subtle)' }} />
-                  <span className="text-[11px] font-semibold" style={{ color: 'var(--text-helper)' }}>
+                  <span className="h-px flex-1 bg-light-surface-variant dark:bg-dark-outline" />
+                  <span className="text-xs font-semibold text-light-helper dark:text-dark-helper">
                     atau passphrase
                   </span>
-                  <div className="h-px flex-1 opacity-25" style={{ backgroundColor: 'var(--border-subtle)' }} />
+                  <span className="h-px flex-1 bg-light-surface-variant dark:bg-dark-outline" />
                 </div>
 
-                <form onSubmit={handlePassphraseSubmit} className="space-y-3.5">
-                  <div>
-                    <label htmlFor="login-email" className="mb-1.5 block text-xs font-bold">Email Terdaftar</label>
+                {/* Passphrase Form */}
+                <form onSubmit={handlePassphraseSubmit} className="flex flex-col gap-4">
+                  <div className="flex flex-col gap-1.5">
+                    <label htmlFor="login-email" className="text-xs font-bold">
+                      Email Terdaftar
+                    </label>
                     <input
                       id="login-email"
+                      name="email"
                       type="email"
-                      required
                       autoComplete="email"
+                      required
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="nama@hikmahku.internal"
-                      className="min-h-[42px] w-full border px-3.5 text-sm"
-                      style={{ backgroundColor: 'var(--bg-base)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+                      className="min-h-[44px] w-full rounded-[12px] border-2 border-light-outline bg-light-surface px-3.5 py-2 text-sm font-medium text-light-on-surface placeholder:text-light-helper dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface dark:placeholder:text-dark-helper"
                     />
                   </div>
 
-                  <div>
-                    <label htmlFor="login-passphrase" className="mb-1.5 block text-xs font-bold">Passphrase Internal</label>
-                    <div className="relative">
+                  <div className="flex flex-col gap-1.5">
+                    <label htmlFor="login-passphrase" className="text-xs font-bold">
+                      Passphrase Internal
+                    </label>
+                    <div className="relative flex items-center">
                       <input
                         id="login-passphrase"
+                        name="passphrase"
                         type={showPass ? 'text' : 'password'}
-                        required
                         minLength={12}
                         autoComplete="current-password"
+                        required
                         value={passphrase}
                         onChange={(e) => setPassphrase(e.target.value)}
                         placeholder="Minimal 12 karakter"
-                        className="min-h-[42px] w-full border pl-3.5 pr-11 text-sm"
-                        style={{ backgroundColor: 'var(--bg-base)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+                        className="min-h-[44px] w-full rounded-[12px] border-2 border-light-outline bg-light-surface py-2 pl-3.5 pr-12 text-sm font-medium text-light-on-surface placeholder:text-light-helper dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface dark:placeholder:text-dark-helper"
                       />
                       <button
                         type="button"
                         onClick={() => setShowPass((v) => !v)}
                         aria-label={showPass ? 'Sembunyikan passphrase' : 'Tampilkan passphrase'}
-                        className="absolute right-0 top-0 flex h-[42px] w-10 items-center justify-center"
-                        style={{ color: 'var(--text-helper)' }}
+                        aria-pressed={showPass}
+                        className="absolute right-1 inline-flex h-10 w-10 items-center justify-center rounded-[8px] text-light-on-surface hover:bg-light-surface-variant dark:text-dark-on-surface dark:hover:bg-dark-surface"
                       >
                         {showPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                       </button>
@@ -462,11 +575,16 @@ export const LoginView: React.FC<LoginViewProps> = ({ onAuthenticated }) => {
                   </div>
 
                   {error && (
-                    <div role="alert" className="flex items-start gap-2 rounded-[8px] px-3 py-2 text-xs font-medium" style={{ backgroundColor: 'var(--danger-soft-bg)', color: 'var(--danger-soft-text)' }}>
+                    <div
+                      role="alert"
+                      className="flex items-start gap-2 rounded-[12px] border border-light-outline bg-light-danger-soft px-3 py-2 text-xs font-semibold text-light-on-danger-soft dark:border-dark-outline dark:bg-dark-danger-soft dark:text-dark-on-danger-soft"
+                    >
                       <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                       <div>
                         <p>{error}</p>
-                        {retrySeconds > 0 && <p className="tabular-nums mt-0.5 font-mono">Coba lagi dalam {retrySeconds} detik.</p>}
+                        {retrySeconds > 0 && (
+                          <p className="tabular-nums mt-0.5 font-mono">Coba lagi dalam {retrySeconds} detik.</p>
+                        )}
                       </div>
                     </div>
                   )}
@@ -474,11 +592,11 @@ export const LoginView: React.FC<LoginViewProps> = ({ onAuthenticated }) => {
                   <button
                     type="submit"
                     disabled={loading || retrySeconds > 0}
-                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 text-sm font-extrabold disabled:opacity-50"
-                    style={{ backgroundColor: 'var(--accent-solid)', color: 'var(--accent-text-on-solid)' }}
+                    className="nb-press mt-1 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border-2 border-light-outline bg-accent px-5 py-2.5 text-sm font-bold text-on-accent nb-shadow-sm disabled:opacity-50"
                   >
                     {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-                    Masuk ke Workspace
+                    <span>Masuk ke Workspace</span>
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </button>
                 </form>
 
@@ -490,25 +608,25 @@ export const LoginView: React.FC<LoginViewProps> = ({ onAuthenticated }) => {
                       setAltStep(true);
                       setError('');
                     }}
-                    className="text-xs font-semibold underline underline-offset-2"
-                    style={{ color: 'var(--text-helper)' }}
+                    className="inline-flex min-h-[40px] items-center justify-center rounded-[8px] px-2 text-xs font-bold underline decoration-2 underline-offset-4 hover:bg-light-accent-soft dark:hover:bg-dark-accent-soft"
                   >
                     Pakai email lain? Konfirmasi Nama &amp; PIN
                   </button>
                 </div>
 
                 {simMode && (
-                  <div className="space-y-2 rounded-[10px] border border-dashed p-3" style={{ backgroundColor: 'var(--bg-base)', borderColor: 'var(--border-subtle)' }}>
+                  <div className="space-y-2 rounded-[12px] border-2 border-dashed border-light-outline bg-light-surface-variant p-3 dark:border-dark-outline dark:bg-dark-surface-variant">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-bold uppercase" style={{ color: 'var(--text-helper)' }}>Mode Simulasi</span>
+                      <span className="font-mono text-[11px] font-bold uppercase text-light-helper dark:text-dark-helper">
+                        Mode Simulasi Lokal
+                      </span>
                       <button
                         type="button"
                         onClick={() => {
                           setEmail('arsep@hikmahku.internal');
                           setPassphrase('hikmahku-demo-passphrase');
                         }}
-                        className="rounded-full border px-2.5 py-1 text-xs font-bold"
-                        style={{ borderColor: 'var(--border-subtle)' }}
+                        className="rounded-full border border-light-outline bg-light-surface px-2.5 py-1 text-xs font-bold text-light-on-surface hover:bg-light-accent-soft dark:border-dark-outline dark:bg-dark-surface dark:text-dark-on-surface"
                       >
                         Isi Demo
                       </button>
@@ -516,18 +634,16 @@ export const LoginView: React.FC<LoginViewProps> = ({ onAuthenticated }) => {
                     <div className="flex gap-1.5">
                       <input
                         type="url"
-                        aria-label="URL /exec opsional"
+                        aria-label="URL /exec GAS opsional"
                         value={simUrl}
                         onChange={(e) => setSimUrl(e.target.value)}
                         placeholder="https://script.google.com/macros/s/.../exec"
-                        className="min-h-[34px] flex-1 border px-2 font-mono text-xs"
-                        style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+                        className="min-h-[34px] flex-1 rounded-[8px] border border-light-outline bg-light-surface px-2 font-mono text-xs dark:border-dark-outline dark:bg-dark-surface"
                       />
                       <button
                         type="button"
                         onClick={() => setSimulationExecUrl(simUrl)}
-                        className="inline-flex min-h-[34px] items-center gap-1 rounded-[8px] border px-2.5 text-xs font-bold"
-                        style={{ borderColor: 'var(--border-subtle)' }}
+                        className="inline-flex min-h-[34px] items-center gap-1 rounded-[8px] border border-light-outline bg-light-surface px-2.5 text-xs font-bold hover:bg-light-accent-soft dark:border-dark-outline dark:bg-dark-surface"
                       >
                         <Link2 className="h-3 w-3" />
                         Simpan
@@ -538,8 +654,8 @@ export const LoginView: React.FC<LoginViewProps> = ({ onAuthenticated }) => {
               </div>
             )}
           </div>
-        </div>
-      </div>
+        </section>
+      </main>
     </div>
   );
 };

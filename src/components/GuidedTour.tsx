@@ -50,7 +50,7 @@ function findVisibleTarget(selector: string): HTMLElement | null {
     const r = el.getBoundingClientRect();
     if (r.width > 0 && r.height > 0) return el;
   }
-  return nodes[0] || null;
+  return null;
 }
 
 const SPOTLIGHT_PAD = 8;
@@ -302,7 +302,7 @@ export const GuidedTour: React.FC<GuidedTourProps> = ({
               goNext();
             }
           }}
-          className={`tour-spotlight-box pointer-events-auto fixed rounded-[14px] border-2 ${
+          className={`tour-spotlight-box pointer-events-auto fixed rounded-[12px] border-[2.5px] border-accent ${
             allowClick ? 'cursor-pointer' : 'pointer-events-none'
           }`}
           style={{
@@ -310,10 +310,11 @@ export const GuidedTour: React.FC<GuidedTourProps> = ({
             left: targetRect.left,
             width: targetRect.width,
             height: targetRect.height,
-            borderColor: '#D4F33D',
-            boxShadow: '0 0 0 9999px rgba(14, 42, 30, 0.62), 0 0 0 4px rgba(212, 243, 61, 0.45)'
+            boxShadow: '0 0 0 9999px rgba(14, 42, 30, 0.62), 0 0 0 6px rgba(212, 243, 61, 0.28)'
           }}
-        />
+        >
+          <div id="tour-pulse-ring" />
+        </div>
       )}
 
       {/* Adaptive Step Popover + Optional Mascot Guide */}
@@ -366,11 +367,7 @@ export const GuidedTour: React.FC<GuidedTourProps> = ({
               {/* Speech Pointer toward Dialog Box */}
               <span
                 aria-hidden="true"
-                className="z-10 hidden h-3.5 w-3.5 -mr-[17px] rotate-45 border-b-2 border-l-2 sm:block"
-                style={{
-                  backgroundColor: 'var(--bg-surface)',
-                  borderColor: 'var(--border-subtle)'
-                }}
+                className="z-10 hidden h-3.5 w-3.5 -mr-[17px] rotate-45 border-b-2 border-l-2 border-light-outline bg-light-surface dark:border-dark-outline dark:bg-dark-surface sm:block"
               />
             </div>
           )}
@@ -378,41 +375,22 @@ export const GuidedTour: React.FC<GuidedTourProps> = ({
           {/* Step Dialog Card */}
           <div
             key={currentStep.id}
-            className="nb-modal-panel flex w-full flex-1 flex-col gap-3.5 rounded-[18px] border-2 p-4 shadow-md sm:p-5"
-            style={{
-              backgroundColor: 'var(--bg-surface)',
-              borderColor: 'var(--border-subtle)',
-              color: 'var(--text-primary)'
-            }}
+            className="nb-modal-panel flex w-full flex-1 flex-col gap-3.5 rounded-lg border-2 border-light-outline bg-light-surface p-4 text-light-on-surface nb-shadow-md dark:border-dark-outline dark:bg-dark-surface dark:text-dark-on-surface sm:p-5"
           >
             {/* Header: Contextual Icon (clean mode) + Step Badge + Morphing Dots + Skip/Close */}
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 {!config.mascotEnabled && (
-                  <span
-                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] border"
-                    style={{
-                      backgroundColor: 'var(--accent-solid)',
-                      color: 'var(--accent-text-on-solid)',
-                      borderColor: 'var(--border-subtle)'
-                    }}
-                  >
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-sm border border-light-outline bg-accent text-on-accent">
                     <StepIcon className="h-3.5 w-3.5" />
                   </span>
                 )}
-                <span
-                  className="tabular-nums rounded-full border px-2 py-0.5 font-mono text-[11px] font-extrabold"
-                  style={{
-                    backgroundColor: 'var(--bg-base)',
-                    borderColor: 'var(--border-subtle)',
-                    color: 'var(--text-primary)'
-                  }}
-                >
+                <span className="tabular-nums rounded-full border border-light-outline bg-light-surface-variant px-2 py-0.5 font-mono text-[11px] font-extrabold text-light-on-surface dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface">
                   {stepIdx + 1}/{totalSteps}
                 </span>
 
                 {/* Smooth Morphing Step Dots */}
-                <div className="flex items-center gap-1" aria-label="Progres langkah tur">
+                <div className="flex items-center gap-1.5" aria-label="Progres langkah tur">
                   {steps.map((s, idx) => {
                     const active = idx === stepIdx;
                     return (
@@ -425,9 +403,9 @@ export const GuidedTour: React.FC<GuidedTourProps> = ({
                         style={{
                           width: active ? '22px' : '8px',
                           backgroundColor: active
-                            ? 'var(--accent-solid)'
+                            ? '#D4F33D'
                             : idx < stepIdx
-                              ? 'var(--forest-solid)'
+                              ? '#0E2A1E'
                               : 'var(--bg-interactive)',
                           borderColor: active ? '#0E2A1E' : 'transparent'
                         }}
@@ -441,8 +419,7 @@ export const GuidedTour: React.FC<GuidedTourProps> = ({
                 <button
                   type="button"
                   onClick={() => finishTour(false)}
-                  className="rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors hover:bg-[var(--bg-interactive)]"
-                  style={{ color: 'var(--text-helper)' }}
+                  className="rounded-full px-2.5 py-1 text-[11px] font-bold text-light-helper transition-colors hover:bg-light-surface-variant dark:text-dark-helper dark:hover:bg-dark-surface-variant"
                 >
                   Lewati
                 </button>
@@ -450,14 +427,9 @@ export const GuidedTour: React.FC<GuidedTourProps> = ({
                   type="button"
                   aria-label="Tutup panduan tur"
                   onClick={() => finishTour(false)}
-                  className="flex h-7 w-7 items-center justify-center rounded-[9px] border transition-colors hover:bg-[var(--accent-solid)] hover:text-[#0E2A1E]"
-                  style={{
-                    backgroundColor: 'var(--bg-base)',
-                    borderColor: 'var(--border-subtle)',
-                    color: 'var(--text-primary)'
-                  }}
+                  className="flex h-8 w-8 items-center justify-center rounded-DEFAULT border border-light-outline bg-light-surface-variant text-light-on-surface transition-colors hover:bg-accent hover:text-on-accent dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface"
                 >
-                  <X className="h-3.5 w-3.5" />
+                  <X className="h-4 w-4" />
                 </button>
               </div>
             </div>
@@ -466,12 +438,11 @@ export const GuidedTour: React.FC<GuidedTourProps> = ({
             <div className="space-y-1">
               <h2
                 id="tour-step-title"
-                className="text-base font-extrabold tracking-tight"
-                style={{ color: 'var(--text-primary)' }}
+                className="font-headline text-base font-bold tracking-tight text-light-on-surface dark:text-dark-on-surface"
               >
                 {celebrating ? 'Siap berkarya di Hikmahku Hub!' : currentStep.title}
               </h2>
-              <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+              <p className="text-xs leading-relaxed text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 {celebrating
                   ? 'Panduan selesai — Anda bisa memutar ulang kapan saja lewat tombol Panduan di bar atas.'
                   : currentStep.body}
@@ -479,20 +450,12 @@ export const GuidedTour: React.FC<GuidedTourProps> = ({
             </div>
 
             {/* Footer Controls */}
-            <div
-              className="flex items-center justify-between gap-2 border-t pt-3"
-              style={{ borderColor: 'var(--border-subtle)' }}
-            >
+            <div className="flex items-center justify-between gap-2 border-t border-light-surface-variant pt-3 dark:border-dark-outline">
               <button
                 type="button"
                 disabled={stepIdx === 0 || celebrating}
                 onClick={goPrev}
-                className="nb-chip-toggle inline-flex min-h-[36px] items-center gap-1 rounded-full border-2 px-3 text-xs font-bold disabled:opacity-40"
-                style={{
-                  backgroundColor: 'var(--bg-base)',
-                  borderColor: 'var(--border-subtle)',
-                  color: 'var(--text-primary)'
-                }}
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border-2 border-light-outline bg-light-surface px-3.5 py-1.5 text-xs font-bold text-light-on-surface transition-all hover:-translate-y-0.5 active:scale-95 disabled:opacity-40 dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
                 Kembali
@@ -502,11 +465,7 @@ export const GuidedTour: React.FC<GuidedTourProps> = ({
                 type="button"
                 disabled={celebrating}
                 onClick={goNext}
-                className="inline-flex min-h-[36px] items-center gap-1.5 px-4 text-xs font-extrabold"
-                style={{
-                  backgroundColor: 'var(--accent-solid)',
-                  color: 'var(--accent-text-on-solid)'
-                }}
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border-2 border-light-outline bg-accent px-4 py-1.5 text-xs font-bold text-on-accent nb-shadow-sm transition-all hover:-translate-y-0.5 active:scale-95 disabled:opacity-50"
               >
                 {isLastStep ? (
                   <>
