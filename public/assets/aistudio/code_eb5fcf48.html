@@ -1,0 +1,728 @@
+<!DOCTYPE html><html lang="id" class="light"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Beranda Workspace — Hikmahku Hub (Mobile)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#D4F33D',
+        'on-accent': '#0E2A1E',
+        'chip-beranda': '#D4F33D',
+        'chip-tracker': '#BAE6FD',
+        'chip-kanban': '#FED7AA',
+        'chip-dokumen': '#E9D5FF',
+        'chip-aktivitas': '#FDE68A',
+        'chip-admin': '#BBF7D0',
+        'light-primary': '#0E2A1E',
+        'light-on-primary': '#FFFFFF',
+        'light-background': '#F4F7F3',
+        'light-on-background': '#0E2A1E',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#0E2A1E',
+        'light-surface-variant': '#E9EFE8',
+        'light-on-surface-variant': '#2D4238',
+        'light-helper': '#4A6156',
+        'light-outline': '#0E2A1E',
+        'light-focus': '#0E2A1E',
+        'light-accent-soft': '#F2FCD0',
+        'light-on-accent-soft': '#0E2A1E',
+        'light-success-soft': '#D1FAE5',
+        'light-on-success-soft': '#064E3B',
+        'light-warning-soft': '#FEF3C7',
+        'light-on-warning-soft': '#78350F',
+        'light-danger-soft': '#FFE4E6',
+        'light-on-danger-soft': '#881337',
+        'light-info-soft': '#E0F2FE',
+        'light-on-info-soft': '#075985',
+        'dark-primary': '#D4F33D',
+        'dark-on-primary': '#0E2A1E',
+        'dark-background': '#1C2A24',
+        'dark-on-background': '#F4F7F3',
+        'dark-surface': '#24352E',
+        'dark-on-surface': '#F4F7F3',
+        'dark-surface-variant': '#2E433A',
+        'dark-on-surface-variant': '#D6E2DC',
+        'dark-forest': '#16221D',
+        'dark-helper': '#A3B8AE',
+        'dark-outline': '#425E51',
+        'dark-focus': '#D4F33D',
+        'dark-accent-soft': '#2B3F24',
+        'dark-on-accent-soft': '#D4F33D',
+        'dark-success-soft': '#164639',
+        'dark-on-success-soft': '#A7F3D0',
+        'dark-warning-soft': '#4A2B11',
+        'dark-on-warning-soft': '#FDE68A',
+        'dark-danger-soft': '#52182A',
+        'dark-on-danger-soft': '#FECDD3',
+        'dark-info-soft': '#143B52',
+        'dark-on-info-soft': '#BAE6FD',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '18px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.72px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.56px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.56px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.44px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.36px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', fontWeight: '700' }],
+        'body-lg': ['15px', { lineHeight: '22px', fontWeight: '500' }],
+        'body-md': ['14px', { lineHeight: '21px', fontWeight: '500' }],
+        'body-sm': ['12px', { lineHeight: '18px', fontWeight: '600' }],
+        'label-lg': ['14px', { lineHeight: '20px', fontWeight: '700' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '700' }],
+        'mono-lg': ['24px', { lineHeight: '30px', fontWeight: '700' }],
+        'mono-md': ['13px', { lineHeight: '18px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'sidebar-slide': '240ms',
+        'theme-radial': '460ms',
+        'progress-ring': '600ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'sidebar-slide': '0ms',
+        'theme-radial': '0ms',
+        'progress-ring': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'sidebar-slide': 'cubic-bezier(0.2, 0, 0, 1)',
+        'theme-radial': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'progress-ring': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    .nb-shadow-sm { box-shadow: 2px 2px 0px #0E2A1E; }
+    .nb-shadow-md { box-shadow: 3px 3px 0px #0E2A1E; }
+    .dot-grid-bg {
+      background-color: #E9EFE8;
+      background-image: radial-gradient(rgba(14, 42, 30, 0.14) 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
+    @keyframes ringDrawMobile {
+      from { stroke-dashoffset: 251.32; }
+      to { stroke-dashoffset: 7.54; }
+    }
+    .ring-progress-animate {
+      animation: ringDrawMobile 900ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+  </style>
+</head>
+<body class="font-body bg-light-background text-light-on-background antialiased">
+  <div class="min-h-[884px] pb-28 flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- 1. Top Slim Brand Header -->
+    <header class="sticky top-0 z-30 h-12 px-4 bg-light-primary text-light-on-primary border-b-2 border-light-outline flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="w-7 h-7 rounded-sm bg-light-surface text-blue-700 border border-light-outline inline-flex items-center justify-center shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 370.734 590.291" class="w-4 h-4" aria-hidden="true">
+            <polygon points="133.41,173.962 133.41,582.791 213.052,540.315 213.052,375.722 298.383,327.178 299.521,490.634 363.234,454.605 363.234,45.018 297.245,80.667 294.97,252.846 213.052,299.872 213.052,127.694" fill="currentColor" stroke="currentColor" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"></polygon>
+            <polyline points="291.936,37.433 91.693,155 91.693,553.21" fill="none" stroke="currentColor" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"></polyline>
+            <path d="M67.421 472.809 L7.5 494.047 L7.5 95.079 L263.871 10.886 C319.208 0.633 350.145 14.137 363.234 45.018 L297.245 80.667" fill="none" stroke="currentColor" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"></path>
+          </svg>
+        </span>
+        <span class="font-title text-title-md text-light-on-primary truncate font-bold tracking-tight">Hikmahku Hub</span>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <a href="#tracker" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-dark-surface-variant text-light-on-primary border border-dark-outline font-label text-label-sm whitespace-nowrap">
+          <i data-lucide="table-2" class="w-3.5 h-3.5 text-accent" aria-hidden="true"></i>
+          <span>Tracker</span>
+        </a>
+        <button type="button" aria-label="Ganti tema" class="inline-flex items-center justify-center w-8 h-8 rounded-sm bg-dark-surface-variant text-light-on-primary border border-dark-outline shrink-0">
+          <i data-lucide="sun-moon" class="w-4 h-4" aria-hidden="true"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Single-Column Mobile Workspace Content -->
+    <main class="flex-1 px-4 py-5 flex flex-col gap-5">
+      <!-- 1. Personal Greeting Header -->
+      <section aria-label="Sambutan personal" class="flex flex-col gap-3">
+        <div class="flex flex-col gap-2 min-w-0">
+          <span class="w-fit font-label text-label-sm inline-flex items-center px-2.5 py-0.5 rounded-full bg-light-primary text-light-on-primary border border-light-outline">
+            Multimedia &amp; Teknologi • LEAD
+          </span>
+          <h1 data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile text-light-on-background">
+            Selamat siang, <span class="inline-block px-2 py-0.5 rounded-sm bg-accent text-on-accent border-2 border-light-outline nb-shadow-sm">Arsep Ladisar.</span>
+          </h1>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">
+            <span class="font-mono tabular-nums font-bold text-light-on-background">196</span> dari
+            <span class="font-mono tabular-nums font-bold text-light-on-background">202</span> tugas selesai •
+            <span class="font-mono tabular-nums font-bold text-light-on-background">6</span> tugas aktif
+          </p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <a href="#tracker" class="min-h-[44px] px-3.5 py-2 rounded-full bg-accent text-on-accent border-2 border-light-outline nb-shadow-sm inline-flex items-center justify-center gap-1.5 font-label text-label-sm whitespace-nowrap">
+            <span>Buka Task Tracker</span>
+            <i data-lucide="arrow-right" class="w-3.5 h-3.5" aria-hidden="true"></i>
+          </a>
+          <button type="button" data-open-create-drawer class="min-h-[44px] px-3.5 py-2 rounded-full bg-light-surface text-light-on-surface border-2 border-light-outline nb-shadow-sm inline-flex items-center justify-center gap-1.5 font-label text-label-sm whitespace-nowrap">
+            <i data-lucide="plus" class="w-3.5 h-3.5" aria-hidden="true"></i>
+            <span>Tambah Tugas</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 2. Featured Card: Fokus Produksi Saat Ini -->
+      <article aria-label="Fokus Produksi Saat Ini" class="rounded-lg bg-light-surface border-2 border-light-outline nb-shadow-md overflow-hidden flex flex-col">
+        <!-- Dot-Grid Progress Ring Panel -->
+        <div class="p-5 dot-grid-bg border-b-2 border-light-outline flex flex-col items-center gap-3 relative">
+          <div class="w-full flex items-center justify-between">
+            <span class="inline-block -rotate-2 px-3 py-1 rounded-full bg-light-primary text-light-on-primary border-2 border-light-outline font-label text-label-sm">Total Selesai</span>
+            <span class="font-mono text-mono-md tabular-nums px-2.5 py-0.5 rounded-full bg-light-surface border-2 border-light-outline text-light-on-surface font-bold">196/202 • 97%</span>
+          </div>
+
+          <div class="relative w-32 h-32 rounded-full bg-light-surface border-2 border-light-outline nb-shadow-sm flex items-center justify-center">
+            <svg viewBox="0 0 100 100" class="w-28 h-28 -rotate-90" role="img" aria-label="196 dari 202 tugas selesai atau 97 persen">
+              <circle cx="50" cy="50" r="40" fill="none" stroke="#EDEFF2" stroke-width="9"></circle>
+              <circle cx="50" cy="50" r="40" fill="none" stroke="#D4F33D" stroke-width="9" stroke-linecap="round" stroke-dasharray="251.32" stroke-dashoffset="7.54" class="ring-progress-animate"></circle>
+            </svg>
+            <div class="absolute flex flex-col items-center text-center">
+              <span class="font-mono text-mono-lg tabular-nums font-bold text-light-on-surface">97%</span>
+              <span class="font-mono text-mono-md tabular-nums text-light-helper">196/202</span>
+            </div>
+          </div>
+
+          <p class="font-body text-body-sm text-light-on-surface-variant text-center">
+            <span class="font-mono tabular-nums font-bold text-light-on-background">6</span> tugas aktif berjalan menuju target rilis pekan ini.
+          </p>
+        </div>
+
+        <!-- Active Priority Tasks List -->
+        <div class="p-4 flex flex-col gap-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex flex-col">
+              <span class="font-label text-label-sm text-light-helper uppercase tracking-wider">Prioritas Aktif</span>
+              <h2 class="font-headline text-title-lg text-light-on-surface">Fokus Produksi Saat Ini</h2>
+            </div>
+            <span class="font-mono text-mono-md tabular-nums px-2.5 py-0.5 rounded-full bg-light-surface-variant border border-light-outline text-light-on-surface shrink-0">3 Teratas</span>
+          </div>
+
+          <ul class="flex flex-col gap-2.5">
+            <li>
+              <button type="button" data-task-trigger data-task-id="TSK-198" data-task-person="Shafar" data-task-initials="SH" data-task-title="Render Scene 04 — Lab Kimia" data-task-type="Animasi" data-task-project="Animasi Pembelajaran" data-task-next="Final Composite &amp; Audio Sync" data-task-due="03 Des 2026" data-task-priority="URGENT" data-task-status="In Progress" class="w-full text-left p-3 rounded-md bg-light-accent-soft border-2 border-light-outline nb-shadow-sm flex flex-col gap-2">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="w-7 h-7 rounded-full bg-light-primary text-accent border border-light-outline font-mono text-mono-md font-bold inline-flex items-center justify-center shrink-0">SH</span>
+                    <span class="font-label text-label-sm text-light-on-surface font-bold truncate">Shafar</span>
+                  </div>
+                  <span class="font-label text-label-sm px-2 py-0.5 rounded-full bg-light-danger-soft text-light-on-danger-soft border border-light-outline shrink-0">URGENT</span>
+                </div>
+                <p class="font-title text-title-md text-light-on-surface leading-snug">Render Scene 04 — Lab Kimia</p>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="font-label text-label-sm px-2 py-0.5 rounded-sm bg-chip-beranda text-light-on-surface border border-light-outline">Animasi</span>
+                  <span class="font-body text-body-sm px-2 py-0.5 rounded-sm bg-light-surface text-light-on-surface-variant border border-light-outline">Animasi Pembelajaran</span>
+                </div>
+                <div class="flex items-center justify-between gap-2 pt-1 border-t border-light-outline/20 text-light-on-surface-variant">
+                  <span class="font-body text-body-sm truncate">Tahap: <strong class="text-light-on-surface">Final Composite</strong></span>
+                  <span class="font-mono text-mono-md tabular-nums font-bold text-light-on-surface shrink-0">03 Des 2026</span>
+                </div>
+              </button>
+            </li>
+
+            <li>
+              <button type="button" data-task-trigger data-task-id="TSK-199" data-task-person="Septian" data-task-initials="SP" data-task-title="Color Grading Footage Studio B" data-task-type="Footage" data-task-project="Produksi Footage Studio" data-task-next="Export Master 4K &amp; QC" data-task-due="01 Des 2026" data-task-priority="URGENT" data-task-status="Need Review" class="w-full text-left p-3 rounded-md bg-light-surface-variant border-2 border-light-outline flex flex-col gap-2">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="w-7 h-7 rounded-full bg-chip-kanban text-light-on-surface border border-light-outline font-mono text-mono-md font-bold inline-flex items-center justify-center shrink-0">SP</span>
+                    <span class="font-label text-label-sm text-light-on-surface font-bold truncate">Septian</span>
+                  </div>
+                  <span class="font-label text-label-sm px-2 py-0.5 rounded-full bg-light-danger-soft text-light-on-danger-soft border border-light-outline shrink-0">URGENT</span>
+                </div>
+                <p class="font-title text-title-md text-light-on-surface leading-snug">Color Grading Footage Studio B</p>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="font-label text-label-sm px-2 py-0.5 rounded-sm bg-chip-kanban text-light-on-surface border border-light-outline">Footage</span>
+                  <span class="font-body text-body-sm px-2 py-0.5 rounded-sm bg-light-surface text-light-on-surface-variant border border-light-outline">Produksi Footage Studio</span>
+                </div>
+                <div class="flex items-center justify-between gap-2 pt-1 border-t border-light-outline/20 text-light-on-surface-variant">
+                  <span class="font-body text-body-sm truncate">Tahap: <strong class="text-light-on-surface">Export Master 4K</strong></span>
+                  <span class="font-mono text-mono-md tabular-nums font-bold text-light-on-surface shrink-0">01 Des 2026</span>
+                </div>
+              </button>
+            </li>
+
+            <li>
+              <button type="button" data-task-trigger data-task-id="TSK-201" data-task-person="fadhilah ramadhana" data-task-initials="FR" data-task-title="Uji Simulasi Rangkaian Seri" data-task-type="Simulasi Interaktif" data-task-project="Lab Virtual Sains" data-task-next="QA Responsif Mobile &amp; Publish" data-task-due="05 Des 2026" data-task-priority="HIGH" data-task-status="In Progress" class="w-full text-left p-3 rounded-md bg-light-surface-variant border-2 border-light-outline flex flex-col gap-2">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="w-7 h-7 rounded-full bg-chip-tracker text-light-on-surface border border-light-outline font-mono text-mono-md font-bold inline-flex items-center justify-center shrink-0">FR</span>
+                    <span class="font-label text-label-sm text-light-on-surface font-bold truncate">fadhilah ramadhana</span>
+                  </div>
+                  <span class="font-label text-label-sm px-2 py-0.5 rounded-full bg-light-warning-soft text-light-on-warning-soft border border-light-outline shrink-0">HIGH</span>
+                </div>
+                <p class="font-title text-title-md text-light-on-surface leading-snug">Uji Simulasi Rangkaian Seri</p>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="font-label text-label-sm px-2 py-0.5 rounded-sm bg-chip-tracker text-light-on-surface border border-light-outline">Simulasi Interaktif</span>
+                  <span class="font-body text-body-sm px-2 py-0.5 rounded-sm bg-light-surface text-light-on-surface-variant border border-light-outline">Lab Virtual Sains</span>
+                </div>
+                <div class="flex items-center justify-between gap-2 pt-1 border-t border-light-outline/20 text-light-on-surface-variant">
+                  <span class="font-body text-body-sm truncate">Tahap: <strong class="text-light-on-surface">QA Responsif Mobile</strong></span>
+                  <span class="font-mono text-mono-md tabular-nums font-bold text-light-on-surface shrink-0">05 Des 2026</span>
+                </div>
+              </button>
+            </li>
+          </ul>
+        </div>
+      </article>
+
+      <!-- 3. Compact 4-Card Row (2x2 Grid on Mobile) — Jenis Tugas Shortcuts -->
+      <section aria-label="Pintasan jenis tugas" class="grid grid-cols-2 gap-3">
+        <a href="#tracker?jenis=animasi" class="p-3.5 rounded-md bg-light-surface border-2 border-light-outline nb-shadow-sm flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <span class="w-8 h-8 rounded-sm bg-chip-beranda border-[1.5px] border-light-outline inline-flex items-center justify-center"><i data-lucide="film" class="w-4 h-4" aria-hidden="true"></i></span>
+            <span class="font-mono text-mono-md tabular-nums font-bold text-light-helper">58/60</span>
+          </div>
+          <span class="font-label text-label-sm text-light-on-surface">Animasi</span>
+        </a>
+        <a href="#tracker?jenis=footage" class="p-3.5 rounded-md bg-light-surface border-2 border-light-outline nb-shadow-sm flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <span class="w-8 h-8 rounded-sm bg-chip-kanban border-[1.5px] border-light-outline inline-flex items-center justify-center"><i data-lucide="video" class="w-4 h-4" aria-hidden="true"></i></span>
+            <span class="font-mono text-mono-md tabular-nums font-bold text-light-helper">46/48</span>
+          </div>
+          <span class="font-label text-label-sm text-light-on-surface">Footage</span>
+        </a>
+        <a href="#tracker?jenis=gambar" class="p-3.5 rounded-md bg-light-surface border-2 border-light-outline nb-shadow-sm flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <span class="w-8 h-8 rounded-sm bg-chip-dokumen border-[1.5px] border-light-outline inline-flex items-center justify-center"><i data-lucide="image" class="w-4 h-4" aria-hidden="true"></i></span>
+            <span class="font-mono text-mono-md tabular-nums font-bold text-light-helper">50/50</span>
+          </div>
+          <span class="font-label text-label-sm text-light-on-surface">Gambar</span>
+        </a>
+        <a href="#tracker?jenis=simulasi" class="p-3.5 rounded-md bg-light-surface border-2 border-light-outline nb-shadow-sm flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <span class="w-8 h-8 rounded-sm bg-chip-tracker border-[1.5px] border-light-outline inline-flex items-center justify-center"><i data-lucide="cpu" class="w-4 h-4" aria-hidden="true"></i></span>
+            <span class="font-mono text-mono-md tabular-nums font-bold text-light-helper">42/44</span>
+          </div>
+          <span class="font-label text-label-sm text-light-on-surface">Simulasi Interaktif</span>
+        </a>
+      </section>
+
+      <!-- 4. Media Hiburan & Quotes Motivasi (Pinterest / Instagram Style) -->
+      <section aria-label="Papan Inspirasi dan Quotes Motivasi" class="flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <h2 class="font-headline text-title-md text-light-on-surface">Papan Inspirasi &amp; Quotes</h2>
+            <span class="px-2 py-0.5 rounded-full bg-accent text-on-accent border border-light-outline font-label text-label-sm">Moodboard</span>
+          </div>
+          <div class="inline-flex items-center gap-1 p-0.5 rounded-full bg-light-surface border-2 border-light-outline" role="group" aria-label="Mode tampilan papan">
+            <button type="button" id="inspo-mode-masonry" aria-pressed="true" class="px-2.5 py-1 rounded-full bg-accent text-on-accent border border-light-outline font-label text-label-sm">Pin</button>
+            <button type="button" id="inspo-mode-grid" aria-pressed="false" class="px-2.5 py-1 rounded-full text-light-on-surface font-label text-label-sm">Grid</button>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 overflow-x-auto pb-1" role="group" aria-label="Filter papan inspirasi">
+          <button type="button" data-inspo-filter="all" class="inspo-filter-btn shrink-0 px-3 py-1 rounded-full bg-light-primary text-light-on-primary border border-light-outline font-label text-label-sm">Semua</button>
+          <button type="button" data-inspo-filter="quotes" class="inspo-filter-btn shrink-0 px-3 py-1 rounded-full bg-light-surface text-light-on-surface border border-light-outline font-label text-label-sm">Quotes</button>
+          <button type="button" data-inspo-filter="visual" class="inspo-filter-btn shrink-0 px-3 py-1 rounded-full bg-light-surface text-light-on-surface border border-light-outline font-label text-label-sm">Visual</button>
+          <button type="button" data-inspo-filter="hiburan" class="inspo-filter-btn shrink-0 px-3 py-1 rounded-full bg-light-surface text-light-on-surface border border-light-outline font-label text-label-sm">Hiburan</button>
+        </div>
+
+        <div id="inspo-board" class="columns-1 gap-3 space-y-3">
+          <!-- Pin 1: Deep Forest Quote -->
+          <article data-inspo-cat="quotes" class="inspo-card break-inside-avoid rounded-lg bg-light-primary text-light-on-primary border-2 border-light-outline nb-shadow-sm p-4 flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+              <span class="px-2 py-0.5 rounded-full bg-accent text-on-accent border border-light-outline font-label text-label-sm">Quotes</span>
+              <i data-lucide="quote" class="w-4 h-4 text-accent" aria-hidden="true"></i>
+            </div>
+            <blockquote class="font-headline text-title-md leading-snug">
+              “Detail kecil di setiap frame adalah pembeda antara karya biasa dan karya yang diingat.”
+            </blockquote>
+            <div class="flex items-center justify-between pt-2 border-t border-dark-outline">
+              <span class="font-label text-label-sm text-dark-on-surface-variant">Arsep Ladisar</span>
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-like-btn class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-dark-surface-variant border border-dark-outline font-mono text-mono-md text-light-on-primary">
+                  <i data-lucide="heart" class="w-3.5 h-3.5" aria-hidden="true"></i>
+                  <span data-like-count>18</span>
+                </button>
+                <button type="button" data-save-btn aria-label="Simpan kutipan" class="w-7 h-7 rounded-full bg-dark-surface-variant border border-dark-outline inline-flex items-center justify-center text-light-on-primary">
+                  <i data-lucide="bookmark" class="w-3.5 h-3.5" aria-hidden="true"></i>
+                </button>
+              </div>
+            </div>
+          </article>
+
+          <!-- Pin 2: Visual Moodboard IG Style -->
+          <article data-inspo-cat="visual" class="inspo-card break-inside-avoid rounded-lg bg-light-surface border-2 border-light-outline nb-shadow-sm overflow-hidden flex flex-col">
+            <div class="px-3.5 py-2.5 flex items-center justify-between border-b border-light-surface-variant">
+              <span class="font-label text-label-sm text-light-on-surface">Aisyah Putri • 2j</span>
+              <span class="px-2 py-0.5 rounded-full bg-chip-dokumen border border-light-outline font-label text-label-sm text-light-on-surface">Visual</span>
+            </div>
+            <div class="p-2.5 bg-light-surface-variant">
+              <div class="aspect-[16/9] rounded-md border-2 border-light-outline bg-light-surface p-2.5 flex flex-col justify-between">
+                <div class="grid grid-cols-4 gap-1.5 flex-1">
+                  <div class="rounded-sm bg-light-primary border border-light-outline"></div>
+                  <div class="rounded-sm bg-accent border border-light-outline"></div>
+                  <div class="rounded-sm bg-amber-300 border border-light-outline"></div>
+                  <div class="rounded-sm bg-teal-400 border border-light-outline"></div>
+                </div>
+                <span class="pt-1.5 font-mono text-mono-md font-bold text-light-on-surface">PALET LAB VIRTUAL</span>
+              </div>
+            </div>
+            <div class="p-3 flex items-center justify-between">
+              <button type="button" data-like-btn class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-light-surface-variant border border-light-outline font-mono text-mono-md">
+                <i data-lucide="heart" class="w-3.5 h-3.5" aria-hidden="true"></i>
+                <span data-like-count>24</span>
+              </button>
+              <button type="button" data-save-btn aria-label="Simpan referensi visual" class="w-7 h-7 rounded-full bg-light-surface-variant border border-light-outline inline-flex items-center justify-center">
+                <i data-lucide="bookmark" class="w-3.5 h-3.5" aria-hidden="true"></i>
+              </button>
+            </div>
+          </article>
+
+          <!-- Pin 3: Acid-Lime Motivation -->
+          <article data-inspo-cat="quotes" class="inspo-card break-inside-avoid rounded-lg bg-accent text-on-accent border-2 border-light-outline nb-shadow-sm p-4 flex flex-col gap-2.5">
+            <span class="self-start px-2 py-0.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm">Motivasi</span>
+            <blockquote class="font-headline text-title-md leading-snug">
+              “Selesai lebih baik daripada sempurna yang tertunda. Iterasi selalu bisa menyempurnakan.”
+            </blockquote>
+            <div class="flex items-center justify-between pt-1">
+              <span class="font-label text-label-sm">Sprint #14</span>
+              <button type="button" data-like-btn class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-light-surface text-light-on-surface border border-light-outline font-mono text-mono-md">
+                <i data-lucide="heart" class="w-3.5 h-3.5" aria-hidden="true"></i>
+                <span data-like-count>31</span>
+              </button>
+            </div>
+          </article>
+
+          <!-- Pin 4: Hiburan Relate + Playlist -->
+          <article data-inspo-cat="hiburan" class="inspo-card break-inside-avoid rounded-lg bg-light-surface border-2 border-light-outline nb-shadow-sm p-3.5 flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+              <span class="px-2 py-0.5 rounded-full bg-chip-kanban border border-light-outline font-label text-label-sm text-light-on-surface">Hiburan</span>
+              <span class="font-mono text-mono-md text-light-helper">#StudioLife</span>
+            </div>
+            <p class="font-body text-body-sm text-light-on-surface"><strong>Status Render: 99%...</strong> lalu tiba-tiba ada revisi ukuran font dari tim review.</p>
+            <div class="flex items-center justify-between pt-2 border-t border-light-surface-variant">
+              <button type="button" id="inspo-audio-btn" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-accent text-on-accent border border-light-outline font-label text-label-sm">
+                <i data-lucide="play" class="w-3.5 h-3.5" aria-hidden="true"></i>
+                <span>Lo-Fi Sore</span>
+              </button>
+              <button type="button" data-like-btn class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-light-accent-soft border border-light-outline font-label text-label-sm">
+                <i data-lucide="laugh" class="w-3.5 h-3.5" aria-hidden="true"></i>
+                <span class="font-mono text-mono-md" data-like-count>27</span>
+              </button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- 5. Bottom Secondary Section: Ringkasan Beban Kerja Tim -->
+      <section aria-label="Ringkasan Beban Kerja Tim" class="p-4 rounded-lg bg-light-surface border-2 border-light-outline nb-shadow-sm flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-7 h-7 rounded-sm bg-chip-aktivitas border-[1.5px] border-light-outline inline-flex items-center justify-center">
+              <i data-lucide="users" class="w-4 h-4" aria-hidden="true"></i>
+            </span>
+            <h2 class="font-headline text-title-md text-light-on-surface">Ringkasan Beban Kerja Tim</h2>
+          </div>
+          <span class="font-mono text-mono-md tabular-nums text-light-helper">6 Anggota</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="p-2.5 rounded-md bg-light-surface-variant border border-light-outline flex flex-col gap-1.5">
+            <div class="flex items-center justify-between gap-1.5">
+              <span class="font-label text-label-sm text-light-on-surface truncate">Shafar</span>
+              <span class="font-mono text-mono-md tabular-nums font-bold text-light-on-surface">38/42</span>
+            </div>
+            <div class="h-1.5 rounded-full bg-light-surface border border-light-outline overflow-hidden">
+              <div class="h-full bg-accent" style="width: 90%"></div>
+            </div>
+          </div>
+          <div class="p-2.5 rounded-md bg-light-surface-variant border border-light-outline flex flex-col gap-1.5">
+            <div class="flex items-center justify-between gap-1.5">
+              <span class="font-label text-label-sm text-light-on-surface truncate">Septian</span>
+              <span class="font-mono text-mono-md tabular-nums font-bold text-light-on-surface">35/36</span>
+            </div>
+            <div class="h-1.5 rounded-full bg-light-surface border border-light-outline overflow-hidden">
+              <div class="h-full bg-accent" style="width: 97%"></div>
+            </div>
+          </div>
+          <div class="p-2.5 rounded-md bg-light-surface-variant border border-light-outline flex flex-col gap-1.5">
+            <div class="flex items-center justify-between gap-1.5">
+              <span class="font-label text-label-sm text-light-on-surface truncate">fadhilah ramadhana</span>
+              <span class="font-mono text-mono-md tabular-nums font-bold text-light-on-surface">32/33</span>
+            </div>
+            <div class="h-1.5 rounded-full bg-light-surface border border-light-outline overflow-hidden">
+              <div class="h-full bg-accent" style="width: 97%"></div>
+            </div>
+          </div>
+          <div class="p-2.5 rounded-md bg-light-accent-soft border border-light-outline flex flex-col gap-1.5">
+            <div class="flex items-center justify-between gap-1.5">
+              <span class="font-label text-label-sm text-light-on-surface truncate">Arsep Ladisar</span>
+              <span class="font-mono text-mono-md tabular-nums font-bold text-light-on-surface">31/31</span>
+            </div>
+            <div class="h-1.5 rounded-full bg-light-surface border border-light-outline overflow-hidden">
+              <div class="h-full bg-accent" style="width: 100%"></div>
+            </div>
+          </div>
+          <div class="p-2.5 rounded-md bg-light-surface-variant border border-light-outline flex flex-col gap-1.5">
+            <div class="flex items-center justify-between gap-1.5">
+              <span class="font-label text-label-sm text-light-on-surface truncate">Zuhri</span>
+              <span class="font-mono text-mono-md tabular-nums font-bold text-light-on-surface">30/30</span>
+            </div>
+            <div class="h-1.5 rounded-full bg-light-surface border border-light-outline overflow-hidden">
+              <div class="h-full bg-accent" style="width: 100%"></div>
+            </div>
+          </div>
+          <div class="p-2.5 rounded-md bg-light-surface-variant border border-light-outline flex flex-col gap-1.5">
+            <div class="flex items-center justify-between gap-1.5">
+              <span class="font-label text-label-sm text-light-on-surface truncate">Aisyah Putri</span>
+              <span class="font-mono text-mono-md tabular-nums font-bold text-light-on-surface">30/30</span>
+            </div>
+            <div class="h-1.5 rounded-full bg-light-surface border border-light-outline overflow-hidden">
+              <div class="h-full bg-accent" style="width: 100%"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav aria-label="Navigasi bawah mobile" class="fixed bottom-3 inset-x-3 z-40 h-16 px-2 rounded-lg bg-light-surface border-2 border-light-outline nb-shadow-md grid grid-cols-5 items-center">
+      <a href="#beranda" class="min-h-[44px] py-1 flex flex-col items-center justify-center gap-0.5 rounded-md bg-accent text-on-accent border border-light-outline"><i data-lucide="home" class="w-4 h-4" aria-hidden="true"></i><span class="font-label text-label-sm">Beranda</span></a>
+      <a href="#tracker" class="min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-light-helper"><i data-lucide="table-2" class="w-4 h-4" aria-hidden="true"></i><span class="font-label text-label-sm">Tracker</span></a>
+      <a href="#dokumen" class="min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-light-helper"><i data-lucide="file-text" class="w-4 h-4" aria-hidden="true"></i><span class="font-label text-label-sm">Dokumen</span></a>
+      <a href="#aktivitas" class="min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-light-helper"><span class="relative inline-flex"><i data-lucide="activity" class="w-4 h-4" aria-hidden="true"></i><span class="w-2 h-2 rounded-full bg-accent border border-light-outline absolute -top-0.5 -right-1" aria-hidden="true"></span></span><span class="font-label text-label-sm">Aktivitas</span></a>
+      <a href="#admin" class="min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-light-helper"><i data-lucide="shield-check" class="w-4 h-4" aria-hidden="true"></i><span class="font-label text-label-sm">Admin</span></a>
+    </nav>
+  </div>
+
+  <!-- Mobile Slide-Over / Bottom-Sheet Task Drawer -->
+  <div id="beranda-drawer-backdrop" class="hidden fixed inset-0 z-50 bg-light-primary/45 backdrop-blur-sm"></div>
+  <aside id="beranda-task-drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-heading" class="hidden fixed inset-x-0 bottom-0 z-[60] max-h-[751px] overflow-y-auto rounded-t-lg bg-light-surface border-t-2 border-x-2 border-light-outline nb-shadow-md p-5 flex flex-col gap-4" data-stitch-vh="max-h-[751px]===max-h-[85vh]">
+    <div class="flex items-center justify-between gap-2 pb-3 border-b-2 border-light-surface-variant">
+      <div class="flex items-center gap-2 min-w-0">
+        <span id="drawer-badge" class="font-mono text-mono-md tabular-nums px-2.5 py-0.5 rounded-full bg-accent text-on-accent border border-light-outline">TUGAS BARU</span>
+        <h2 id="drawer-heading" class="font-headline text-title-md text-light-on-surface truncate">Tambah Tugas</h2>
+      </div>
+      <button type="button" id="close-task-drawer-btn" aria-label="Tutup panel tugas" class="w-9 h-9 rounded-sm bg-light-surface-variant border border-light-outline inline-flex items-center justify-center shrink-0">
+        <i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i>
+      </button>
+    </div>
+
+    <div id="drawer-detail-view" class="hidden flex flex-col gap-3">
+      <div class="p-3 rounded-md bg-light-surface-variant border border-light-outline flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span id="detail-avatar" class="w-8 h-8 rounded-full bg-light-primary text-accent border border-light-outline font-mono text-mono-md font-bold inline-flex items-center justify-center shrink-0">SH</span>
+          <div class="flex flex-col min-w-0">
+            <span id="detail-person" class="font-label text-label-sm text-light-on-surface truncate">Shafar</span>
+            <span class="font-body text-body-sm text-light-helper">Personel</span>
+          </div>
+        </div>
+        <span id="detail-priority" class="font-label text-label-sm px-2 py-0.5 rounded-full bg-light-danger-soft text-light-on-danger-soft border border-light-outline">URGENT</span>
+      </div>
+      <h3 id="detail-title" class="font-headline text-title-lg text-light-on-surface"></h3>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="p-2.5 rounded-md bg-light-surface-variant border border-light-outline">
+          <span class="font-label text-label-sm text-light-helper block">Jenis Tugas</span>
+          <span id="detail-type" class="font-label text-label-sm text-light-on-surface"></span>
+        </div>
+        <div class="p-2.5 rounded-md bg-light-surface-variant border border-light-outline">
+          <span class="font-label text-label-sm text-light-helper block">Tenggat</span>
+          <span id="detail-due" class="font-mono text-mono-md tabular-nums font-bold text-light-on-surface"></span>
+        </div>
+      </div>
+      <div class="p-3 rounded-md bg-light-accent-soft border border-light-outline">
+        <span class="font-label text-label-sm text-light-helper block">Tahap Berikutnya</span>
+        <p id="detail-next" class="font-body text-body-sm font-semibold text-light-on-surface"></p>
+      </div>
+      <a href="#tracker" class="w-full min-h-[44px] px-4 py-2 rounded-full bg-accent text-on-accent border-2 border-light-outline nb-shadow-sm inline-flex items-center justify-center gap-2 font-label text-label-sm">
+        <span>Buka di Task Tracker</span>
+        <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
+      </a>
+    </div>
+
+    <form id="drawer-create-form" class="hidden flex flex-col gap-3">
+      <div class="flex flex-col gap-1">
+        <label for="new-task-title" class="font-label text-label-sm text-light-on-surface">Judul Tugas</label>
+        <input id="new-task-title" type="text" required placeholder="Contoh: Render Scene 05 — Reaksi Asam Basa" class="w-full min-h-11 px-3 rounded-md bg-light-surface border-2 border-light-outline font-body text-body-sm">
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="flex flex-col gap-1">
+          <label for="new-task-person" class="font-label text-label-sm text-light-on-surface">Personel</label>
+          <select id="new-task-person" class="w-full min-h-11 px-2.5 rounded-md bg-light-surface border-2 border-light-outline font-body text-body-sm">
+            <option>Shafar</option>
+            <option>Septian</option>
+            <option>fadhilah ramadhana</option>
+            <option>Arsep Ladisar</option>
+            <option>Zuhri</option>
+            <option>Aisyah Putri</option>
+          </select>
+        </div>
+        <div class="flex flex-col gap-1">
+          <label for="new-task-type" class="font-label text-label-sm text-light-on-surface">Jenis Tugas</label>
+          <select id="new-task-type" class="w-full min-h-11 px-2.5 rounded-md bg-light-surface border-2 border-light-outline font-body text-body-sm">
+            <option>Animasi</option>
+            <option>Footage</option>
+            <option>Gambar</option>
+            <option>Simulasi Interaktif</option>
+          </select>
+        </div>
+      </div>
+      <div class="flex flex-col gap-1">
+        <label for="new-task-due" class="font-label text-label-sm text-light-on-surface">Tenggat</label>
+        <input id="new-task-due" type="date" value="2026-12-06" class="w-full min-h-11 px-3 rounded-md bg-light-surface border-2 border-light-outline font-mono text-mono-md">
+      </div>
+      <button type="submit" class="w-full min-h-[44px] px-4 py-2 rounded-full bg-accent text-on-accent border-2 border-light-outline nb-shadow-sm font-label text-label-sm">
+        Simpan Tugas
+      </button>
+    </form>
+  </aside>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) lucide.createIcons();
+      const backdrop = document.getElementById('beranda-drawer-backdrop');
+      const drawer = document.getElementById('beranda-task-drawer');
+      const closeBtn = document.getElementById('close-task-drawer-btn');
+      const detailView = document.getElementById('drawer-detail-view');
+      const createForm = document.getElementById('drawer-create-form');
+      const badge = document.getElementById('drawer-badge');
+      const heading = document.getElementById('drawer-heading');
+
+      const openDrawer = () => { backdrop.classList.remove('hidden'); drawer.classList.remove('hidden'); };
+      const closeDrawer = () => { backdrop.classList.add('hidden'); drawer.classList.add('hidden'); };
+
+      document.querySelectorAll('[data-open-create-drawer]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          badge.textContent = 'TUGAS BARU';
+          heading.textContent = 'Tambah Tugas Produksi';
+          detailView.classList.add('hidden');
+          createForm.classList.remove('hidden');
+          openDrawer();
+        });
+      });
+
+      document.querySelectorAll('[data-task-trigger]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          badge.textContent = btn.dataset.taskId || 'TSK';
+          heading.textContent = 'Detail Tugas';
+          document.getElementById('detail-avatar').textContent = btn.dataset.taskInitials || 'TM';
+          document.getElementById('detail-person').textContent = btn.dataset.taskPerson || '';
+          document.getElementById('detail-priority').textContent = btn.dataset.taskPriority || 'HIGH';
+          document.getElementById('detail-title').textContent = btn.dataset.taskTitle || '';
+          document.getElementById('detail-type').textContent = btn.dataset.taskType || '';
+          document.getElementById('detail-due').textContent = btn.dataset.taskDue || '';
+          document.getElementById('detail-next').textContent = btn.dataset.taskNext || '';
+          createForm.classList.add('hidden');
+          detailView.classList.remove('hidden');
+          openDrawer();
+        });
+      });
+
+      if (closeBtn) closeBtn.addEventListener('click', closeDrawer);
+      if (backdrop) backdrop.addEventListener('click', closeDrawer);
+      if (createForm) createForm.addEventListener('submit', (e) => { e.preventDefault(); closeDrawer(); });
+
+      // Papan Inspirasi & Quotes Interactivity
+      const inspoBoard = document.getElementById('inspo-board');
+      const inspoCards = document.querySelectorAll('.inspo-card');
+      const filterBtns = document.querySelectorAll('.inspo-filter-btn');
+      const masonryBtn = document.getElementById('inspo-mode-masonry');
+      const gridBtn = document.getElementById('inspo-mode-grid');
+
+      filterBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const cat = btn.getAttribute('data-inspo-filter');
+          filterBtns.forEach((b) => {
+            b.classList.remove('bg-light-primary', 'text-light-on-primary');
+            b.classList.add('bg-light-surface', 'text-light-on-surface');
+          });
+          btn.classList.add('bg-light-primary', 'text-light-on-primary');
+          btn.classList.remove('bg-light-surface', 'text-light-on-surface');
+          inspoCards.forEach((card) => {
+            const match = cat === 'all' || card.getAttribute('data-inspo-cat') === cat;
+            card.classList.toggle('hidden', !match);
+          });
+        });
+      });
+
+      const setInspoMode = (mode) => {
+        if (!inspoBoard) return;
+        const isMasonry = mode === 'masonry';
+        inspoBoard.className = isMasonry
+          ? 'columns-1 gap-3 space-y-3'
+          : 'grid grid-cols-2 gap-2.5 items-stretch';
+        masonryBtn?.setAttribute('aria-pressed', String(isMasonry));
+        gridBtn?.setAttribute('aria-pressed', String(!isMasonry));
+        if (isMasonry) {
+          masonryBtn?.classList.add('bg-accent', 'text-on-accent', 'border', 'border-light-outline');
+          gridBtn?.classList.remove('bg-accent', 'text-on-accent', 'border', 'border-light-outline');
+        } else {
+          gridBtn?.classList.add('bg-accent', 'text-on-accent', 'border', 'border-light-outline');
+          masonryBtn?.classList.remove('bg-accent', 'text-on-accent', 'border', 'border-light-outline');
+        }
+      };
+      masonryBtn?.addEventListener('click', () => setInspoMode('masonry'));
+      gridBtn?.addEventListener('click', () => setInspoMode('grid'));
+
+      document.querySelectorAll('[data-like-btn]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const active = btn.getAttribute('data-liked') === 'true';
+          btn.setAttribute('data-liked', String(!active));
+          btn.classList.toggle('ring-2', !active);
+          btn.classList.toggle('ring-accent', !active);
+          const countEl = btn.querySelector('[data-like-count]');
+          if (countEl) {
+            const val = parseInt(countEl.textContent || '0', 10);
+            countEl.textContent = String(active ? Math.max(0, val - 1) : val + 1);
+          }
+        });
+      });
+
+      document.querySelectorAll('[data-save-btn]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const saved = btn.getAttribute('data-saved') === 'true';
+          btn.setAttribute('data-saved', String(!saved));
+          btn.classList.toggle('bg-accent', !saved);
+          btn.classList.toggle('text-on-accent', !saved);
+        });
+      });
+
+      const audioBtn = document.getElementById('inspo-audio-btn');
+      audioBtn?.addEventListener('click', () => {
+        const playing = audioBtn.getAttribute('data-playing') === 'true';
+        audioBtn.setAttribute('data-playing', String(!playing));
+        audioBtn.innerHTML = playing
+          ? '<i data-lucide="play" class="w-3.5 h-3.5" aria-hidden="true"></i><span>Lo-Fi Sore</span>'
+          : '<i data-lucide="pause" class="w-3.5 h-3.5" aria-hidden="true"></i><span>Diputar</span>';
+        if (window.lucide) lucide.createIcons();
+      });
+    });
+  </script>
+
+</body></html>

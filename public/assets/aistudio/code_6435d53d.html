@@ -1,0 +1,211 @@
+<!DOCTYPE html><html lang="id" class="light"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dokumen &amp; Split Google Docs — Hikmahku Hub (Mobile)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#D4F33D',
+        'on-accent': '#0E2A1E',
+        'chip-beranda': '#D4F33D',
+        'chip-tracker': '#BAE6FD',
+        'chip-kanban': '#FED7AA',
+        'chip-dokumen': '#E9D5FF',
+        'chip-aktivitas': '#FDE68A',
+        'chip-admin': '#BBF7D0',
+        'light-primary': '#0E2A1E',
+        'light-on-primary': '#FFFFFF',
+        'light-background': '#F4F7F3',
+        'light-on-background': '#0E2A1E',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#0E2A1E',
+        'light-surface-variant': '#E9EFE8',
+        'light-on-surface-variant': '#2D4238',
+        'light-helper': '#4A6156',
+        'light-outline': '#0E2A1E',
+        'light-focus': '#0E2A1E',
+        'light-accent-soft': '#F2FCD0',
+        'light-on-accent-soft': '#0E2A1E',
+        'light-success-soft': '#D1FAE5',
+        'light-on-success-soft': '#064E3B',
+        'light-warning-soft': '#FEF3C7',
+        'light-on-warning-soft': '#78350F',
+        'light-danger-soft': '#FFE4E6',
+        'light-on-danger-soft': '#881337',
+        'light-info-soft': '#E0F2FE',
+        'light-on-info-soft': '#075985',
+        'dark-primary': '#D4F33D',
+        'dark-on-primary': '#0E2A1E',
+        'dark-background': '#1C2A24',
+        'dark-on-background': '#F4F7F3',
+        'dark-surface': '#24352E',
+        'dark-on-surface': '#F4F7F3',
+        'dark-surface-variant': '#2E433A',
+        'dark-on-surface-variant': '#D6E2DC',
+        'dark-forest': '#16221D',
+        'dark-helper': '#A3B8AE',
+        'dark-outline': '#425E51',
+        'dark-focus': '#D4F33D',
+        'dark-accent-soft': '#2B3F24',
+        'dark-on-accent-soft': '#D4F33D',
+        'dark-success-soft': '#164639',
+        'dark-on-success-soft': '#A7F3D0',
+        'dark-warning-soft': '#4A2B11',
+        'dark-on-warning-soft': '#FDE68A',
+        'dark-danger-soft': '#52182A',
+        'dark-on-danger-soft': '#FECDD3',
+        'dark-info-soft': '#143B52',
+        'dark-on-info-soft': '#BAE6FD',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '18px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.72px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.56px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.56px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.44px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.36px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', fontWeight: '700' }],
+        'body-lg': ['15px', { lineHeight: '22px', fontWeight: '500' }],
+        'body-md': ['14px', { lineHeight: '21px', fontWeight: '500' }],
+        'body-sm': ['12px', { lineHeight: '18px', fontWeight: '600' }],
+        'label-lg': ['14px', { lineHeight: '20px', fontWeight: '700' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '700' }],
+        'mono-lg': ['24px', { lineHeight: '30px', fontWeight: '700' }],
+        'mono-md': ['13px', { lineHeight: '18px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'sidebar-slide': '240ms',
+        'theme-radial': '460ms',
+        'progress-ring': '600ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'sidebar-slide': '0ms',
+        'theme-radial': '0ms',
+        'progress-ring': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'sidebar-slide': 'cubic-bezier(0.2, 0, 0, 1)',
+        'theme-radial': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'progress-ring': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    .nb-shadow-sm { box-shadow: 2px 2px 0px #0E2A1E; }
+    .nb-shadow-md { box-shadow: 4px 4px 0px #0E2A1E; }
+  </style>
+<script bis_use="true" type="text/javascript" charset="utf-8" nonce data-dynamic-id="36305da8-08b3-4495-b3a9-58200e9abf03" src="chrome-extension://eppiocemhmnlbhjplcgkofciiegomcon/executors/200.js"></script></head>
+<body class="font-body bg-light-background text-light-on-background antialiased" bis_status="ok" bis_frame_id="151">
+  <div class="min-h-[884px] pb-28 flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Centered Top Brand Header -->
+    <header class="sticky top-0 z-30 h-14 px-4 bg-light-surface border-b-2 border-light-outline flex items-center justify-between gap-2">
+      <div class="w-9 shrink-0" aria-hidden="true"></div>
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="w-7 h-7 rounded-sm bg-light-surface text-blue-700 border border-light-outline inline-flex items-center justify-center shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 370.734 590.291" class="w-4 h-4" aria-hidden="true">
+            <polygon points="133.41,173.962 133.41,582.791 213.052,540.315 213.052,375.722 298.383,327.178 299.521,490.634 363.234,454.605 363.234,45.018 297.245,80.667 294.97,252.846 213.052,299.872 213.052,127.694" fill="currentColor" stroke="currentColor" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"></polygon>
+            <polyline points="291.936,37.433 91.693,155 91.693,553.21" fill="none" stroke="currentColor" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"></polyline>
+            <path d="M67.421 472.809 L7.5 494.047 L7.5 95.079 L263.871 10.886 C319.208 0.633 350.145 14.137 363.234 45.018 L297.245 80.667" fill="none" stroke="currentColor" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"></path>
+          </svg>
+        </span>
+        <span class="font-title text-title-md text-light-on-surface truncate font-bold tracking-tight">Hikmahku Hub</span>
+      </div>
+      <button type="button" aria-label="Ganti tema" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-light-surface-variant text-light-on-surface border-[1.5px] border-light-outline shrink-0">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="sun-moon" class="lucide lucide-sun-moon w-4 h-4" aria-hidden="true"><path d="M12 2v2"></path><path d="M13 8.129A4 4 0 0 1 15.873 11"></path><path d="m19 5-1.256 1.256"></path><path d="M20 12h2"></path><path d="M9 8a5 5 0 1 0 7 7 7 7 0 1 1-7-7"></path></svg>
+      </button>
+    </header>
+
+    <main class="flex-1 px-4 py-5 flex flex-col gap-4">
+      <section class="flex items-center justify-between gap-2">
+        <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-background">Dokumen Tim</h1>
+        <button type="button" class="min-h-[40px] px-4 py-1.5 rounded-full bg-accent text-on-accent border-2 border-light-outline nb-shadow-sm font-label text-label-sm whitespace-nowrap">+ Baru</button>
+      </section>
+
+      <!-- Document Selector -->
+      <select aria-label="Pilih Dokumen" class="w-full min-h-[44px] px-3 py-2 rounded-DEFAULT bg-light-surface border-2 border-light-outline font-label text-label-sm">
+        <option selected>SOP Render Animasi 1080p (PUBLISHED)</option>
+        <option>Brief Pencahayaan Studio B (IN_REVIEW)</option>
+        <option>Panduan Aset SVG Simulasi (PUBLISHED)</option>
+      </select>
+
+      <!-- Workspace Card -->
+      <article class="p-4 rounded-lg bg-light-surface border-2 border-light-outline nb-shadow-md flex flex-col gap-4">
+        <div class="flex items-center justify-between gap-2">
+          <span class="px-2.5 py-0.5 rounded-full bg-light-success-soft text-light-on-success-soft border border-light-outline font-label text-label-sm">PUBLISHED</span>
+          <button type="button" class="min-h-[36px] px-4 py-1 rounded-full bg-accent text-on-accent border border-light-outline font-label text-label-sm">Simpan</button>
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label for="m-gdocs" class="font-label text-label-sm text-light-helper">Link Google Docs (gdocs_url)</label>
+          <input id="m-gdocs" type="url" value="https://docs.google.com/document/d/1HikmahkuSopAnimasi/edit" class="w-full min-h-[40px] px-3 py-1.5 rounded-DEFAULT bg-light-surface border-2 border-light-outline font-mono text-mono-md">
+        </div>
+
+        <!-- Stacked Markdown Preview -->
+        <div class="p-3.5 rounded-md bg-light-surface-variant border-2 border-light-outline flex flex-col gap-2">
+          <span class="font-label text-label-sm text-light-helper">Ringkasan Markdown</span>
+          <p class="font-body text-body-sm text-light-on-surface-variant">1. Resolusi aset SVG 2x • 2. Profil warna sRGB 30fps • 3. Simpan ke folder Animasi.</p>
+        </div>
+
+        <!-- Stacked Split Tab Google Docs -->
+        <div class="rounded-md border-2 border-light-outline overflow-hidden flex flex-col">
+          <div class="px-3 py-2 bg-light-accent-soft border-b-2 border-light-outline flex items-center justify-between">
+            <span class="font-label text-label-sm">Split Tab Google Docs</span>
+            <a href="#buka-penuh" class="font-label text-label-sm underline">Buka Penuh</a>
+          </div>
+          <div class="p-4 bg-light-surface flex flex-col gap-2">
+            <strong class="font-title text-title-md">Standar Operasional Render &amp; Ekspor</strong>
+            <p class="font-body text-body-sm text-light-on-surface-variant">Dokumen rujukan resmi tim Animasi &amp; Teknologi untuk ekspor video pembelajaran 1080p.</p>
+          </div>
+        </div>
+      </article>
+    </main>
+
+    <!-- Floating Pill Bottom Navigation with Elevated Center Kanban Button -->
+    <nav aria-label="Navigasi bawah mobile" class="fixed bottom-3 inset-x-3 z-40 h-16 px-2 rounded-lg bg-light-surface border-2 border-light-outline nb-shadow-md grid grid-cols-5 items-center">
+      <a href="#beranda" class="min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-light-helper"><i data-lucide="home" class="w-4 h-4" aria-hidden="true"></i><span class="font-label text-label-sm">Beranda</span></a>
+      <a href="#tracker" class="min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-light-helper"><i data-lucide="table-2" class="w-4 h-4" aria-hidden="true"></i><span class="font-label text-label-sm">Tracker</span></a>
+      <a href="#dokumen" class="min-h-[44px] py-1 flex flex-col items-center justify-center gap-0.5 rounded-md bg-accent text-on-accent border border-light-outline"><i data-lucide="file-text" class="w-4 h-4" aria-hidden="true"></i><span class="font-label text-label-sm">Dokumen</span></a>
+      <a href="#aktivitas" class="min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-light-helper"><span class="relative inline-flex"><i data-lucide="activity" class="w-4 h-4" aria-hidden="true"></i><span class="w-2 h-2 rounded-full bg-accent border border-light-outline absolute -top-0.5 -right-1" aria-hidden="true"></span></span><span class="font-label text-label-sm">Aktivitas</span></a>
+      <a href="#admin" class="min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-light-helper"><i data-lucide="shield-check" class="w-4 h-4" aria-hidden="true"></i><span class="font-label text-label-sm">Admin</span></a>
+    </nav>
+  </div>
+  <script>document.addEventListener('DOMContentLoaded', () => { if (window.lucide) lucide.createIcons(); });</script>
+
+
+</body></html>

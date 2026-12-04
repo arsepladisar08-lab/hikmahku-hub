@@ -1,0 +1,409 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Masuk Workspace — Hikmahku Hub (Desktop)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#D4F33D',
+        'on-accent': '#0E2A1E',
+        'chip-beranda': '#D4F33D',
+        'chip-tracker': '#BAE6FD',
+        'chip-kanban': '#FED7AA',
+        'chip-dokumen': '#E9D5FF',
+        'chip-aktivitas': '#FDE68A',
+        'chip-admin': '#BBF7D0',
+        'light-primary': '#0E2A1E',
+        'light-on-primary': '#FFFFFF',
+        'light-background': '#F4F7F3',
+        'light-on-background': '#0E2A1E',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#0E2A1E',
+        'light-surface-variant': '#E9EFE8',
+        'light-on-surface-variant': '#2D4238',
+        'light-helper': '#4A6156',
+        'light-outline': '#0E2A1E',
+        'light-focus': '#0E2A1E',
+        'light-accent-soft': '#F2FCD0',
+        'light-on-accent-soft': '#0E2A1E',
+        'light-success-soft': '#D1FAE5',
+        'light-on-success-soft': '#064E3B',
+        'light-warning-soft': '#FEF3C7',
+        'light-on-warning-soft': '#78350F',
+        'light-danger-soft': '#FFE4E6',
+        'light-on-danger-soft': '#881337',
+        'light-info-soft': '#E0F2FE',
+        'light-on-info-soft': '#075985',
+        'dark-primary': '#D4F33D',
+        'dark-on-primary': '#0E2A1E',
+        'dark-background': '#1C2A24',
+        'dark-on-background': '#F4F7F3',
+        'dark-surface': '#24352E',
+        'dark-on-surface': '#F4F7F3',
+        'dark-surface-variant': '#2E433A',
+        'dark-on-surface-variant': '#D6E2DC',
+        'dark-forest': '#16221D',
+        'dark-helper': '#A3B8AE',
+        'dark-outline': '#425E51',
+        'dark-focus': '#D4F33D',
+        'dark-accent-soft': '#2B3F24',
+        'dark-on-accent-soft': '#D4F33D',
+        'dark-success-soft': '#164639',
+        'dark-on-success-soft': '#A7F3D0',
+        'dark-warning-soft': '#4A2B11',
+        'dark-on-warning-soft': '#FDE68A',
+        'dark-danger-soft': '#52182A',
+        'dark-on-danger-soft': '#FECDD3',
+        'dark-info-soft': '#143B52',
+        'dark-on-info-soft': '#BAE6FD',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '18px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.72px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.56px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.56px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.44px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.36px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', fontWeight: '700' }],
+        'body-lg': ['15px', { lineHeight: '22px', fontWeight: '500' }],
+        'body-md': ['14px', { lineHeight: '21px', fontWeight: '500' }],
+        'body-sm': ['12px', { lineHeight: '18px', fontWeight: '600' }],
+        'label-lg': ['14px', { lineHeight: '20px', fontWeight: '700' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '700' }],
+        'mono-lg': ['24px', { lineHeight: '30px', fontWeight: '700' }],
+        'mono-md': ['13px', { lineHeight: '18px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'sidebar-slide': '240ms',
+        'theme-radial': '460ms',
+        'progress-ring': '600ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'sidebar-slide': '0ms',
+        'theme-radial': '0ms',
+        'progress-ring': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'sidebar-slide': 'cubic-bezier(0.2, 0, 0, 1)',
+        'theme-radial': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'progress-ring': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    .nb-shadow-sm { box-shadow: 2px 2px 0px #0E2A1E; }
+    .nb-shadow-md { box-shadow: 4px 4px 0px #0E2A1E; }
+    .nb-shadow-accent { box-shadow: 4px 4px 0px #D4F33D; }
+    .forest-dot-grid {
+      background-image: radial-gradient(rgba(212, 243, 61, 0.16) 1.5px, transparent 1.5px);
+      background-size: 20px 20px;
+    }
+    @keyframes wavePulse {
+      0%, 100% { transform: scaleY(0.55); }
+      50% { transform: scaleY(1); }
+    }
+    .wave-bar {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: wavePulse 1.6s ease-in-out infinite;
+    }
+    .wave-bar-2 { animation-delay: 0.2s; }
+    .wave-bar-3 { animation-delay: 0.4s; }
+    .wave-bar-4 { animation-delay: 0.6s; }
+    .wave-bar-5 { animation-delay: 0.8s; }
+    @media (prefers-reduced-motion: reduce) {
+      .wave-bar { animation: none; }
+    }
+  </style>
+</head>
+<body class="font-body bg-light-background text-light-on-background antialiased">
+  <main class="min-h-[1024px] grid grid-cols-1 lg:grid-cols-2" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Left Editorial Brand Panel (50% Desktop) -->
+    <section aria-label="Identitas Workspace Hikmahku Hub" class="bg-light-primary text-light-on-primary forest-dot-grid p-12 flex flex-col justify-between gap-8 border-r-2 border-light-outline">
+      <!-- Top Wordmark -->
+      <header class="flex items-center gap-3.5">
+        <div class="w-10 h-10 rounded-DEFAULT bg-light-surface text-blue-700 border-2 border-light-outline nb-shadow-sm flex items-center justify-center shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 370.734 590.291" class="w-6 h-6" aria-hidden="true">
+            <polygon points="133.41,173.962 133.41,582.791 213.052,540.315 213.052,375.722 298.383,327.178 299.521,490.634 363.234,454.605 363.234,45.018 297.245,80.667 294.97,252.846 213.052,299.872 213.052,127.694" fill="currentColor" stroke="currentColor" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"></polygon>
+            <polyline points="291.936,37.433 91.693,155 91.693,553.21" fill="none" stroke="currentColor" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"></polyline>
+            <path d="M67.421 472.809 L7.5 494.047 L7.5 95.079 L263.871 10.886 C319.208 0.633 350.145 14.137 363.234 45.018 L297.245 80.667" fill="none" stroke="currentColor" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"></path>
+          </svg>
+        </div>
+        <div class="flex flex-col">
+          <span data-design-text-token="title-lg" class="font-headline text-title-lg text-light-on-primary">Hikmahku Hub</span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Creative &amp; Technology Workspace</span>
+        </div>
+      </header>
+
+      <!-- Editorial Headline + Minimalist SVG Graphic Card -->
+      <div class="flex flex-col gap-8 max-w-xl">
+        <h1 data-design-text-token="display-lg" class="font-display text-display-lg text-light-on-primary text-balance">
+          Fokus berkarya,
+          <span class="inline-block px-3 py-0.5 rounded-sm bg-accent text-on-accent border-2 border-light-outline nb-shadow-sm">alur rapi terjaga.</span>
+        </h1>
+
+        <!-- Minimalist Inline SVG Graphic Card -->
+        <div data-component-id="card-graphic-dark" data-component-type="card" data-component-variant="filled" class="p-6 rounded-lg bg-dark-surface border-2 border-dark-outline nb-shadow-accent flex flex-col gap-5">
+          <div class="flex items-center justify-between gap-4">
+            <div class="flex items-center gap-2.5">
+              <span class="w-7 h-7 rounded-sm bg-accent text-on-accent border border-light-outline inline-flex items-center justify-center shrink-0">
+                <i data-lucide="clapperboard" class="w-4 h-4" aria-hidden="true"></i>
+              </span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-dark-on-surface">Pipeline Produksi</span>
+            </div>
+            <span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums px-2.5 py-0.5 rounded-full bg-dark-surface-variant text-accent border border-dark-outline shrink-0">P4 INTERNAL</span>
+          </div>
+
+          <div class="grid grid-cols-12 gap-4 items-center">
+            <!-- Video Timeline Bars & Animated Audio Waveform -->
+            <div class="col-span-8 flex flex-col gap-3">
+              <!-- Video Timeline SVG -->
+              <svg viewBox="0 0 260 54" class="w-full h-auto" role="img" aria-label="Ilustrasi timeline video produksi">
+                <rect x="0" y="4" width="260" height="12" rx="6" fill="#1B3529"></rect>
+                <rect x="6" y="6" width="112" height="8" rx="4" fill="#D4F33D"></rect>
+                <rect x="124" y="6" width="84" height="8" rx="4" fill="#BAE6FD"></rect>
+
+                <rect x="0" y="22" width="260" height="12" rx="6" fill="#1B3529"></rect>
+                <rect x="34" y="24" width="146" height="8" rx="4" fill="#FED7AA"></rect>
+                <rect x="186" y="24" width="58" height="8" rx="4" fill="#E9D5FF"></rect>
+
+                <rect x="0" y="40" width="260" height="12" rx="6" fill="#1B3529"></rect>
+                <rect x="14" y="42" width="194" height="8" rx="4" fill="#BBF7D0"></rect>
+              </svg>
+
+              <!-- Animated Audio Waveform SVG -->
+              <div class="flex items-center justify-between gap-3 px-3 py-2 rounded-DEFAULT bg-dark-forest border border-dark-outline">
+                <span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums text-dark-helper">AUDIO SYNC</span>
+                <svg viewBox="0 0 120 28" class="w-28 h-7" role="img" aria-label="Gelombang audio tersinkron">
+                  <rect class="wave-bar" x="4" y="8" width="5" height="12" rx="2.5" fill="#D4F33D"></rect>
+                  <rect class="wave-bar wave-bar-2" x="15" y="4" width="5" height="20" rx="2.5" fill="#D4F33D"></rect>
+                  <rect class="wave-bar wave-bar-3" x="26" y="6" width="5" height="16" rx="2.5" fill="#BAE6FD"></rect>
+                  <rect class="wave-bar wave-bar-4" x="37" y="2" width="5" height="24" rx="2.5" fill="#D4F33D"></rect>
+                  <rect class="wave-bar wave-bar-5" x="48" y="7" width="5" height="14" rx="2.5" fill="#FED7AA"></rect>
+                  <rect class="wave-bar wave-bar-2" x="59" y="3" width="5" height="22" rx="2.5" fill="#D4F33D"></rect>
+                  <rect class="wave-bar wave-bar-4" x="70" y="6" width="5" height="16" rx="2.5" fill="#E9D5FF"></rect>
+                  <rect class="wave-bar" x="81" y="4" width="5" height="20" rx="2.5" fill="#D4F33D"></rect>
+                  <rect class="wave-bar wave-bar-3" x="92" y="8" width="5" height="12" rx="2.5" fill="#BBF7D0"></rect>
+                  <rect class="wave-bar wave-bar-5" x="103" y="5" width="5" height="18" rx="2.5" fill="#D4F33D"></rect>
+                </svg>
+              </div>
+            </div>
+
+            <!-- 100% Progress Ring Card -->
+            <div class="col-span-4 p-3 rounded-md bg-dark-surface-variant border border-dark-outline flex flex-col items-center justify-center gap-1.5">
+              <div class="relative w-16 h-16 flex items-center justify-center">
+                <svg viewBox="0 0 64 64" class="w-16 h-16 -rotate-90" role="img" aria-label="Progres sinkronisasi 100 persen">
+                  <circle cx="32" cy="32" r="26" fill="none" stroke="#12241C" stroke-width="6"></circle>
+                  <circle cx="32" cy="32" r="26" fill="none" stroke="#D4F33D" stroke-width="6" stroke-linecap="round" stroke-dasharray="163.36" stroke-dashoffset="0"></circle>
+                </svg>
+                <span data-design-text-token="mono-md" class="absolute font-mono text-mono-md tabular-nums text-accent">100%</span>
+              </div>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant whitespace-nowrap">Siap Rilis</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Strip: 4 Official Task Type Pastel Chips -->
+      <footer class="flex flex-wrap items-center gap-2.5">
+        <span data-design-text-token="label-sm" class="font-label text-label-sm inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-chip-beranda text-light-on-surface border-[1.5px] border-light-outline">
+          <i data-lucide="film" class="w-3.5 h-3.5" aria-hidden="true"></i>
+          Animasi
+        </span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-chip-kanban text-light-on-surface border-[1.5px] border-light-outline">
+          <i data-lucide="video" class="w-3.5 h-3.5" aria-hidden="true"></i>
+          Footage
+        </span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-chip-dokumen text-light-on-surface border-[1.5px] border-light-outline">
+          <i data-lucide="image" class="w-3.5 h-3.5" aria-hidden="true"></i>
+          Gambar
+        </span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-chip-tracker text-light-on-surface border-[1.5px] border-light-outline">
+          <i data-lucide="cpu" class="w-3.5 h-3.5" aria-hidden="true"></i>
+          Simulasi Interaktif
+        </span>
+      </footer>
+    </section>
+
+    <!-- Right Auth Card Panel (50% Desktop) -->
+    <section aria-label="Autentikasi Internal Workspace" class="bg-light-background p-12 flex items-center justify-center">
+      <div data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="w-full max-w-[400px] p-8 rounded-lg bg-light-surface border-2 border-light-outline nb-shadow-md flex flex-col gap-6">
+        <!-- Primary Login View -->
+        <div id="primary-login-view" class="flex flex-col gap-5">
+          <header class="flex flex-col gap-1">
+            <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Masuk Workspace</h2>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-helper">Akses khusus tim internal Multimedia &amp; Teknologi.</p>
+          </header>
+
+          <!-- Primary Google Sign-In Button -->
+          <button type="button" data-action="auth.google" data-component-id="button-tertiary" data-component-type="button" data-component-variant="tertiary" class="w-full min-h-[44px] px-4 py-2 rounded-full bg-light-surface text-light-on-surface border-2 border-light-outline nb-shadow-sm inline-flex items-center justify-center gap-2.5 transition-transform duration-state-change ease-state-change hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-light-focus focus-visible:outline-offset-2">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#0E2A1E" d="M21.8 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.5c-.2 1.2-1 2.3-2 3v2.5h3.3c1.9-1.8 3-4.4 3-7.3z"></path>
+              <path fill="#2D4238" d="M12 22c2.7 0 5-.9 6.7-2.4l-3.3-2.5c-.9.6-2.1 1-3.4 1-2.6 0-4.9-1.8-5.7-4.2H2.9v2.6C4.6 19.8 8 22 12 22z"></path>
+              <path fill="#4A6156" d="M6.3 13.9c-.2-.6-.3-1.2-.3-1.9s.1-1.3.3-1.9V7.5H2.9C2.3 8.8 2 10.4 2 12s.3 3.2.9 4.5l3.4-2.6z"></path>
+              <path fill="#0E2A1E" d="M12 5.9c1.5 0 2.8.5 3.9 1.5l2.9-2.9C17 2.9 14.7 2 12 2 8 2 4.6 4.2 2.9 7.5l3.4 2.6c.8-2.4 3.1-4.2 5.7-4.2z"></path>
+            </svg>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Masuk dengan Google</span>
+          </button>
+
+          <!-- Subtle Divider -->
+          <div class="flex items-center gap-3">
+            <span class="h-px flex-1 bg-light-surface-variant"></span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-helper">atau passphrase</span>
+            <span class="h-px flex-1 bg-light-surface-variant"></span>
+          </div>
+
+          <!-- Passphrase Form -->
+          <form id="login-form" class="flex flex-col gap-4" onsubmit="event.preventDefault();">
+            <div class="flex flex-col gap-1.5">
+              <label for="login-email" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface">Email Terdaftar</label>
+              <input id="login-email" name="email" type="email" autocomplete="email" required placeholder="nama@hikmahku.internal" class="w-full min-h-[44px] px-3.5 py-2 rounded-DEFAULT bg-light-surface text-light-on-surface placeholder:text-light-helper border-2 border-light-outline font-body text-body-md focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-light-focus focus-visible:outline-offset-1">
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+              <label for="login-passphrase" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface">Passphrase Internal</label>
+              <div class="relative flex items-center">
+                <input id="login-passphrase" name="passphrase" type="password" minlength="12" autocomplete="current-password" required placeholder="Minimal 12 karakter" class="w-full min-h-[44px] pl-3.5 pr-12 py-2 rounded-DEFAULT bg-light-surface text-light-on-surface placeholder:text-light-helper border-2 border-light-outline font-body text-body-md focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-light-focus focus-visible:outline-offset-1">
+                <button type="button" id="toggle-passphrase-btn" aria-label="Tampilkan passphrase" aria-pressed="false" class="absolute right-1 w-10 h-10 rounded-sm inline-flex items-center justify-center text-light-on-surface hover:bg-light-surface-variant focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-light-focus">
+                  <i data-lucide="eye" class="w-4 h-4" aria-hidden="true"></i>
+                </button>
+              </div>
+            </div>
+
+            <button type="submit" data-action="auth.login" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full min-h-[44px] px-5 py-2.5 mt-1 rounded-full bg-accent text-on-accent border-2 border-light-outline nb-shadow-sm inline-flex items-center justify-center gap-2 transition-transform duration-state-change ease-state-change hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-light-focus focus-visible:outline-offset-2">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Masuk ke Workspace</span>
+              <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
+            </button>
+          </form>
+
+          <div class="pt-1 text-center">
+            <button type="button" id="show-alt-email-btn" class="inline-flex items-center justify-center min-h-[40px] px-2 font-label text-label-sm text-light-on-surface underline decoration-2 underline-offset-4 hover:bg-light-accent-soft rounded-sm focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-light-focus">
+              Pakai email lain? Konfirmasi Nama &amp; PIN
+            </button>
+          </div>
+        </div>
+
+        <!-- Alternate Email Confirmation View -->
+        <div id="alt-email-view" class="hidden flex-col gap-5">
+          <header class="flex flex-col gap-1">
+            <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Konfirmasi Email Lain</h2>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-helper">Verifikasi identitas Anda sesuai daftar ALLOWLIST internal.</p>
+          </header>
+
+          <form id="alt-email-form" class="flex flex-col gap-4" onsubmit="event.preventDefault();">
+            <div class="flex flex-col gap-1.5">
+              <label for="alt-email" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface">Email Alternatif</label>
+              <input id="alt-email" name="altEmail" type="email" required placeholder="email.alternatif@domain.id" class="w-full min-h-[44px] px-3.5 py-2 rounded-DEFAULT bg-light-surface text-light-on-surface placeholder:text-light-helper border-2 border-light-outline font-body text-body-md focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-light-focus focus-visible:outline-offset-1">
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+              <label for="alt-name" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface">Nama Lengkap sesuai ALLOWLIST</label>
+              <input id="alt-name" name="allowlistName" type="text" required placeholder="Nama lengkap terdaftar" class="w-full min-h-[44px] px-3.5 py-2 rounded-DEFAULT bg-light-surface text-light-on-surface placeholder:text-light-helper border-2 border-light-outline font-body text-body-md focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-light-focus focus-visible:outline-offset-1">
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+              <label for="alt-pin" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface">PIN 6 Digit</label>
+              <input id="alt-pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required placeholder="6 digit PIN internal" class="w-full min-h-[44px] px-3.5 py-2 rounded-DEFAULT bg-light-surface text-light-on-surface placeholder:text-light-helper border-2 border-light-outline font-mono text-mono-md tabular-nums tracking-widest focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-light-focus focus-visible:outline-offset-1">
+            </div>
+
+            <button type="submit" data-action="auth.confirmAlternateEmail" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full min-h-[44px] px-5 py-2.5 mt-1 rounded-full bg-accent text-on-accent border-2 border-light-outline nb-shadow-sm inline-flex items-center justify-center gap-2 transition-transform duration-state-change ease-state-change hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-light-focus focus-visible:outline-offset-2">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Konfirmasi &amp; Masuk</span>
+              <i data-lucide="shield-check" class="w-4 h-4" aria-hidden="true"></i>
+            </button>
+          </form>
+
+          <div class="pt-1 text-center">
+            <button type="button" id="back-primary-login-btn" class="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-2 font-label text-label-sm text-light-on-surface underline decoration-2 underline-offset-4 hover:bg-light-accent-soft rounded-sm focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-light-focus">
+              <i data-lucide="arrow-left" class="w-3.5 h-3.5" aria-hidden="true"></i>
+              Kembali ke Masuk Utama
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) lucide.createIcons();
+
+      const primaryView = document.getElementById('primary-login-view');
+      const altView = document.getElementById('alt-email-view');
+      const showAltBtn = document.getElementById('show-alt-email-btn');
+      const backPrimaryBtn = document.getElementById('back-primary-login-btn');
+      const togglePassBtn = document.getElementById('toggle-passphrase-btn');
+      const passInput = document.getElementById('login-passphrase');
+
+      if (showAltBtn && primaryView && altView) {
+        showAltBtn.addEventListener('click', () => {
+          primaryView.classList.add('hidden');
+          primaryView.classList.remove('flex');
+          altView.classList.remove('hidden');
+          altView.classList.add('flex');
+          document.getElementById('alt-email')?.focus();
+        });
+      }
+
+      if (backPrimaryBtn && primaryView && altView) {
+        backPrimaryBtn.addEventListener('click', () => {
+          altView.classList.add('hidden');
+          altView.classList.remove('flex');
+          primaryView.classList.remove('hidden');
+          primaryView.classList.add('flex');
+          document.getElementById('login-email')?.focus();
+        });
+      }
+
+      if (togglePassBtn && passInput) {
+        togglePassBtn.addEventListener('click', () => {
+          const isHidden = passInput.type === 'password';
+          passInput.type = isHidden ? 'text' : 'password';
+          togglePassBtn.setAttribute('aria-pressed', String(isHidden));
+          togglePassBtn.setAttribute('aria-label', isHidden ? 'Sembunyikan passphrase' : 'Tampilkan passphrase');
+          togglePassBtn.innerHTML = isHidden
+            ? '<i data-lucide="eye-off" class="w-4 h-4" aria-hidden="true"></i>'
+            : '<i data-lucide="eye" class="w-4 h-4" aria-hidden="true"></i>';
+          if (window.lucide) lucide.createIcons();
+        });
+      }
+    });
+  </script>
+
+
+</body></html>

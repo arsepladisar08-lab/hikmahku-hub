@@ -47,43 +47,22 @@ export const TOUR_CONFIG: TourConfig = {
   allowTargetClick: true,
   steps: [
     {
-      id: 'sidebar-nav',
-      target: '[data-tour="sidebar-nav"]',
-      title: 'Navigasi Cepat (⌘B)',
-      body: 'Sidebar sengaja disembunyikan agar ruang kerja lega. Klik tombol ini atau tekan Ctrl+B / ⌘B kapan saja untuk berpindah menu.',
-      icon: 'panel-left',
+      id: 'dashboard-actions',
+      target: '[data-tour="dashboard-actions"]',
+      title: 'Aksi Cepat Produksi di Beranda',
+      body: 'Langsung buka Task Tracker (Tabel & Kanban) atau klik Tambah Tugas untuk membuat tugas produksi baru tanpa meninggalkan Beranda.',
+      icon: 'plus',
       mascotCharacter: 'boy',
       mascotPose: 'happy',
       mascotSrc: '',
-      placement: 'bottom'
-    },
-    {
-      id: 'tracker-quick',
-      target: '[data-tour="tracker-quick"]',
-      title: 'Task Tracker Terpadu (Tabel & Kanban)',
-      body: 'Pantau seluruh tugas Animasi, Footage, Gambar, dan Simulasi dalam mode Tabel atau Kanban 4 kolom dengan prioritas otomatis.',
-      icon: 'table',
-      mascotCharacter: 'girl',
-      mascotPose: 'thinking',
-      mascotSrc: '',
-      placement: 'bottom'
-    },
-    {
-      id: 'add-task-cta',
-      target: '[data-tour="add-task-cta"]',
-      title: 'Tambah Tugas Tanpa Pindah Halaman',
-      body: 'Buat tugas produksi baru kapan saja lewat panel geser cepat. Durasi, Hold, Revisi, dan tenggat otomatis dihitung mengikuti alur Notion.',
-      icon: 'plus',
-      mascotCharacter: 'boy',
-      mascotPose: 'excited',
-      mascotSrc: '',
-      placement: 'bottom'
+      placement: 'bottom',
+      onBeforeStep: (ctx) => ctx.ensureOverview()
     },
     {
       id: 'progress-ring',
       target: '[data-tour="progress-ring"]',
       title: 'Fokus Produksi & Progres Real-Time',
-      body: 'Lihat capaian tim dan daftar tugas prioritas Anda di sini. Klik tugas mana saja untuk membuka Detail Tugas langsung di tempat.',
+      body: 'Pantau persentase penyelesaian tim dan antrean tugas prioritas aktif di sini. Klik tugas mana saja untuk membuka Detail Tugas langsung di tempat.',
       icon: 'pie-chart',
       mascotCharacter: 'girl',
       mascotPose: 'happy',
@@ -92,15 +71,40 @@ export const TOUR_CONFIG: TourConfig = {
       onBeforeStep: (ctx) => ctx.ensureOverview()
     },
     {
-      id: 'theme-toggle',
-      target: '[data-tour="theme-toggle"]',
-      title: 'Tema Terang & Soft Dark',
-      body: 'Ganti suasana tampilan antara mode Terang dan Soft Dark dengan transisi radial halus yang nyaman untuk sesi kerja panjang.',
-      icon: 'sun-moon',
+      id: 'jenis-cards',
+      target: '[data-tour="jenis-cards"]',
+      title: 'Pintasan 4 Kategori Produksi',
+      body: 'Akses langsung pipeline Animasi, Footage, Gambar, dan Simulasi Interaktif dengan satu klik untuk melihat progres masing-masing kategori.',
+      icon: 'table',
+      mascotCharacter: 'girl',
+      mascotPose: 'thinking',
+      mascotSrc: '',
+      placement: 'bottom',
+      onBeforeStep: (ctx) => ctx.ensureOverview()
+    },
+    {
+      id: 'inspiration-board',
+      target: '[data-tour="inspiration-board"]',
+      title: 'Papan Inspirasi & Quotes Tim',
+      body: 'Jaga semangat berkarya dengan quotes motivasi, referensi visual, filter kategori, mode Masonry/Feed IG, serta pemutar Lo-Fi di sela produksi.',
+      icon: 'compass',
       mascotCharacter: 'boy',
       mascotPose: 'excited',
       mascotSrc: '',
-      placement: 'bottom'
+      placement: 'top',
+      onBeforeStep: (ctx) => ctx.ensureOverview()
+    },
+    {
+      id: 'workload-summary',
+      target: '[data-tour="workload-summary"]',
+      title: 'Ringkasan Beban Kerja Tim',
+      body: 'Lihat pembagian tugas seluruh anggota tim secara transparan. Klik nama personel untuk langsung memfilter tugas mereka di Task Tracker.',
+      icon: 'panel-left',
+      mascotCharacter: 'girl',
+      mascotPose: 'excited',
+      mascotSrc: '',
+      placement: 'top',
+      onBeforeStep: (ctx) => ctx.ensureOverview()
     }
   ]
 };

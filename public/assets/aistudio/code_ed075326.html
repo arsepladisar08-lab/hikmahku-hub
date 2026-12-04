@@ -1,0 +1,313 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Masuk Workspace — Hikmahku Hub (Mobile)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#D4F33D',
+        'on-accent': '#0E2A1E',
+        'chip-beranda': '#D4F33D',
+        'chip-tracker': '#BAE6FD',
+        'chip-kanban': '#FED7AA',
+        'chip-dokumen': '#E9D5FF',
+        'chip-aktivitas': '#FDE68A',
+        'chip-admin': '#BBF7D0',
+        'light-primary': '#0E2A1E',
+        'light-on-primary': '#FFFFFF',
+        'light-background': '#F4F7F3',
+        'light-on-background': '#0E2A1E',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#0E2A1E',
+        'light-surface-variant': '#E9EFE8',
+        'light-on-surface-variant': '#2D4238',
+        'light-helper': '#4A6156',
+        'light-outline': '#0E2A1E',
+        'light-focus': '#0E2A1E',
+        'light-accent-soft': '#F2FCD0',
+        'light-on-accent-soft': '#0E2A1E',
+        'light-success-soft': '#D1FAE5',
+        'light-on-success-soft': '#064E3B',
+        'light-warning-soft': '#FEF3C7',
+        'light-on-warning-soft': '#78350F',
+        'light-danger-soft': '#FFE4E6',
+        'light-on-danger-soft': '#881337',
+        'light-info-soft': '#E0F2FE',
+        'light-on-info-soft': '#075985',
+        'dark-primary': '#D4F33D',
+        'dark-on-primary': '#0E2A1E',
+        'dark-background': '#1C2A24',
+        'dark-on-background': '#F4F7F3',
+        'dark-surface': '#24352E',
+        'dark-on-surface': '#F4F7F3',
+        'dark-surface-variant': '#2E433A',
+        'dark-on-surface-variant': '#D6E2DC',
+        'dark-forest': '#16221D',
+        'dark-helper': '#A3B8AE',
+        'dark-outline': '#425E51',
+        'dark-focus': '#D4F33D',
+        'dark-accent-soft': '#2B3F24',
+        'dark-on-accent-soft': '#D4F33D',
+        'dark-success-soft': '#164639',
+        'dark-on-success-soft': '#A7F3D0',
+        'dark-warning-soft': '#4A2B11',
+        'dark-on-warning-soft': '#FDE68A',
+        'dark-danger-soft': '#52182A',
+        'dark-on-danger-soft': '#FECDD3',
+        'dark-info-soft': '#143B52',
+        'dark-on-info-soft': '#BAE6FD',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '18px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.72px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.56px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.56px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.44px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.36px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', fontWeight: '700' }],
+        'body-lg': ['15px', { lineHeight: '22px', fontWeight: '500' }],
+        'body-md': ['14px', { lineHeight: '21px', fontWeight: '500' }],
+        'body-sm': ['12px', { lineHeight: '18px', fontWeight: '600' }],
+        'label-lg': ['14px', { lineHeight: '20px', fontWeight: '700' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '700' }],
+        'mono-lg': ['24px', { lineHeight: '30px', fontWeight: '700' }],
+        'mono-md': ['13px', { lineHeight: '18px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'sidebar-slide': '240ms',
+        'theme-radial': '460ms',
+        'progress-ring': '600ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'sidebar-slide': '0ms',
+        'theme-radial': '0ms',
+        'progress-ring': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'sidebar-slide': 'cubic-bezier(0.2, 0, 0, 1)',
+        'theme-radial': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'progress-ring': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    .nb-shadow-sm { box-shadow: 2px 2px 0px #0E2A1E; }
+    .nb-shadow-md { box-shadow: 4px 4px 0px #0E2A1E; }
+    .forest-dot-grid {
+      background-image: radial-gradient(rgba(212, 243, 61, 0.16) 1.5px, transparent 1.5px);
+      background-size: 18px 18px;
+    }
+  </style>
+<script bis_use="true" type="text/javascript" charset="utf-8" nonce data-dynamic-id="36305da8-08b3-4495-b3a9-58200e9abf03" src="chrome-extension://eppiocemhmnlbhjplcgkofciiegomcon/executors/200.js"></script></head>
+<body class="font-body bg-light-background text-light-on-background antialiased" bis_status="ok" bis_frame_id="1338">
+  <main class="min-h-[884px] flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- 1. Centered Top Brand Header (Matched to Post-Login Mobile) -->
+    <div class="h-14 px-4 bg-light-surface border-b-2 border-light-outline flex items-center justify-center gap-2">
+      <span class="w-7 h-7 rounded-sm bg-light-surface text-blue-700 border border-light-outline inline-flex items-center justify-center shrink-0">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 370.734 590.291" class="w-4 h-4" aria-hidden="true">
+          <polygon points="133.41,173.962 133.41,582.791 213.052,540.315 213.052,375.722 298.383,327.178 299.521,490.634 363.234,454.605 363.234,45.018 297.245,80.667 294.97,252.846 213.052,299.872 213.052,127.694" fill="currentColor" stroke="currentColor" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"></polygon>
+          <polyline points="291.936,37.433 91.693,155 91.693,553.21" fill="none" stroke="currentColor" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"></polyline>
+          <path d="M67.421 472.809 L7.5 494.047 L7.5 95.079 L263.871 10.886 C319.208 0.633 350.145 14.137 363.234 45.018 L297.245 80.667" fill="none" stroke="currentColor" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"></path>
+        </svg>
+      </span>
+      <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface truncate font-bold tracking-tight">Hikmahku Hub</span>
+    </div>
+
+    <!-- Compact Hero Header (Mobile 375px) -->
+    <header aria-label="Identitas Workspace Hikmahku Hub" class="bg-light-primary text-light-on-primary forest-dot-grid px-5 py-5 border-b-2 border-light-outline flex flex-col gap-4">
+
+      <h1 data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile text-light-on-primary text-balance">
+        Fokus berkarya,
+        <span class="inline-block px-2 py-0.5 rounded-sm bg-accent text-on-accent border border-light-outline">alur rapi terjaga.</span>
+      </h1>
+
+      <div class="flex flex-wrap items-center gap-1.5">
+        <span data-design-text-token="label-sm" class="font-label text-label-sm px-2.5 py-1 rounded-full bg-chip-beranda text-light-on-surface border border-light-outline">Animasi</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm px-2.5 py-1 rounded-full bg-chip-kanban text-light-on-surface border border-light-outline">Footage</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm px-2.5 py-1 rounded-full bg-chip-dokumen text-light-on-surface border border-light-outline">Gambar</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm px-2.5 py-1 rounded-full bg-chip-tracker text-light-on-surface border border-light-outline">Simulasi Interaktif</span>
+      </div>
+    </header>
+
+    <!-- Full-Width Login Card Section -->
+    <section aria-label="Autentikasi Internal Workspace" class="flex-1 bg-light-background px-4 py-6 flex items-start justify-center">
+      <div data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="w-full p-6 rounded-lg bg-light-surface border-2 border-light-outline nb-shadow-md flex flex-col gap-5">
+        <!-- Primary Login View -->
+        <div id="mobile-primary-login-view" class="flex flex-col gap-5">
+          <header class="flex flex-col gap-1">
+            <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Masuk Workspace</h2>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-helper">Akses khusus tim internal Multimedia &amp; Teknologi.</p>
+          </header>
+
+          <!-- Primary Google Sign-In Button -->
+          <button type="button" data-action="auth.google" data-component-id="button-tertiary" data-component-type="button" data-component-variant="tertiary" class="w-full min-h-[44px] px-4 py-2 rounded-full bg-light-surface text-light-on-surface border-2 border-light-outline nb-shadow-sm inline-flex items-center justify-center gap-2.5 transition-transform duration-state-change ease-state-change active:translate-x-0.5 active:translate-y-0.5 active:shadow-none focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-light-focus focus-visible:outline-offset-2">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#0E2A1E" d="M21.8 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.5c-.2 1.2-1 2.3-2 3v2.5h3.3c1.9-1.8 3-4.4 3-7.3z"></path>
+              <path fill="#2D4238" d="M12 22c2.7 0 5-.9 6.7-2.4l-3.3-2.5c-.9.6-2.1 1-3.4 1-2.6 0-4.9-1.8-5.7-4.2H2.9v2.6C4.6 19.8 8 22 12 22z"></path>
+              <path fill="#4A6156" d="M6.3 13.9c-.2-.6-.3-1.2-.3-1.9s.1-1.3.3-1.9V7.5H2.9C2.3 8.8 2 10.4 2 12s.3 3.2.9 4.5l3.4-2.6z"></path>
+              <path fill="#0E2A1E" d="M12 5.9c1.5 0 2.8.5 3.9 1.5l2.9-2.9C17 2.9 14.7 2 12 2 8 2 4.6 4.2 2.9 7.5l3.4 2.6c.8-2.4 3.1-4.2 5.7-4.2z"></path>
+            </svg>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Masuk dengan Google</span>
+          </button>
+
+          <!-- Subtle Divider -->
+          <div class="flex items-center gap-3">
+            <span class="h-px flex-1 bg-light-surface-variant"></span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-helper">atau passphrase</span>
+            <span class="h-px flex-1 bg-light-surface-variant"></span>
+          </div>
+
+          <!-- Passphrase Form -->
+          <form id="mobile-login-form" class="flex flex-col gap-4" onsubmit="event.preventDefault();">
+            <div class="flex flex-col gap-1.5">
+              <label for="mobile-login-email" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface">Email Terdaftar</label>
+              <input id="mobile-login-email" name="email" type="email" autocomplete="email" required placeholder="nama@hikmahku.internal" class="w-full min-h-[44px] px-3.5 py-2 rounded-DEFAULT bg-light-surface text-light-on-surface placeholder:text-light-helper border-2 border-light-outline font-body text-body-md focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-light-focus focus-visible:outline-offset-1">
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+              <label for="mobile-login-passphrase" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface">Passphrase Internal</label>
+              <div class="relative flex items-center">
+                <input id="mobile-login-passphrase" name="passphrase" type="password" minlength="12" autocomplete="current-password" required placeholder="Minimal 12 karakter" class="w-full min-h-[44px] pl-3.5 pr-12 py-2 rounded-DEFAULT bg-light-surface text-light-on-surface placeholder:text-light-helper border-2 border-light-outline font-body text-body-md focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-light-focus focus-visible:outline-offset-1">
+                <button type="button" id="mobile-toggle-passphrase-btn" aria-label="Tampilkan passphrase" aria-pressed="false" class="absolute right-1 w-10 h-10 rounded-sm inline-flex items-center justify-center text-light-on-surface hover:bg-light-surface-variant focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-light-focus">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="eye" class="lucide lucide-eye w-4 h-4" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                </button>
+              </div>
+            </div>
+
+            <button type="submit" data-action="auth.login" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full min-h-[44px] px-5 py-2.5 mt-1 rounded-full bg-accent text-on-accent border-2 border-light-outline nb-shadow-sm inline-flex items-center justify-center gap-2 transition-transform duration-state-change ease-state-change active:translate-x-0.5 active:translate-y-0.5 active:shadow-none focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-light-focus focus-visible:outline-offset-2">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Masuk ke Workspace</span>
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="arrow-right" class="lucide lucide-arrow-right w-4 h-4" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
+            </button>
+          </form>
+
+          <div class="pt-1 text-center">
+            <button type="button" id="mobile-show-alt-email-btn" class="inline-flex items-center justify-center min-h-[40px] px-2 font-label text-label-sm text-light-on-surface underline decoration-2 underline-offset-4 hover:bg-light-accent-soft rounded-sm focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-light-focus">
+              Pakai email lain? Konfirmasi Nama &amp; PIN
+            </button>
+          </div>
+        </div>
+
+        <!-- Alternate Email Confirmation View -->
+        <div id="mobile-alt-email-view" class="hidden flex-col gap-5">
+          <header class="flex flex-col gap-1">
+            <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Konfirmasi Email Lain</h2>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-helper">Verifikasi identitas Anda sesuai daftar ALLOWLIST internal.</p>
+          </header>
+
+          <form id="mobile-alt-email-form" class="flex flex-col gap-4" onsubmit="event.preventDefault();">
+            <div class="flex flex-col gap-1.5">
+              <label for="mobile-alt-email" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface">Email Alternatif</label>
+              <input id="mobile-alt-email" name="altEmail" type="email" required placeholder="email.alternatif@domain.id" class="w-full min-h-[44px] px-3.5 py-2 rounded-DEFAULT bg-light-surface text-light-on-surface placeholder:text-light-helper border-2 border-light-outline font-body text-body-md focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-light-focus focus-visible:outline-offset-1">
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+              <label for="mobile-alt-name" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface">Nama Lengkap sesuai ALLOWLIST</label>
+              <input id="mobile-alt-name" name="allowlistName" type="text" required placeholder="Nama lengkap terdaftar" class="w-full min-h-[44px] px-3.5 py-2 rounded-DEFAULT bg-light-surface text-light-on-surface placeholder:text-light-helper border-2 border-light-outline font-body text-body-md focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-light-focus focus-visible:outline-offset-1">
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+              <label for="mobile-alt-pin" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface">PIN 6 Digit</label>
+              <input id="mobile-alt-pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required placeholder="6 digit PIN internal" class="w-full min-h-[44px] px-3.5 py-2 rounded-DEFAULT bg-light-surface text-light-on-surface placeholder:text-light-helper border-2 border-light-outline font-mono text-mono-md tabular-nums tracking-widest focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-light-focus focus-visible:outline-offset-1">
+            </div>
+
+            <button type="submit" data-action="auth.confirmAlternateEmail" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full min-h-[44px] px-5 py-2.5 mt-1 rounded-full bg-accent text-on-accent border-2 border-light-outline nb-shadow-sm inline-flex items-center justify-center gap-2 transition-transform duration-state-change ease-state-change active:translate-x-0.5 active:translate-y-0.5 active:shadow-none focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-light-focus focus-visible:outline-offset-2">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Konfirmasi &amp; Masuk</span>
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="shield-check" class="lucide lucide-shield-check w-4 h-4" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="m9 12 2 2 4-4"></path></svg>
+            </button>
+          </form>
+
+          <div class="pt-1 text-center">
+            <button type="button" id="mobile-back-primary-login-btn" class="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-2 font-label text-label-sm text-light-on-surface underline decoration-2 underline-offset-4 hover:bg-light-accent-soft rounded-sm focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-light-focus">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="arrow-left" class="lucide lucide-arrow-left w-3.5 h-3.5" aria-hidden="true"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg>
+              Kembali ke Masuk Utama
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) lucide.createIcons();
+
+      const primaryView = document.getElementById('mobile-primary-login-view');
+      const altView = document.getElementById('mobile-alt-email-view');
+      const showAltBtn = document.getElementById('mobile-show-alt-email-btn');
+      const backPrimaryBtn = document.getElementById('mobile-back-primary-login-btn');
+      const togglePassBtn = document.getElementById('mobile-toggle-passphrase-btn');
+      const passInput = document.getElementById('mobile-login-passphrase');
+
+      if (showAltBtn && primaryView && altView) {
+        showAltBtn.addEventListener('click', () => {
+          primaryView.classList.add('hidden');
+          primaryView.classList.remove('flex');
+          altView.classList.remove('hidden');
+          altView.classList.add('flex');
+          document.getElementById('mobile-alt-email')?.focus();
+        });
+      }
+
+      if (backPrimaryBtn && primaryView && altView) {
+        backPrimaryBtn.addEventListener('click', () => {
+          altView.classList.add('hidden');
+          altView.classList.remove('flex');
+          primaryView.classList.remove('hidden');
+          primaryView.classList.add('flex');
+          document.getElementById('mobile-login-email')?.focus();
+        });
+      }
+
+      if (togglePassBtn && passInput) {
+        togglePassBtn.addEventListener('click', () => {
+          const isHidden = passInput.type === 'password';
+          passInput.type = isHidden ? 'text' : 'password';
+          togglePassBtn.setAttribute('aria-pressed', String(isHidden));
+          togglePassBtn.setAttribute('aria-label', isHidden ? 'Sembunyikan passphrase' : 'Tampilkan passphrase');
+          togglePassBtn.innerHTML = isHidden
+            ? '<i data-lucide="eye-off" class="w-4 h-4" aria-hidden="true"></i>'
+            : '<i data-lucide="eye" class="w-4 h-4" aria-hidden="true"></i>';
+          if (window.lucide) lucide.createIcons();
+        });
+      }
+    });
+  </script>
+
+
+</body></html>

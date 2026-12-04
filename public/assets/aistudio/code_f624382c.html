@@ -1,0 +1,926 @@
+<!DOCTYPE html><html lang="id" class="light"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Guided Onboarding Tour — Hikmahku Hub</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#D4F33D',
+        'on-accent': '#0E2A1E',
+        'chip-beranda': '#D4F33D',
+        'chip-tracker': '#BAE6FD',
+        'chip-kanban': '#FED7AA',
+        'chip-dokumen': '#E9D5FF',
+        'chip-aktivitas': '#FDE68A',
+        'chip-admin': '#BBF7D0',
+        'light-primary': '#0E2A1E',
+        'light-on-primary': '#FFFFFF',
+        'light-background': '#F4F7F3',
+        'light-on-background': '#0E2A1E',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#0E2A1E',
+        'light-surface-variant': '#E9EFE8',
+        'light-on-surface-variant': '#2D4238',
+        'light-helper': '#4A6156',
+        'light-outline': '#0E2A1E',
+        'light-focus': '#0E2A1E',
+        'light-accent-soft': '#F2FCD0',
+        'light-on-accent-soft': '#0E2A1E',
+        'light-success-soft': '#D1FAE5',
+        'light-on-success-soft': '#064E3B',
+        'light-warning-soft': '#FEF3C7',
+        'light-on-warning-soft': '#78350F',
+        'light-danger-soft': '#FFE4E6',
+        'light-on-danger-soft': '#881337',
+        'light-info-soft': '#E0F2FE',
+        'light-on-info-soft': '#075985',
+        'dark-primary': '#D4F33D',
+        'dark-on-primary': '#0E2A1E',
+        'dark-background': '#1C2A24',
+        'dark-on-background': '#F4F7F3',
+        'dark-surface': '#24352E',
+        'dark-on-surface': '#F4F7F3',
+        'dark-surface-variant': '#2E433A',
+        'dark-on-surface-variant': '#D6E2DC',
+        'dark-forest': '#16221D',
+        'dark-helper': '#A3B8AE',
+        'dark-outline': '#425E51',
+        'dark-focus': '#D4F33D',
+        'dark-accent-soft': '#2B3F24',
+        'dark-on-accent-soft': '#D4F33D',
+        'dark-success-soft': '#164639',
+        'dark-on-success-soft': '#A7F3D0',
+        'dark-warning-soft': '#4A2B11',
+        'dark-on-warning-soft': '#FDE68A',
+        'dark-danger-soft': '#52182A',
+        'dark-on-danger-soft': '#FECDD3',
+        'dark-info-soft': '#143B52',
+        'dark-on-info-soft': '#BAE6FD',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '18px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.72px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.56px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.56px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.44px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.36px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', fontWeight: '700' }],
+        'body-lg': ['15px', { lineHeight: '22px', fontWeight: '500' }],
+        'body-md': ['14px', { lineHeight: '21px', fontWeight: '500' }],
+        'body-sm': ['12px', { lineHeight: '18px', fontWeight: '600' }],
+        'label-lg': ['14px', { lineHeight: '20px', fontWeight: '700' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '700' }],
+        'mono-lg': ['24px', { lineHeight: '30px', fontWeight: '700' }],
+        'mono-md': ['13px', { lineHeight: '18px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'sidebar-slide': '240ms',
+        'theme-radial': '460ms',
+        'progress-ring': '600ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'sidebar-slide': '0ms',
+        'theme-radial': '0ms',
+        'progress-ring': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'sidebar-slide': 'cubic-bezier(0.2, 0, 0, 1)',
+        'theme-radial': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'progress-ring': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    .nb-shadow-sm { box-shadow: 2px 2px 0px #0E2A1E; }
+    .nb-shadow-md { box-shadow: 4px 4px 0px #0E2A1E; }
+    .dark .nb-shadow-sm { box-shadow: 2px 2px 0px #16221D; }
+    .dark .nb-shadow-md { box-shadow: 4px 4px 0px #16221D; }
+    .dot-grid-bg {
+      background-image: radial-gradient(rgba(14, 42, 30, 0.14) 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
+    .dark .dot-grid-bg {
+      background-image: radial-gradient(rgba(212, 243, 61, 0.12) 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
+
+    /* Tour Spotlight & Playful Animations */
+    #tour-spotlight {
+      position: fixed;
+      z-index: 60;
+      pointer-events: none;
+      border-radius: 12px;
+      border: 2.5px solid #D4F33D;
+      box-shadow: 0 0 0 9999px rgba(14, 42, 30, 0.62), 0 0 0 6px rgba(212, 243, 61, 0.28);
+      transition:
+        top 380ms cubic-bezier(0.22, 1, 0.36, 1),
+        left 380ms cubic-bezier(0.22, 1, 0.36, 1),
+        width 380ms cubic-bezier(0.22, 1, 0.36, 1),
+        height 380ms cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 240ms ease;
+    }
+    .dark #tour-spotlight {
+      box-shadow: 0 0 0 9999px rgba(8, 18, 14, 0.72), 0 0 0 6px rgba(212, 243, 61, 0.24);
+    }
+
+    @keyframes tourPulse {
+      0%, 100% { transform: scale(1); opacity: 0.75; }
+      50% { transform: scale(1.06); opacity: 0.15; }
+    }
+    #tour-pulse-ring {
+      position: absolute;
+      inset: -6px;
+      border-radius: 16px;
+      border: 2px solid #D4F33D;
+      animation: tourPulse 1.9s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+      pointer-events: none;
+    }
+
+    #tour-popover {
+      position: fixed;
+      z-index: 70;
+      transition:
+        top 380ms cubic-bezier(0.22, 1, 0.36, 1),
+        left 380ms cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 240ms ease,
+        transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes mascotFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+    @keyframes mascotPop {
+      0% { transform: scale(0.84) rotate(-4deg); }
+      60% { transform: scale(1.07) rotate(2deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+    .mascot-idle {
+      animation: mascotFloat 2.8s ease-in-out infinite;
+    }
+    .mascot-pop {
+      animation: mascotPop 360ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+      animation: none;
+      mix-blend-mode: normal;
+    }
+    ::view-transition-new(root) { z-index: 9999; }
+
+    @media (prefers-reduced-motion: reduce) {
+      ::view-transition-old(root), ::view-transition-new(root) { animation: none !important; }
+      #tour-spotlight, #tour-popover, * {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+      }
+    }
+  </style>
+</head>
+<body class="font-body bg-light-background dark:bg-dark-background text-light-on-background dark:text-dark-on-background antialiased">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Top Slim Deep Forest Status Bar (44px) -->
+    <header class="sticky top-0 z-30 h-11 px-6 bg-light-primary dark:bg-dark-forest text-light-on-primary border-b-2 border-light-outline dark:border-dark-outline flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <span class="w-7 h-7 rounded-sm bg-light-surface text-blue-700 border border-light-outline inline-flex items-center justify-center shrink-0" title="Hikmahku Hub">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 370.734 590.291" class="w-4 h-4" aria-hidden="true">
+            <polygon points="133.41,173.962 133.41,582.791 213.052,540.315 213.052,375.722 298.383,327.178 299.521,490.634 363.234,454.605 363.234,45.018 297.245,80.667 294.97,252.846 213.052,299.872 213.052,127.694" fill="currentColor" stroke="currentColor" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"></polygon>
+            <polyline points="291.936,37.433 91.693,155 91.693,553.21" fill="none" stroke="currentColor" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"></polyline>
+            <path d="M67.421 472.809 L7.5 494.047 L7.5 95.079 L263.871 10.886 C319.208 0.633 350.145 14.137 363.234 45.018 L297.245 80.667" fill="none" stroke="currentColor" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"></path>
+          </svg>
+        </span>
+        <button type="button" id="open-sidebar-btn" data-tour="sidebar-nav" aria-expanded="false" aria-controls="workspace-sidebar" class="inline-flex items-center gap-2 min-h-[32px] px-2.5 py-1 rounded-sm bg-dark-surface-variant text-light-on-primary border border-dark-outline hover:border-accent focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-dark-focus">
+          <i data-lucide="panel-left" class="w-3.5 h-3.5" aria-hidden="true"></i>
+          <span class="font-label text-label-sm">Menu</span>
+          <kbd class="font-mono text-mono-md text-accent">⌘B</kbd>
+        </button>
+
+        <a href="#tracker" data-tour="tracker-quick" class="inline-flex items-center gap-1.5 min-h-[32px] px-3 py-1 rounded-full bg-dark-surface-variant text-light-on-primary border border-dark-outline hover:border-accent font-label text-label-sm whitespace-nowrap focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-dark-focus">
+          <i data-lucide="table-2" class="w-3.5 h-3.5 text-accent" aria-hidden="true"></i>
+          <span>Task Tracker</span>
+        </a>
+
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-dark-surface text-dark-on-surface-variant border border-dark-outline font-label text-label-sm">
+          <i data-lucide="sparkles" class="w-3 h-3 text-accent" aria-hidden="true"></i>
+          Multimedia &amp; Teknologi
+        </span>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button type="button" data-tour="add-task-cta" class="inline-flex items-center gap-1.5 min-h-[32px] px-3.5 py-1 rounded-full bg-accent text-on-accent border border-light-outline font-label text-label-sm whitespace-nowrap hover:-translate-y-0.5 transition-transform duration-state-change focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-dark-focus">
+          <i data-lucide="plus" class="w-3.5 h-3.5" aria-hidden="true"></i>
+          <span>Tambah Tugas</span>
+        </button>
+
+        <button type="button" id="tour-replay-btn" aria-label="Panduan Fitur" title="Putar ulang panduan tur interaktif" class="inline-flex items-center gap-1.5 min-h-[32px] px-2.5 py-1 rounded-sm bg-dark-surface-variant text-light-on-primary border border-dark-outline hover:border-accent font-label text-label-sm focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-dark-focus">
+          <i data-lucide="help-circle" class="w-3.5 h-3.5 text-accent" aria-hidden="true"></i>
+          <span class="hidden sm:inline">Panduan</span>
+        </button>
+
+        <button type="button" aria-label="Muat ulang data workspace" class="inline-flex items-center justify-center w-8 h-8 rounded-sm bg-dark-surface-variant text-light-on-primary border border-dark-outline hover:border-accent focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-dark-focus">
+          <i data-lucide="refresh-cw" class="w-4 h-4" aria-hidden="true"></i>
+        </button>
+
+        <button type="button" id="theme-toggle-btn" data-tour="theme-toggle" aria-label="Ganti mode tema terang atau gelap" class="inline-flex items-center justify-center w-8 h-8 rounded-sm bg-dark-surface-variant text-light-on-primary border border-dark-outline hover:border-accent focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-dark-focus">
+          <i data-lucide="sun-moon" class="w-4 h-4" aria-hidden="true"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Slide-In Overlay Sidebar (Hidden by Default, 256px) -->
+    <div id="sidebar-backdrop" class="hidden fixed inset-0 z-40 bg-light-primary/40 dark:bg-dark-forest/60 backdrop-blur-sm"></div>
+    <aside id="workspace-sidebar" aria-label="Navigasi utama Hikmahku Hub" class="fixed inset-y-0 left-0 z-50 w-64 bg-light-surface dark:bg-dark-surface border-r-2 border-light-outline dark:border-dark-outline nb-shadow-md p-5 flex flex-col justify-between -translate-x-full transition-transform duration-sidebar-slide ease-sidebar-slide">
+      <div class="flex flex-col gap-5">
+        <div class="flex items-center justify-between pb-4 border-b-2 border-light-surface-variant dark:border-dark-outline">
+          <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-sm bg-light-surface text-blue-700 border-2 border-light-outline inline-flex items-center justify-center">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 370.734 590.291" class="w-5 h-5" aria-hidden="true">
+                <polygon points="133.41,173.962 133.41,582.791 213.052,540.315 213.052,375.722 298.383,327.178 299.521,490.634 363.234,454.605 363.234,45.018 297.245,80.667 294.97,252.846 213.052,299.872 213.052,127.694" fill="currentColor" stroke="currentColor" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"></polygon>
+                <polyline points="291.936,37.433 91.693,155 91.693,553.21" fill="none" stroke="currentColor" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"></polyline>
+                <path d="M67.421 472.809 L7.5 494.047 L7.5 95.079 L263.871 10.886 C319.208 0.633 350.145 14.137 363.234 45.018 L297.245 80.667" fill="none" stroke="currentColor" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"></path>
+              </svg>
+            </span>
+            <span class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface">Hikmahku Hub</span>
+          </div>
+          <button type="button" id="close-sidebar-btn" aria-label="Tutup menu samping" class="w-9 h-9 rounded-sm inline-flex items-center justify-center border border-light-outline dark:border-dark-outline hover:bg-light-surface-variant dark:hover:bg-dark-surface-variant">
+            <i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <nav class="flex flex-col gap-1.5">
+          <a href="#beranda" class="flex items-center gap-3 px-3 py-2 rounded-DEFAULT bg-light-primary text-light-on-primary">
+            <span class="w-7 h-7 rounded-sm bg-chip-beranda border-[1.5px] border-light-outline inline-flex items-center justify-center text-light-on-surface">
+              <i data-lucide="home" class="w-4 h-4" aria-hidden="true"></i>
+            </span>
+            <span class="font-label text-label-lg">Beranda</span>
+          </a>
+          <a href="#tracker" class="flex items-center gap-3 px-3 py-2 rounded-DEFAULT text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-variant dark:hover:bg-dark-surface-variant">
+            <span class="w-7 h-7 rounded-sm bg-chip-tracker border-[1.5px] border-light-outline inline-flex items-center justify-center text-light-on-surface">
+              <i data-lucide="table-2" class="w-4 h-4" aria-hidden="true"></i>
+            </span>
+            <span class="font-label text-label-lg">Task Tracker (Tabel &amp; Kanban)</span>
+          </a>
+          <a href="#dokumen" class="flex items-center gap-3 px-3 py-2 rounded-DEFAULT text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-variant dark:hover:bg-dark-surface-variant">
+            <span class="w-7 h-7 rounded-sm bg-chip-dokumen border-[1.5px] border-light-outline inline-flex items-center justify-center text-light-on-surface">
+              <i data-lucide="file-text" class="w-4 h-4" aria-hidden="true"></i>
+            </span>
+            <span class="font-label text-label-lg">Dokumen</span>
+          </a>
+          <a href="#aktivitas" class="flex items-center gap-3 px-3 py-2 rounded-DEFAULT text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-variant dark:hover:bg-dark-surface-variant">
+            <span class="w-7 h-7 rounded-sm bg-chip-aktivitas border-[1.5px] border-light-outline inline-flex items-center justify-center text-light-on-surface">
+              <i data-lucide="activity" class="w-4 h-4" aria-hidden="true"></i>
+            </span>
+            <span class="font-label text-label-lg">Aktivitas</span>
+          </a>
+          <a href="#admin" class="flex items-center gap-3 px-3 py-2 rounded-DEFAULT text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-variant dark:hover:bg-dark-surface-variant">
+            <span class="w-7 h-7 rounded-sm bg-chip-admin border-[1.5px] border-light-outline inline-flex items-center justify-center text-light-on-surface">
+              <i data-lucide="shield-check" class="w-4 h-4" aria-hidden="true"></i>
+            </span>
+            <span class="font-label text-label-lg">Admin</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="pt-4 border-t-2 border-light-surface-variant dark:border-dark-outline flex items-center justify-between gap-2">
+        <div class="flex flex-col min-w-0">
+          <span class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface truncate">Raka Pratama</span>
+          <span class="font-mono text-mono-md text-light-helper dark:text-dark-helper">LEAD • P4</span>
+        </div>
+        <button type="button" class="min-h-[36px] px-3 py-1 rounded-full bg-light-danger-soft text-light-on-danger-soft border border-light-outline font-label text-label-sm">
+          Keluar
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Content -->
+    <main class="flex-1 w-full max-w-[1360px] mx-auto px-8 py-8 flex flex-col gap-6">
+      <!-- 1. Personal Editorial Hero -->
+      <section aria-label="Sambutan personal workspace" class="flex flex-col gap-3">
+        <div>
+          <span class="font-label text-label-sm inline-flex items-center gap-2 px-3 py-1 rounded-full bg-light-primary dark:bg-dark-forest text-light-on-primary border border-light-outline dark:border-dark-outline">
+            Multimedia &amp; Teknologi • LEAD
+          </span>
+        </div>
+
+        <h1 class="font-display text-display-lg text-light-on-background dark:text-dark-on-background">
+          Selamat pagi, <span class="inline-block px-3 py-0.5 rounded-sm bg-accent text-on-accent border-2 border-light-outline nb-shadow-sm">Raka Pratama.</span>
+        </h1>
+
+        <p class="font-body text-body-lg text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          <span class="font-mono tabular-nums font-bold text-light-on-background dark:text-dark-on-background">196</span> dari
+          <span class="font-mono tabular-nums font-bold text-light-on-background dark:text-dark-on-background">202</span> tugas tim selesai
+          (<span class="font-mono tabular-nums font-bold text-light-on-background dark:text-dark-on-background">97%</span>), dengan
+          <span class="font-mono tabular-nums font-bold text-light-on-background dark:text-dark-on-background">4</span> tugas aktif atas nama Anda.
+        </p>
+      </section>
+
+      <!-- 2. Daily Energy & Motivation Check-In Strip -->
+      <section data-tour="energy-checkin" aria-label="Check-in energi harian" class="p-4 rounded-lg bg-light-surface dark:bg-dark-surface border-2 border-light-outline dark:border-dark-outline nb-shadow-sm flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3 min-w-0">
+          <span class="w-8 h-8 rounded-sm bg-accent text-on-accent border-[1.5px] border-light-outline inline-flex items-center justify-center shrink-0">
+            <i data-lucide="sparkles" class="w-4 h-4" aria-hidden="true"></i>
+          </span>
+          <p id="energy-quote" class="font-body text-body-md italic text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            &#34;Selesaikan satu blok prioritas sebelum jeda siang—momentum kecil menjaga kualitas rilis.&#34;
+          </p>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0" role="group" aria-label="Pilih ritme energi hari ini">
+          <button type="button" data-energy="Siap Eksekusi" data-quote="&#34;Selesaikan satu blok prioritas sebelum jeda siang—momentum kecil menjaga kualitas rilis.&#34;" aria-pressed="true" class="energy-pill min-h-[40px] px-4 py-1.5 rounded-full bg-light-primary text-accent border-2 border-light-outline font-label text-label-sm whitespace-nowrap">
+            Siap Eksekusi
+          </button>
+          <button type="button" data-energy="Fokus Mendalam" data-quote="&#34;Matikan notifikasi sejenak, kunci 45 menit untuk review animasi dan simulasi tanpa distraksi.&#34;" aria-pressed="false" class="energy-pill min-h-[40px] px-4 py-1.5 rounded-full bg-light-surface dark:bg-dark-surface-variant text-light-on-surface dark:text-dark-on-surface border-2 border-light-outline dark:border-dark-outline font-label text-label-sm whitespace-nowrap hover:bg-light-surface-variant">
+            Fokus Mendalam
+          </button>
+          <button type="button" data-energy="Ritme Tenang" data-quote="&#34;Rapikan daftar revisi dan serahkan dokumen brief secara bertahap tanpa terburu-buru.&#34;" aria-pressed="false" class="energy-pill min-h-[40px] px-4 py-1.5 rounded-full bg-light-surface dark:bg-dark-surface-variant text-light-on-surface dark:text-dark-on-surface border-2 border-light-outline dark:border-dark-outline font-label text-label-sm whitespace-nowrap hover:bg-light-surface-variant">
+            Ritme Tenang
+          </button>
+        </div>
+      </section>
+
+      <!-- 3. Main Split Grid -->
+      <section class="grid grid-cols-12 gap-6 items-start">
+        <div class="col-span-12 lg:col-span-8 flex flex-col gap-6">
+          <article data-tour="progress-ring" class="rounded-lg bg-light-surface dark:bg-dark-surface border-2 border-light-outline dark:border-dark-outline nb-shadow-md overflow-hidden grid grid-cols-1 md:grid-cols-12">
+            <div class="md:col-span-5 p-6 bg-light-surface-variant dark:bg-dark-surface-variant dot-grid-bg border-b-2 md:border-b-0 md:border-r-2 border-light-outline dark:border-dark-outline flex flex-col items-center justify-center gap-4">
+              <span class="inline-block -rotate-2 px-3 py-1 rounded-full bg-light-primary text-light-on-primary border-2 border-light-outline font-label text-label-sm nb-shadow-sm">
+                Total Selesai
+              </span>
+              <div class="relative w-36 h-36 flex items-center justify-center">
+                <svg viewBox="0 0 120 120" class="w-36 h-36 -rotate-90" role="img" aria-label="97 persen tugas tim selesai">
+                  <circle cx="60" cy="60" r="50" fill="none" stroke="#FFFFFF" stroke-width="12"></circle>
+                  <circle cx="60" cy="60" r="50" fill="none" stroke="#0E2A1E" stroke-width="12" stroke-dasharray="314.16" stroke-dashoffset="0" opacity="0.12"></circle>
+                  <circle cx="60" cy="60" r="50" fill="none" stroke="#D4F33D" stroke-width="12" stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="9.42"></circle>
+                </svg>
+                <div class="absolute flex flex-col items-center">
+                  <span class="font-mono text-mono-lg tabular-nums text-light-on-surface dark:text-dark-on-surface">97%</span>
+                  <span class="font-mono text-mono-md tabular-nums text-light-helper dark:text-dark-helper">196/202</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="md:col-span-7 p-6 flex flex-col justify-between gap-4">
+              <div class="flex flex-col gap-3">
+                <div class="flex items-center justify-between">
+                  <h2 class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface">Tugas Prioritas Aktif</h2>
+                  <span class="font-mono text-mono-md tabular-nums text-light-helper dark:text-dark-helper">4 aktif</span>
+                </div>
+                <ul class="flex flex-col gap-2">
+                  <li class="p-2.5 rounded-DEFAULT bg-light-accent-soft dark:bg-dark-accent-soft border border-light-outline flex items-center justify-between gap-2">
+                    <span class="font-label text-label-sm text-light-on-accent-soft dark:text-dark-on-accent-soft truncate">Render Scene 04 — Lab Kimia</span>
+                    <span class="font-label text-label-sm px-2 py-0.5 rounded-full bg-light-warning-soft text-light-on-warning-soft border border-light-outline shrink-0">Hari Ini!</span>
+                  </li>
+                  <li class="p-2.5 rounded-DEFAULT bg-light-surface-variant dark:bg-dark-surface-variant border border-light-outline dark:border-dark-outline flex items-center justify-between gap-2">
+                    <span class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface truncate">Color Grading Footage Studio B</span>
+                    <span class="font-mono text-mono-md tabular-nums text-light-helper dark:text-dark-helper shrink-0">04 Des</span>
+                  </li>
+                  <li class="p-2.5 rounded-DEFAULT bg-light-surface-variant dark:bg-dark-surface-variant border border-light-outline dark:border-dark-outline flex items-center justify-between gap-2">
+                    <span class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface truncate">Uji Interaksi Simulasi Rangkaian Seri</span>
+                    <span class="font-mono text-mono-md tabular-nums text-light-helper dark:text-dark-helper shrink-0">05 Des</span>
+                  </li>
+                </ul>
+              </div>
+              <div class="flex flex-wrap items-center gap-3 pt-2">
+                <a href="#tracker" class="inline-flex items-center gap-2 min-h-[40px] px-5 py-2 rounded-full bg-accent text-on-accent border-2 border-light-outline nb-shadow-sm font-label text-label-sm whitespace-nowrap">
+                  <span>Buka Task Tracker</span>
+                  <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
+                </a>
+                <a href="#kanban" class="inline-flex items-center gap-2 min-h-[40px] px-4 py-2 rounded-full bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface border-2 border-light-outline dark:border-dark-outline font-label text-label-sm whitespace-nowrap">
+                  Papan Kanban
+                </a>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <aside class="col-span-12 lg:col-span-4 p-6 rounded-lg bg-light-surface dark:bg-dark-surface border-2 border-light-outline dark:border-dark-outline nb-shadow-md flex flex-col gap-4">
+          <header class="flex items-center justify-between">
+            <h2 class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface">Beban Kerja Tim Hikmahku</h2>
+            <span class="font-mono text-mono-md tabular-nums px-2 py-0.5 rounded-full bg-light-surface-variant dark:bg-dark-surface-variant border border-light-outline dark:border-dark-outline">6 anggota</span>
+          </header>
+          <ul class="flex flex-col gap-2.5">
+            <li class="p-2.5 rounded-DEFAULT bg-light-accent-soft dark:bg-dark-accent-soft border border-light-outline flex items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-7 h-7 rounded-full bg-light-primary text-light-on-primary font-mono text-mono-md tabular-nums inline-flex items-center justify-center shrink-0">01</span>
+                <span class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface truncate">Raka Pratama</span>
+              </div>
+              <span class="font-mono text-mono-md tabular-nums text-light-on-surface dark:text-dark-on-surface shrink-0">38/42</span>
+            </li>
+            <li class="p-2.5 rounded-DEFAULT bg-light-surface-variant dark:bg-dark-surface-variant border border-light-outline dark:border-dark-outline flex items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-7 h-7 rounded-full bg-light-surface text-light-on-surface border border-light-outline font-mono text-mono-md tabular-nums inline-flex items-center justify-center shrink-0">02</span>
+                <span class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface truncate">Nadia Kusuma</span>
+              </div>
+              <span class="font-mono text-mono-md tabular-nums text-light-helper dark:text-dark-helper shrink-0">35/36</span>
+            </li>
+            <li class="p-2.5 rounded-DEFAULT bg-light-surface-variant dark:bg-dark-surface-variant border border-light-outline dark:border-dark-outline flex items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-7 h-7 rounded-full bg-light-surface text-light-on-surface border border-light-outline font-mono text-mono-md tabular-nums inline-flex items-center justify-center shrink-0">03</span>
+                <span class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface truncate">Dimas Wijaya</span>
+              </div>
+              <span class="font-mono text-mono-md tabular-nums text-light-helper dark:text-dark-helper shrink-0">32/33</span>
+            </li>
+          </ul>
+        </aside>
+      </section>
+    </main>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- INTERACTIVE SPOTLIGHT ONBOARDING TOUR OVERLAY                         -->
+  <!-- ===================================================================== -->
+  <div id="tour-spotlight" class="hidden" aria-hidden="true">
+    <div id="tour-pulse-ring"></div>
+  </div>
+  <button id="tour-target-hitarea" type="button" class="hidden fixed z-[65] bg-transparent cursor-pointer rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-accent" aria-label="Lanjutkan tur dari elemen tersorot"></button>
+
+  <div id="tour-popover" role="dialog" aria-modal="true" aria-labelledby="tour-step-title" class="hidden w-[calc(100vw-32px)] sm:w-auto max-w-[440px]">
+    <div id="tour-popover-layout" class="flex flex-col sm:flex-row items-start sm:items-end gap-3">
+      <!-- Optional Mascot Guide (Controlled by TOUR_CONFIG.mascotEnabled) -->
+      <div id="tour-mascot-wrap" class="hidden shrink-0 flex items-center gap-2 relative">
+        <div id="tour-mascot-stage" class="w-20 h-20 sm:w-24 sm:h-24 flex items-center justify-center overflow-visible">
+          <!-- <hikmahku-mascot> rendered dynamically -->
+        </div>
+        <!-- Speech Pointer toward Popover -->
+        <span class="hidden sm:block w-3.5 h-3.5 -mr-[19px] rotate-45 bg-light-surface dark:bg-dark-surface border-l-2 border-b-2 border-light-outline dark:border-dark-outline z-10" aria-hidden="true"></span>
+      </div>
+
+      <!-- Step Dialog Box -->
+      <div class="w-full sm:w-[340px] rounded-lg bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface border-2 border-light-outline dark:border-dark-outline nb-shadow-md p-4 sm:p-5 flex flex-col gap-3.5">
+        <!-- Header: Step Badge + Dots + Skip + Close -->
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span id="tour-minimal-icon" class="hidden w-7 h-7 rounded-sm bg-accent text-on-accent border border-light-outline inline-flex items-center justify-center shrink-0">
+              <i data-lucide="compass" class="w-3.5 h-3.5" aria-hidden="true"></i>
+            </span>
+            <span id="tour-step-badge" class="font-mono text-mono-md tabular-nums px-2 py-0.5 rounded-full bg-light-surface-variant dark:bg-dark-surface-variant border border-light-outline dark:border-dark-outline">1/5</span>
+            <div id="tour-step-dots" class="flex items-center gap-1.5" aria-label="Progres langkah tur"></div>
+          </div>
+          <div class="flex items-center gap-1">
+            <button type="button" id="tour-skip-btn" class="px-2.5 py-1 rounded-full font-label text-label-sm text-light-helper dark:text-dark-helper hover:bg-light-surface-variant dark:hover:bg-dark-surface-variant">
+              Lewati
+            </button>
+            <button type="button" id="tour-close-btn" aria-label="Tutup panduan" class="w-8 h-8 rounded-DEFAULT bg-light-surface-variant dark:bg-dark-surface-variant border border-light-outline dark:border-dark-outline inline-flex items-center justify-center hover:bg-accent hover:text-on-accent transition-colors">
+              <i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Microcopy -->
+        <div class="flex flex-col gap-1">
+          <h2 id="tour-step-title" class="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface"></h2>
+          <p id="tour-step-body" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed"></p>
+        </div>
+
+        <!-- Footer Navigation -->
+        <div class="flex items-center justify-between gap-2 pt-2 border-t border-light-surface-variant dark:border-dark-outline">
+          <button type="button" id="tour-prev-btn" class="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-full bg-light-surface dark:bg-dark-surface-variant text-light-on-surface dark:text-dark-on-surface border-2 border-light-outline dark:border-dark-outline font-label text-label-sm hover:-translate-y-0.5 active:scale-95 transition-all">
+            <i data-lucide="arrow-left" class="w-3.5 h-3.5" aria-hidden="true"></i>
+            <span>Kembali</span>
+          </button>
+
+          <button type="button" id="tour-next-btn" class="inline-flex items-center gap-1.5 min-h-10 px-4 py-1.5 rounded-full bg-accent text-on-accent border-2 border-light-outline nb-shadow-sm font-label text-label-sm hover:-translate-y-0.5 active:scale-95 transition-all">
+            <span id="tour-next-label">Lanjut</span>
+            <i data-lucide="arrow-right" class="w-3.5 h-3.5" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Completion Toast -->
+  <div id="tour-toast" class="hidden fixed bottom-5 right-5 z-[80] px-4 py-3 rounded-lg bg-light-surface dark:bg-dark-surface border-2 border-light-outline dark:border-dark-outline nb-shadow-md flex items-center gap-3">
+    <span class="w-7 h-7 rounded-sm bg-accent text-on-accent border border-light-outline inline-flex items-center justify-center shrink-0">
+      <i data-lucide="check" class="w-4 h-4" aria-hidden="true"></i>
+    </span>
+    <span class="font-body text-body-sm">Tur selesai! Klik <strong>Panduan</strong> di atas kapan saja untuk memutar ulang.</span>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. SINGLE-POINT TOUR CONFIGURATION (Edit mascotEnabled & steps here)
+    // =========================================================================
+    const TOUR_CONFIG = {
+      storageKey: 'hikmahku_tour_v1_done',
+      autoStartOnLoad: true, // Always show on Onboarding showcase; on Beranda respects localStorage
+      mascotEnabled: true,   // Ubah ke `false` untuk Mode Minimalis / Clean tanpa maskot
+      allowTargetClick: true,
+      steps: [
+        {
+          target: '[data-tour="sidebar-nav"]',
+          title: 'Navigasi Cepat (⌘B)',
+          body: 'Buka menu samping kapan saja lewat tombol ini atau pintasan ⌘B untuk berpindah ke Tracker, Kanban, Dokumen, dan Aktivitas.',
+          icon: 'panel-left',
+          mascotCharacter: 'boy',
+          mascotMood: 'happy',
+          mascotSrc: '', // Opsional: isi path/URL gambar jika memakai aset maskot kustom
+          placement: 'bottom',
+          onEnterStep: (el) => el.classList.add('ring-2', 'ring-accent')
+        },
+        {
+          target: '[data-tour="add-task-cta"]',
+          title: 'Akses Langsung Papan Kanban',
+          body: 'Lompat ke papan 5 kolom untuk memantau alur produksi Animasi, Footage, Gambar, dan Simulasi Interaktif.',
+          icon: 'kanban',
+          mascotCharacter: 'girl',
+          mascotMood: 'thinking',
+          mascotSrc: '',
+          placement: 'bottom'
+        },
+        {
+          target: '[data-tour="energy-checkin"]',
+          title: 'Atur Ritme Energi Harian',
+          body: 'Pilih mode kerja harian Anda (Siap Eksekusi, Fokus Mendalam, atau Ritme Tenang) untuk menjaga tempo tim tetap selaras.',
+          icon: 'sparkles',
+          mascotCharacter: 'boy',
+          mascotMood: 'excited',
+          mascotSrc: '',
+          placement: 'bottom'
+        },
+        {
+          target: '[data-tour="progress-ring"]',
+          title: 'Progres Tim & Prioritas Hari Ini',
+          body: 'Pantau capaian tugas tim secara real-time sekaligus daftar prioritas aktif yang perlu diselesaikan hari ini.',
+          icon: 'pie-chart',
+          mascotCharacter: 'girl',
+          mascotMood: 'happy',
+          mascotSrc: '',
+          placement: 'right'
+        },
+        {
+          target: '[data-tour="theme-toggle"]',
+          title: 'Pengalih Tema Terang / Soft Dark',
+          body: 'Sesuaikan tampilan workspace dengan transisi radial halus agar tetap nyaman di mata sepanjang hari.',
+          icon: 'sun-moon',
+          mascotCharacter: 'boy',
+          mascotMood: 'excited',
+          mascotSrc: '',
+          placement: 'bottom'
+        }
+      ]
+    };
+
+    // =========================================================================
+    // 2. HIKMAHKU HUB ANIMATED MASCOT WEB COMPONENT (<hikmahku-mascot>)
+    // =========================================================================
+    function buildHikmahkuMascotSVG(character, mood) {
+      const uid = 'hk_' + Math.random().toString(36).slice(2, 8);
+      const isGirl = character === 'girl';
+      const bgPalette = { happy: '#F9CE59', thinking: '#A7B77B', excited: '#75A59C' };
+      const bgCircleColor = bgPalette[mood] || bgPalette.happy;
+      const goldenRays = `<g class="hk-rays"><path class="hk-ray hk-ray-1" d="M148 28 L153 12" stroke="#F7B924" stroke-width="7.5" stroke-linecap="round"/><path class="hk-ray hk-ray-2" d="M161 38 L175 26" stroke="#F7B924" stroke-width="7.5" stroke-linecap="round"/><path class="hk-ray hk-ray-3" d="M167 53 L184 49" stroke="#F7B924" stroke-width="7.5" stroke-linecap="round"/></g>`;
+      const leftSparks = `<g class="hk-left-sparks"><path class="hk-ray hk-ray-2" d="M22 126 L12 122" stroke="#F8E18C" stroke-width="5.5" stroke-linecap="round"/><path class="hk-ray hk-ray-3" d="M25 140 L14 144" stroke="#F8E18C" stroke-width="5.5" stroke-linecap="round"/></g>`;
+      const thoughtBubble = `<g class="hk-thought-bubble"><path d="M143 56 C133 50 128 38 133 26 C138 14 156 10 171 15 C185 20 192 34 186 47 C181 58 166 63 153 60 L138 69 Z" fill="#FFFFFF" stroke="#26231F" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><circle class="hk-dot hk-dot-1" cx="147" cy="36" r="4.2" fill="#26231F"/><circle class="hk-dot hk-dot-2" cx="160" cy="36" r="4.2" fill="#26231F"/><circle class="hk-dot hk-dot-3" cx="173" cy="36" r="4.2" fill="#26231F"/></g>`;
+      function renderFaceFeatures(offsetY, headTilt) {
+        const cheeks = `<ellipse cx="67" cy="${118 + offsetY}" rx="11" ry="6.5" fill="#F59E9E" opacity="0.62"/><ellipse cx="122" cy="${115 + offsetY}" rx="10.5" ry="6.2" fill="#F59E9E" opacity="0.62"/>`;
+        if (mood === 'thinking') {
+          return `<g transform="rotate(${headTilt} 95 110)">${cheeks}<path d="M71 ${91 + offsetY} Q78 ${86 + offsetY} 85 ${90 + offsetY}" fill="none" stroke="#26231F" stroke-width="3.6" stroke-linecap="round"/><path d="M107 ${87 + offsetY} Q114 ${82 + offsetY} 121 ${87 + offsetY}" fill="none" stroke="#26231F" stroke-width="3.6" stroke-linecap="round"/><g class="hk-eyes-blink"><g class="hk-pupils"><ellipse cx="80" cy="${104 + offsetY}" rx="4.8" ry="6.2" fill="#26231F"/><circle cx="81.6" cy="${101.8 + offsetY}" r="1.6" fill="#FFFFFF"/><ellipse cx="114" cy="${101 + offsetY}" rx="4.8" ry="6.2" fill="#26231F"/><circle cx="115.6" cy="${98.8 + offsetY}" r="1.6" fill="#FFFFFF"/></g></g><path d="M97 ${107 + offsetY} Q100 ${110 + offsetY} 96 ${113 + offsetY}" fill="none" stroke="#C98D6C" stroke-width="2.6" stroke-linecap="round"/><path d="M92 ${123 + offsetY} Q98 ${119 + offsetY} 104 ${122 + offsetY}" fill="none" stroke="#B6604E" stroke-width="3.2" stroke-linecap="round"/></g>`;
+        }
+        const teethMarkup = isGirl ? `<path d="M81 ${117 + offsetY} Q96 ${121 + offsetY} 111 ${116 + offsetY} L109 ${122 + offsetY} Q96 ${125 + offsetY} 83 ${122 + offsetY} Z" fill="#FFFFFF"/>` : '';
+        return `<g>${cheeks}<path d="M70 ${91 + offsetY} Q78 ${86 + offsetY} 86 ${90 + offsetY}" fill="none" stroke="#26231F" stroke-width="3.6" stroke-linecap="round"/><path d="M106 ${88 + offsetY} Q114 ${84 + offsetY} 122 ${88 + offsetY}" fill="none" stroke="#26231F" stroke-width="3.6" stroke-linecap="round"/><path d="M72 ${106 + offsetY} Q80 ${97 + offsetY} 88 ${105 + offsetY}" fill="none" stroke="#26231F" stroke-width="4.2" stroke-linecap="round"/><path d="M106 ${104 + offsetY} Q114 ${95 + offsetY} 122 ${103 + offsetY}" fill="none" stroke="#26231F" stroke-width="4.2" stroke-linecap="round"/><path d="M96 ${108 + offsetY} Q99 ${111 + offsetY} 95 ${113 + offsetY}" fill="none" stroke="#D59A78" stroke-width="2.4" stroke-linecap="round"/><path d="M79 ${117 + offsetY} Q96 ${121 + offsetY} 113 ${115 + offsetY} C113 ${134 + offsetY} 81 ${136 + offsetY} 79 ${117 + offsetY} Z" fill="#6E2C24" stroke="#26231F" stroke-width="3.6" stroke-linejoin="round"/>${teethMarkup}<path d="M86 ${128 + offsetY} Q96 ${122 + offsetY} 106 ${127 + offsetY} C103 ${133 + offsetY} 90 ${134 + offsetY} 86 ${128 + offsetY} Z" fill="#E87A6D"/></g>`;
+      }
+      if (!isGirl) {
+        const boyBody = `<g clip-path="url(#${uid}_clip)"><path d="M40 162 Q46 142 64 144 L66 184 L38 184 Z" fill="#8B965E" stroke="#26231F" stroke-width="4.5" stroke-linejoin="round"/><path d="M52 186 C54 156 68 144 96 144 C124 144 138 156 142 186 Z" fill="#FAF6EC" stroke="#26231F" stroke-width="5" stroke-linejoin="round"/><path d="M62 149 C66 160 66 173 63 186 L74 186 C76 172 76 158 72 146 Z" fill="#F5C242" stroke="#26231F" stroke-width="4.2" stroke-linejoin="round"/><path d="M120 147 C124 159 125 172 123 186 L134 186 C135 171 134 158 129 149 Z" fill="#F5C242" stroke="#26231F" stroke-width="4.2" stroke-linejoin="round"/><path d="M90 156 L102 156 L108 186 L86 186 Z" fill="#C94A38" stroke="#26231F" stroke-width="4.2" stroke-linejoin="round"/><path d="M77 145 L95 159 L86 164 L71 151 Z" fill="#FFFFFF" stroke="#26231F" stroke-width="4" stroke-linejoin="round"/><path d="M115 145 L97 159 L106 164 L121 151 Z" fill="#FFFFFF" stroke="#26231F" stroke-width="4" stroke-linejoin="round"/><rect x="90" y="152" width="12" height="10" rx="4" fill="#C94A38" stroke="#26231F" stroke-width="3.6"/></g>`;
+        let boyHands = '';
+        if (mood === 'thinking') {
+          boyHands = `<g class="hk-think-hand" clip-path="url(#${uid}_clip)"><path d="M88 185 L88 158 C88 150 93 145 97 147 C99 148 100 151 100 154 L106 144 C109 140 115 143 113 149 L106 161 C111 162 113 168 109 173 L105 186 Z" fill="#FCD5B5" stroke="#26231F" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/></g>`;
+        } else if (mood === 'excited') {
+          boyHands = `<g class="hk-cheer-left"><path d="M68 178 C64 166 72 156 83 158 C92 159 95 168 92 178 C89 185 73 186 68 178 Z" fill="#FCD5B5" stroke="#26231F" stroke-width="4.6" stroke-linejoin="round"/><path d="M75 162 C76 166 79 167 82 164" fill="none" stroke="#D59A78" stroke-width="2.5" stroke-linecap="round"/></g><g class="hk-cheer-right"><path d="M123 158 C122 142 132 133 143 136 C152 139 154 150 149 161 C145 169 131 170 124 164 Z" fill="#FCD5B5" stroke="#26231F" stroke-width="4.6" stroke-linejoin="round"/><path d="M130 144 C134 147 139 147 143 144" fill="none" stroke="#D59A78" stroke-width="2.6" stroke-linecap="round"/></g>`;
+        }
+        return `<svg viewBox="0 0 200 200" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Maskot Laki-laki Hikmahku Hub (${mood})"><defs><clipPath id="${uid}_clip"><circle cx="94" cy="112" r="74"/></clipPath></defs><circle class="hk-bg-circle" cx="94" cy="112" r="74" fill="${bgCircleColor}"/><circle cx="116" cy="94" r="34" fill="#FFFFFF" opacity="0.14" clip-path="url(#${uid}_clip)"/>${boyBody}<g class="hk-head-group"><circle cx="46" cy="115" r="12.5" fill="#FCD5B5" stroke="#26231F" stroke-width="5"/><path d="M43 112 Q47 115 44 119" fill="none" stroke="#D59A78" stroke-width="2.6" stroke-linecap="round"/><circle cx="139" cy="107" r="11.5" fill="#FCD5B5" stroke="#26231F" stroke-width="5"/><path d="M137 104 Q141 107 138 111" fill="none" stroke="#D59A78" stroke-width="2.6" stroke-linecap="round"/><path d="M51 98 C50 67 74 52 98 54 C124 56 139 76 138 106 C137 132 117 149 94 149 C70 149 52 131 51 98 Z" fill="#FCD5B5" stroke="#26231F" stroke-width="5.2" stroke-linejoin="round"/><path d="M48 104 C38 96 36 79 44 68 C42 54 54 41 68 42 C77 31 99 30 110 41 C124 39 138 51 137 66 C144 74 144 88 136 96 C133 84 126 75 117 69 C107 82 88 89 68 91 C61 92 55 98 48 104 Z" fill="#26231F" stroke="#26231F" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/><path d="M68 53 Q82 47 94 52" fill="none" stroke="#47423B" stroke-width="3.5" stroke-linecap="round" opacity="0.65"/>${renderFaceFeatures(4, mood === 'thinking' ? -3 : 0)}</g>${boyHands}${mood === 'thinking' ? thoughtBubble : goldenRays}${mood === 'excited' ? leftSparks : ''}</svg>`;
+      }
+      let girlHands = '';
+      if (mood === 'thinking') {
+        girlHands = `<g class="hk-think-hand" clip-path="url(#${uid}_clip)"><path d="M72 188 C74 170 84 162 96 165 C106 168 109 178 106 188 Z" fill="#FFFFFF" stroke="#26231F" stroke-width="4.6" stroke-linejoin="round"/><path d="M88 172 L86 156 C86 150 91 146 95 149 L97 153 L105 141 C109 136 115 140 112 146 L105 159 C110 161 112 167 107 172 C102 176 92 177 88 172 Z" fill="#FCD5B5" stroke="#26231F" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/></g>`;
+      } else if (mood === 'excited') {
+        girlHands = `<g clip-path="url(#${uid}_clip)"><path d="M58 188 C60 172 72 166 84 170 L82 188 Z" fill="#FFFFFF" stroke="#26231F" stroke-width="4.5" stroke-linejoin="round"/><path d="M132 188 C130 172 118 166 106 170 L108 188 Z" fill="#FFFFFF" stroke="#26231F" stroke-width="4.5" stroke-linejoin="round"/></g><g class="hk-cheer-left"><path d="M62 164 C60 151 71 144 82 148 C90 151 92 161 87 170 C81 177 65 175 62 164 Z" fill="#FCD5B5" stroke="#26231F" stroke-width="4.6" stroke-linejoin="round"/><path d="M69 154 C72 157 76 157 80 155" fill="none" stroke="#D59A78" stroke-width="2.4" stroke-linecap="round"/></g><g class="hk-cheer-right"><path d="M128 164 C130 151 119 144 108 148 C100 151 98 161 103 170 C109 177 125 175 128 164 Z" fill="#FCD5B5" stroke="#26231F" stroke-width="4.6" stroke-linejoin="round"/><path d="M121 154 C118 157 114 157 110 155" fill="none" stroke="#D59A78" stroke-width="2.4" stroke-linecap="round"/></g>`;
+      }
+      return `<svg viewBox="0 0 200 200" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Maskot Perempuan Hikmahku Hub (${mood})"><defs><clipPath id="${uid}_clip"><circle cx="94" cy="112" r="74"/></clipPath></defs><circle class="hk-bg-circle" cx="94" cy="112" r="74" fill="${bgCircleColor}"/><circle cx="116" cy="94" r="34" fill="#FFFFFF" opacity="0.14" clip-path="url(#${uid}_clip)"/><g class="hk-head-group"><g clip-path="url(#${uid}_clip)"><path d="M36 186 C40 154 47 132 50 112 C50 68 70 50 95 50 C121 50 140 68 140 112 C143 132 150 154 154 186 Z" fill="#FFFFFF" stroke="#26231F" stroke-width="5.2" stroke-linejoin="round"/><path d="M95 151 L95 186" stroke="#DED6CA" stroke-width="3" stroke-linecap="round"/><path d="M40 166 Q95 190 150 166" fill="none" stroke="#C94A38" stroke-width="4.5" stroke-linecap="round"/></g><path d="M48 118 C42 120 35 117 37 112 C43 107 47 97 49 85 C52 60 72 48 95 48 C119 48 139 61 142 86 C144 98 148 106 154 111 C156 116 149 119 142 117" fill="#FFFFFF" stroke="#26231F" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M54 90 C57 66 74 55 95 55 C116 55 133 66 136 90" fill="none" stroke="#C94A38" stroke-width="3.2" stroke-linecap="round"/><path d="M58 106 C58 78 74 64 95 64 C116 64 132 78 132 106 C132 133 116 149 95 149 C74 149 58 133 58 106 Z" fill="#FCD5B5" stroke="#E7C1AB" stroke-width="2.2"/><path d="M55 107 Q55 94 61 86 Q64 76 74 72 Q84 65 95 67 Q106 65 116 72 Q126 76 129 86 Q135 94 135 107" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round"/><path d="M57 104 Q61 95 66 91 Q69 81 78 78 Q86 71 95 73 Q104 71 112 78 Q121 81 124 91 Q129 95 133 104" fill="none" stroke="#E5D9CC" stroke-width="2.2" stroke-linecap="round"/>${renderFaceFeatures(4, mood === 'thinking' ? -4 : 0)}</g>${girlHands}${mood === 'thinking' ? thoughtBubble : goldenRays}${mood === 'excited' ? leftSparks : ''}</svg>`;
+    }
+    class HikmahkuMascot extends HTMLElement {
+      static get observedAttributes() { return ['character', 'mood', 'size', 'render-mode', 'sprite-url', 'interactive', 'reduced-motion']; }
+      constructor() { super(); this.attachShadow({ mode: 'open' }); this._hasRendered = false; this._blinkTimer = null; this._boundPointerMove = this._handlePointerMove.bind(this); this._boundPointerLeave = this._handlePointerLeave.bind(this); this._boundClick = this._handleClick.bind(this); }
+      connectedCallback() { this._initDOM(); this._renderContent(false); this._startBlinkLoop(); window.addEventListener('pointermove', this._boundPointerMove, { passive: true }); }
+      disconnectedCallback() { window.removeEventListener('pointermove', this._boundPointerMove); if (this._blinkTimer) clearTimeout(this._blinkTimer); }
+      attributeChangedCallback(name, oldVal, newVal) { if (!this._hasRendered || oldVal === newVal) return; if (name === 'size') { this._applySize(); return; } if (name === 'reduced-motion') { this._applyReducedMotion(); return; } this._renderContent(true); }
+      get character() { return this.getAttribute('character') === 'girl' ? 'girl' : 'boy'; }
+      get mood() { const m = this.getAttribute('mood'); return ['happy', 'thinking', 'excited'].includes(m) ? m : 'happy'; }
+      get size() { return Math.max(48, Math.min(320, Number(this.getAttribute('size')) || 120)); }
+      get renderMode() { return this.getAttribute('render-mode') === 'sprite' ? 'sprite' : 'svg'; }
+      get spriteUrl() { return this.getAttribute('sprite-url') || ''; }
+      get isInteractive() { return this.getAttribute('interactive') !== 'false'; }
+      get isReducedMotion() { return this.getAttribute('reduced-motion') === 'true' || document.body.classList.contains('reduced-motion') || window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
+      _initDOM() {
+        this.shadowRoot.innerHTML = `<style>:host{display:inline-block;vertical-align:middle;user-select:none;-webkit-tap-highlight-color:transparent}.hk-root{position:relative;width:var(--hk-size,120px);height:var(--hk-size,120px);perspective:600px;cursor:pointer;outline:none}.hk-tilt-layer{width:100%;height:100%;transform-style:preserve-3d;transition:transform .28s cubic-bezier(.34,1.56,.64,1)}.hk-root:hover .hk-tilt-layer{filter:drop-shadow(0 8px 14px rgba(38,35,31,.16))}.hk-float-layer{width:100%;height:100%;animation:hkFloat 3.4s ease-in-out infinite}.hk-state-layer{width:100%;height:100%;position:relative;display:grid;place-items:center}.hk-state-layer.is-popping{animation:hkStatePop .44s cubic-bezier(.34,1.56,.64,1)}.hk-state-layer.is-jumping{animation:hkSquashJump .56s cubic-bezier(.34,1.56,.64,1)}.hk-bg-circle{transition:fill .35s ease}.hk-head-group{transform-origin:95px 125px;animation:hkHeadGentle 4.2s ease-in-out infinite}.hk-ray{transform-box:fill-box;transform-origin:center;animation:hkRayTwinkle 1.6s ease-in-out infinite}.hk-ray-1{animation-delay:0s}.hk-ray-2{animation-delay:.25s}.hk-ray-3{animation-delay:.5s}.hk-thought-bubble{transform-origin:155px 45px;animation:hkBubbleFloat 2.8s ease-in-out infinite}.hk-dot{animation:hkDotWave 1.35s ease-in-out infinite}.hk-dot-1{animation-delay:0s}.hk-dot-2{animation-delay:.18s}.hk-dot-3{animation-delay:.36s}.hk-think-hand{transform-origin:100px 175px;animation:hkThinkTap 3s ease-in-out infinite}.hk-cheer-left{transform-origin:78px 172px;animation:hkCheerPump .72s ease-in-out infinite alternate}.hk-cheer-right{transform-origin:132px 158px;animation:hkCheerPump .72s ease-in-out .18s infinite alternate}.hk-eyes-blink{transform-box:fill-box;transform-origin:center;transition:transform .08s ease}.hk-eyes-blink.blinking{transform:scaleY(.08)}.hk-pupils{transition:transform .14s ease-out}.hk-sparkle-layer{position:absolute;inset:0;pointer-events:none;overflow:visible}.hk-particle{position:absolute;left:50%;top:50%;width:10px;height:10px;border-radius:50%;border:1.5px solid #26231F;pointer-events:none;animation:hkBurst .65s cubic-bezier(.16,1,.3,1) forwards}@keyframes hkFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}@keyframes hkHeadGentle{0%,100%{transform:rotate(0)}50%{transform:rotate(1.6deg)}}@keyframes hkRayTwinkle{0%,100%{opacity:.55;transform:scale(.86)}50%{opacity:1;transform:scale(1.16)}}@keyframes hkBubbleFloat{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-4px) rotate(2deg)}}@keyframes hkDotWave{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-5px)}}@keyframes hkThinkTap{0%,100%{transform:rotate(0)}50%{transform:rotate(-3deg) translateY(-1.5px)}}@keyframes hkCheerPump{0%{transform:translateY(2px) rotate(-3deg)}100%{transform:translateY(-7px) rotate(4deg)}}@keyframes hkStatePop{0%{transform:scale(.76) rotate(-8deg);opacity:.65}55%{transform:scale(1.1) rotate(4deg);opacity:1}100%{transform:scale(1) rotate(0);opacity:1}}@keyframes hkSquashJump{0%{transform:scale(1,1) translateY(0)}18%{transform:scale(1.14,.84) translateY(6px)}48%{transform:scale(.92,1.12) translateY(-16px)}74%{transform:scale(1.05,.96) translateY(2px)}100%{transform:scale(1,1) translateY(0)}}@keyframes hkBurst{0%{opacity:1;transform:translate(-50%,-50%) translate(0,0) scale(.5) rotate(0)}100%{opacity:0;transform:translate(-50%,-50%) translate(var(--dx),var(--dy)) scale(1.15) rotate(140deg)}}@media (prefers-reduced-motion:reduce){.hk-root *{animation:none!important;transition:none!important}}</style><div class="hk-root" tabindex="0" role="button" aria-label="Maskot Interaktif Hikmahku Hub"><div class="hk-tilt-layer"><div class="hk-float-layer"><div class="hk-state-layer"></div></div></div><div class="hk-sparkle-layer"></div></div>`;
+        this._root = this.shadowRoot.querySelector('.hk-root'); this._tiltLayer = this.shadowRoot.querySelector('.hk-tilt-layer'); this._stateLayer = this.shadowRoot.querySelector('.hk-state-layer'); this._sparkleLayer = this.shadowRoot.querySelector('.hk-sparkle-layer');
+        this._root.addEventListener('pointerleave', this._boundPointerLeave); this._root.addEventListener('click', this._boundClick);
+        this._root.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.triggerBounce(); } });
+        this._applySize(); this._applyReducedMotion(); this._hasRendered = true;
+      }
+      _applySize() { if (this._root) this._root.style.setProperty('--hk-size', this.size + 'px'); }
+      _applyReducedMotion() { if (this._root) this._root.classList.toggle('reduced-motion', this.isReducedMotion); }
+      _renderContent(withTransition) {
+        if (!this._stateLayer) return;
+        this._stateLayer.innerHTML = buildHikmahkuMascotSVG(this.character, this.mood);
+        if (withTransition && !this.isReducedMotion) { this._stateLayer.classList.remove('is-popping', 'is-jumping'); void this._stateLayer.offsetWidth; this._stateLayer.classList.add('is-popping'); }
+      }
+      _handlePointerMove(e) {
+        if (!this.isInteractive || this.isReducedMotion || !this._root) return;
+        const rect = this._root.getBoundingClientRect(), cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2, dx = e.clientX - cx, dy = e.clientY - cy, dist = Math.hypot(dx, dy);
+        if (e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom) {
+          this._tiltLayer.style.transform = `scale(1.07) rotateX(${Math.max(-14, Math.min(14, -(dy / (rect.height / 2)) * 12)).toFixed(1)}deg) rotateY(${Math.max(-14, Math.min(14, (dx / (rect.width / 2)) * 12)).toFixed(1)}deg)`;
+        } else { this._tiltLayer.style.transform = ''; }
+        if (this.mood === 'thinking') { const pupils = this.shadowRoot.querySelector('.hk-pupils'); if (pupils) { if (dist < 420) { const angle = Math.atan2(dy, dx), mag = Math.min(3.4, dist / 65); pupils.style.transform = `translate(${(Math.cos(angle) * mag).toFixed(2)}px, ${(Math.sin(angle) * mag).toFixed(2)}px)`; } else { pupils.style.transform = 'translate(0px, 0px)'; } } }
+      }
+      _handlePointerLeave() { if (this._tiltLayer) this._tiltLayer.style.transform = ''; }
+      _handleClick() { if (!this.isInteractive) return; this.triggerBounce(); this.dispatchEvent(new CustomEvent('mascot-tap', { bubbles: true, detail: { character: this.character, mood: this.mood } })); }
+      triggerBounce() { if (!this._stateLayer) return; if (!this.isReducedMotion) { this._stateLayer.classList.remove('is-popping', 'is-jumping'); void this._stateLayer.offsetWidth; this._stateLayer.classList.add('is-jumping'); this._spawnSparkles(); } }
+      _spawnSparkles() {
+        if (!this._sparkleLayer) return;
+        const colors = ['#F9CE59', '#F7B924', '#75A59C', '#C94A38', '#D9F25A', '#FFFFFF'], count = 10, radiusBase = Math.max(46, this.size * 0.52);
+        for (let i = 0; i < count; i++) {
+          const dot = document.createElement('span'); dot.className = 'hk-particle';
+          const angle = (Math.PI * 2 * i) / count + (Math.random() * 0.45 - 0.22), dist = radiusBase + Math.random() * 26, sizePx = 6 + Math.random() * 6;
+          dot.style.width = sizePx + 'px'; dot.style.height = sizePx + 'px'; dot.style.backgroundColor = colors[i % colors.length]; dot.style.borderRadius = i % 2 === 0 ? '50%' : '3px';
+          dot.style.setProperty('--dx', (Math.cos(angle) * dist).toFixed(1) + 'px'); dot.style.setProperty('--dy', (Math.sin(angle) * dist).toFixed(1) + 'px');
+          this._sparkleLayer.appendChild(dot); setTimeout(() => dot.remove(), 680);
+        }
+      }
+      _startBlinkLoop() {
+        const schedule = () => {
+          this._blinkTimer = setTimeout(() => {
+            if (this.mood === 'thinking' && !this.isReducedMotion) { const eyes = this.shadowRoot.querySelector('.hk-eyes-blink'); if (eyes) { eyes.classList.add('blinking'); setTimeout(() => eyes.classList.remove('blinking'), 130); } }
+            schedule();
+          }, 3000 + Math.random() * 2400);
+        };
+        schedule();
+      }
+    }
+    if (!customElements.get('hikmahku-mascot')) { customElements.define('hikmahku-mascot', HikmahkuMascot); }
+
+    // =========================================================================
+    // 3. SPOTLIGHT PRODUCT TOUR ENGINE
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) lucide.createIcons();
+
+      const spotlightEl = document.getElementById('tour-spotlight');
+      const hitAreaEl = document.getElementById('tour-target-hitarea');
+      const popoverEl = document.getElementById('tour-popover');
+      const mascotWrapEl = document.getElementById('tour-mascot-wrap');
+      const mascotStageEl = document.getElementById('tour-mascot-stage');
+      const minimalIconEl = document.getElementById('tour-minimal-icon');
+      const stepBadgeEl = document.getElementById('tour-step-badge');
+      const stepDotsEl = document.getElementById('tour-step-dots');
+      const stepTitleEl = document.getElementById('tour-step-title');
+      const stepBodyEl = document.getElementById('tour-step-body');
+      const prevBtn = document.getElementById('tour-prev-btn');
+      const nextBtn = document.getElementById('tour-next-btn');
+      const nextLabel = document.getElementById('tour-next-label');
+      const skipBtn = document.getElementById('tour-skip-btn');
+      const closeBtn = document.getElementById('tour-close-btn');
+      const replayBtn = document.getElementById('tour-replay-btn');
+      const toastEl = document.getElementById('tour-toast');
+
+      let activeIndex = 0;
+      let isOpen = false;
+      let prevTarget = null;
+
+      function renderDots(idx) {
+        stepDotsEl.innerHTML = TOUR_CONFIG.steps.map((_, i) => {
+          const active = i === idx;
+          return `<span class="h-2 rounded-full border border-light-outline dark:border-dark-outline transition-all duration-300 ${active ? 'w-6 bg-accent' : 'w-2 bg-light-surface-variant dark:bg-dark-surface-variant'}"></span>`;
+        }).join('');
+      }
+
+      function positionTour(step, target) {
+        const rect = target.getBoundingClientRect();
+        const pad = 6;
+        const top = Math.max(4, rect.top - pad);
+        const left = Math.max(4, rect.left - pad);
+        const width = rect.width + pad * 2;
+        const height = rect.height + pad * 2;
+
+        spotlightEl.style.top = `${top}px`;
+        spotlightEl.style.left = `${left}px`;
+        spotlightEl.style.width = `${width}px`;
+        spotlightEl.style.height = `${height}px`;
+
+        hitAreaEl.style.top = `${top}px`;
+        hitAreaEl.style.left = `${left}px`;
+        hitAreaEl.style.width = `${width}px`;
+        hitAreaEl.style.height = `${height}px`;
+
+        // Adaptive Popover Coordinates (clamped to viewport, mobile bottom-anchored)
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const popRect = popoverEl.getBoundingClientRect();
+        const popW = popRect.width || 420;
+        const popH = popRect.height || 230;
+        const gap = 14;
+
+        if (vw < 640) {
+          popoverEl.style.left = '16px';
+          popoverEl.style.top = `${Math.max(16, vh - popH - 16)}px`;
+          return;
+        }
+
+        let popTop = rect.bottom + gap;
+        let popLeft = rect.left;
+
+        if (step.placement === 'right' && rect.right + gap + popW < vw - 16) {
+          popLeft = rect.right + gap;
+          popTop = Math.min(Math.max(16, rect.top), vh - popH - 16);
+        } else {
+          if (popTop + popH > vh - 16) {
+            popTop = Math.max(16, rect.top - popH - gap);
+          }
+          popLeft = Math.min(Math.max(16, popLeft), vw - popW - 16);
+        }
+
+        popoverEl.style.top = `${popTop}px`;
+        popoverEl.style.left = `${popLeft}px`;
+      }
+
+      async function goToStep(idx) {
+        const steps = TOUR_CONFIG.steps;
+        if (idx < 0 || idx >= steps.length) return;
+        activeIndex = idx;
+        const step = steps[idx];
+
+        if (prevTarget) {
+          prevTarget.classList.remove('ring-2', 'ring-accent');
+        }
+
+        const target = document.querySelector(step.target);
+        if (!target) return;
+        prevTarget = target;
+
+        if (typeof step.onBeforeStep === 'function') {
+          await step.onBeforeStep(target, step);
+        }
+
+        target.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+
+        // Update Content
+        stepBadgeEl.textContent = `${idx + 1}/${steps.length}`;
+        stepTitleEl.textContent = step.title;
+        stepBodyEl.textContent = step.body;
+        prevBtn.classList.toggle('invisible', idx === 0);
+        nextLabel.textContent = idx === steps.length - 1 ? 'Mulai Bekerja' : 'Lanjut';
+        renderDots(idx);
+
+        // Mascot vs Minimalist Mode
+        if (TOUR_CONFIG.mascotEnabled) {
+          mascotWrapEl.classList.remove('hidden');
+          minimalIconEl.classList.add('hidden');
+          if (step.mascotSrc) {
+            mascotStageEl.innerHTML = `<img src="${step.mascotSrc}" alt="Maskot Hikmahku Hub" class="w-full h-full object-contain">`;
+          } else {
+            let mascotEl = mascotStageEl.querySelector('hikmahku-mascot');
+            if (!mascotEl) {
+              mascotStageEl.innerHTML = `<hikmahku-mascot character="${step.mascotCharacter || 'boy'}" mood="${step.mascotMood || 'happy'}" size="88" interactive="true"></hikmahku-mascot>`;
+            } else {
+              mascotEl.setAttribute('character', step.mascotCharacter || 'boy');
+              mascotEl.setAttribute('mood', step.mascotMood || 'happy');
+            }
+          }
+        } else {
+          mascotWrapEl.classList.add('hidden');
+          minimalIconEl.classList.remove('hidden');
+          minimalIconEl.innerHTML = `<i data-lucide="${step.icon || 'compass'}" class="w-3.5 h-3.5" aria-hidden="true"></i>`;
+          if (window.lucide) lucide.createIcons();
+        }
+
+        spotlightEl.classList.remove('hidden');
+        popoverEl.classList.remove('hidden');
+        hitAreaEl.classList.toggle('hidden', !TOUR_CONFIG.allowTargetClick);
+
+        requestAnimationFrame(() => positionTour(step, target));
+        if (typeof step.onEnterStep === 'function') {
+          step.onEnterStep(target, step);
+        }
+      }
+
+      function openTour(startIndex = 0) {
+        isOpen = true;
+        toastEl.classList.add('hidden');
+        goToStep(startIndex);
+      }
+
+      function closeTour(completed = false) {
+        isOpen = false;
+        spotlightEl.classList.add('hidden');
+        popoverEl.classList.add('hidden');
+        hitAreaEl.classList.add('hidden');
+        if (prevTarget) prevTarget.classList.remove('ring-2', 'ring-accent');
+        try { localStorage.setItem(TOUR_CONFIG.storageKey, '1'); } catch (_) {}
+        if (completed) {
+          toastEl.classList.remove('hidden');
+          setTimeout(() => toastEl.classList.add('hidden'), 4000);
+        }
+      }
+
+      nextBtn.addEventListener('click', () => {
+        if (activeIndex < TOUR_CONFIG.steps.length - 1) {
+          goToStep(activeIndex + 1);
+        } else {
+          closeTour(true);
+        }
+      });
+
+      prevBtn.addEventListener('click', () => {
+        if (activeIndex > 0) goToStep(activeIndex - 1);
+      });
+
+      hitAreaEl.addEventListener('click', () => {
+        if (!TOUR_CONFIG.allowTargetClick) return;
+        if (activeIndex < TOUR_CONFIG.steps.length - 1) goToStep(activeIndex + 1);
+        else closeTour(true);
+      });
+
+      skipBtn.addEventListener('click', () => closeTour(false));
+      closeBtn.addEventListener('click', () => closeTour(false));
+      replayBtn?.addEventListener('click', () => openTour(0));
+
+      window.addEventListener('resize', () => {
+        if (isOpen && prevTarget) positionTour(TOUR_CONFIG.steps[activeIndex], prevTarget);
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (isOpen) {
+          if (e.key === 'Escape') closeTour(false);
+          else if (e.key === 'ArrowRight') nextBtn.click();
+          else if (e.key === 'ArrowLeft' && activeIndex > 0) prevBtn.click();
+        }
+      });
+
+      // Sidebar Toggle & Theme Toggle
+      const sidebar = document.getElementById('workspace-sidebar');
+      const backdrop = document.getElementById('sidebar-backdrop');
+      const openBtn = document.getElementById('open-sidebar-btn');
+      const closeSidebarBtn = document.getElementById('close-sidebar-btn');
+      const setSidebar = (open) => {
+        sidebar.classList.toggle('-translate-x-full', !open);
+        backdrop.classList.toggle('hidden', !open);
+        openBtn.setAttribute('aria-expanded', String(open));
+      };
+      openBtn?.addEventListener('click', () => setSidebar(true));
+      closeSidebarBtn?.addEventListener('click', () => setSidebar(false));
+      backdrop?.addEventListener('click', () => setSidebar(false));
+
+      const themeBtn = document.getElementById('theme-toggle-btn');
+      themeBtn?.addEventListener('click', () => {
+        const root = document.documentElement;
+        const isDark = root.classList.contains('dark');
+        root.classList.toggle('dark', !isDark);
+        root.classList.toggle('light', isDark);
+      });
+
+      // Start Tour
+      if (TOUR_CONFIG.autoStartOnLoad) {
+        openTour(0);
+      }
+    });
+  </script>
+
+
+</body></html>

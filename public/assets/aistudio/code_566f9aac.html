@@ -1,0 +1,460 @@
+<!DOCTYPE html><html lang="id" class="light"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Task Tracker — Hikmahku Hub (Mobile)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#D4F33D',
+        'on-accent': '#0E2A1E',
+        'chip-beranda': '#D4F33D',
+        'chip-tracker': '#BAE6FD',
+        'chip-kanban': '#FED7AA',
+        'chip-dokumen': '#E9D5FF',
+        'chip-aktivitas': '#FDE68A',
+        'chip-admin': '#BBF7D0',
+        'light-primary': '#0E2A1E',
+        'light-on-primary': '#FFFFFF',
+        'light-background': '#F4F7F3',
+        'light-on-background': '#0E2A1E',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#0E2A1E',
+        'light-surface-variant': '#E9EFE8',
+        'light-on-surface-variant': '#2D4238',
+        'light-helper': '#4A6156',
+        'light-outline': '#0E2A1E',
+        'light-focus': '#0E2A1E',
+        'light-accent-soft': '#F2FCD0',
+        'light-on-accent-soft': '#0E2A1E',
+        'light-success-soft': '#D1FAE5',
+        'light-on-success-soft': '#064E3B',
+        'light-warning-soft': '#FEF3C7',
+        'light-on-warning-soft': '#78350F',
+        'light-danger-soft': '#FFE4E6',
+        'light-on-danger-soft': '#881337',
+        'light-info-soft': '#E0F2FE',
+        'light-on-info-soft': '#075985',
+        'dark-primary': '#D4F33D',
+        'dark-on-primary': '#0E2A1E',
+        'dark-background': '#1C2A24',
+        'dark-on-background': '#F4F7F3',
+        'dark-surface': '#24352E',
+        'dark-on-surface': '#F4F7F3',
+        'dark-surface-variant': '#2E433A',
+        'dark-on-surface-variant': '#D6E2DC',
+        'dark-forest': '#16221D',
+        'dark-helper': '#A3B8AE',
+        'dark-outline': '#425E51',
+        'dark-focus': '#D4F33D',
+        'dark-accent-soft': '#2B3F24',
+        'dark-on-accent-soft': '#D4F33D',
+        'dark-success-soft': '#164639',
+        'dark-on-success-soft': '#A7F3D0',
+        'dark-warning-soft': '#4A2B11',
+        'dark-on-warning-soft': '#FDE68A',
+        'dark-danger-soft': '#52182A',
+        'dark-on-danger-soft': '#FECDD3',
+        'dark-info-soft': '#143B52',
+        'dark-on-info-soft': '#BAE6FD',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '18px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.72px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.56px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.56px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.44px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.36px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', fontWeight: '700' }],
+        'body-lg': ['15px', { lineHeight: '22px', fontWeight: '500' }],
+        'body-md': ['14px', { lineHeight: '21px', fontWeight: '500' }],
+        'body-sm': ['12px', { lineHeight: '18px', fontWeight: '600' }],
+        'label-lg': ['14px', { lineHeight: '20px', fontWeight: '700' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '700' }],
+        'mono-lg': ['24px', { lineHeight: '30px', fontWeight: '700' }],
+        'mono-md': ['13px', { lineHeight: '18px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'sidebar-slide': '240ms',
+        'theme-radial': '460ms',
+        'progress-ring': '600ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'sidebar-slide': '0ms',
+        'theme-radial': '0ms',
+        'progress-ring': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'sidebar-slide': 'cubic-bezier(0.2, 0, 0, 1)',
+        'theme-radial': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'progress-ring': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    .nb-shadow-sm { box-shadow: 2px 2px 0px #0E2A1E; }
+    .nb-shadow-md { box-shadow: 3px 3px 0px #0E2A1E; }
+  </style>
+</head>
+<body class="font-body bg-light-background text-light-on-background antialiased">
+  <div class="min-h-[884px] pb-28 flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Top Slim Brand Header -->
+    <header class="sticky top-0 z-30 h-12 px-4 bg-light-primary text-light-on-primary border-b-2 border-light-outline flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="w-7 h-7 rounded-sm bg-light-surface text-blue-700 border border-light-outline inline-flex items-center justify-center shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 370.734 590.291" class="w-4 h-4" aria-hidden="true">
+            <polygon points="133.41,173.962 133.41,582.791 213.052,540.315 213.052,375.722 298.383,327.178 299.521,490.634 363.234,454.605 363.234,45.018 297.245,80.667 294.97,252.846 213.052,299.872 213.052,127.694" fill="currentColor" stroke="currentColor" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"></polygon>
+            <polyline points="291.936,37.433 91.693,155 91.693,553.21" fill="none" stroke="currentColor" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"></polyline>
+            <path d="M67.421 472.809 L7.5 494.047 L7.5 95.079 L263.871 10.886 C319.208 0.633 350.145 14.137 363.234 45.018 L297.245 80.667" fill="none" stroke="currentColor" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"></path>
+          </svg>
+        </span>
+        <span class="font-title text-title-md text-light-on-primary truncate font-bold tracking-tight">Hikmahku Hub</span>
+      </div>
+      <button type="button" aria-label="Ganti tema" class="inline-flex items-center justify-center w-8 h-8 rounded-sm bg-dark-surface-variant text-light-on-primary border border-dark-outline shrink-0">
+        <i data-lucide="sun-moon" class="w-4 h-4" aria-hidden="true"></i>
+      </button>
+    </header>
+
+    <main class="flex-1 px-4 py-5 flex flex-col gap-4">
+      <!-- 1. Top Page Header & Actions -->
+      <section class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-background truncate">Task Tracker</h1>
+          <span id="live-task-count" class="font-mono text-mono-md tabular-nums px-2.5 py-0.5 rounded-full bg-light-surface border border-light-outline text-light-on-surface font-bold shrink-0">202</span>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" id="csv-export-btn" aria-label="Ekspor CSV" class="w-10 h-10 rounded-full bg-light-surface border-2 border-light-outline nb-shadow-sm inline-flex items-center justify-center">
+            <i data-lucide="file-spreadsheet" class="w-4 h-4" aria-hidden="true"></i>
+          </button>
+          <button type="button" data-open-create-drawer class="inline-flex items-center gap-1 min-h-[40px] px-3 py-2 rounded-full bg-accent text-on-accent border-2 border-light-outline nb-shadow-sm font-label text-label-sm whitespace-nowrap">
+            <i data-lucide="plus" class="w-4 h-4" aria-hidden="true"></i>
+            <span>Tugas</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Segmented View Mode Switcher -->
+      <div class="flex items-center gap-2">
+        <div role="group" aria-label="Mode tampilan Task Tracker" class="flex-1 grid grid-cols-2 p-1 rounded-full bg-light-surface border-2 border-light-outline nb-shadow-sm">
+          <button type="button" id="mode-table-btn" aria-pressed="true" class="min-h-9 px-3 py-1 rounded-full bg-light-primary text-accent font-label text-label-sm inline-flex items-center justify-center gap-1.5">
+            <i data-lucide="table-2" class="w-3.5 h-3.5" aria-hidden="true"></i>
+            <span>Tabel</span>
+          </button>
+          <button type="button" id="mode-kanban-btn" aria-pressed="false" class="min-h-9 px-3 py-1 rounded-full text-light-on-surface font-label text-label-sm inline-flex items-center justify-center gap-1.5">
+            <i data-lucide="kanban" class="w-3.5 h-3.5" aria-hidden="true"></i>
+            <span>Kanban</span>
+          </button>
+        </div>
+        <button type="button" id="kanban-density-btn" class="hidden min-h-10 px-3 py-1.5 rounded-full bg-light-surface border-2 border-light-outline font-label text-label-sm whitespace-nowrap">
+          <span id="kanban-density-label">Ringkas</span>
+        </button>
+      </div>
+
+      <!-- 2. Quick Preset Chips -->
+      <div class="flex items-center gap-2 overflow-x-auto pb-0.5">
+        <button type="button" data-preset="mine" class="preset-chip min-h-9 px-3 py-1 rounded-full bg-light-surface text-light-on-surface border-2 border-light-outline font-label text-label-sm whitespace-nowrap shrink-0">Tugas Saya</button>
+        <button type="button" data-preset="urgent" class="preset-chip min-h-9 px-3 py-1 rounded-full bg-light-surface text-light-on-surface border-2 border-light-outline font-label text-label-sm whitespace-nowrap shrink-0">Urgent</button>
+        <button type="button" data-preset="active" class="preset-chip min-h-9 px-3 py-1 rounded-full bg-light-surface text-light-on-surface border-2 border-light-outline font-label text-label-sm whitespace-nowrap shrink-0">Sedang Berjalan</button>
+        <button type="button" data-preset="all" class="preset-chip min-h-9 px-3 py-1 rounded-full bg-light-primary text-accent border-2 border-light-outline font-label text-label-sm whitespace-nowrap shrink-0">Semua</button>
+      </div>
+
+      <!-- Search & Precision Filter Strip -->
+      <section aria-label="Filter tugas mobile" class="p-3 rounded-md bg-light-surface border-2 border-light-outline nb-shadow-sm flex flex-col gap-2">
+        <div class="relative flex items-center">
+          <i data-lucide="search" class="w-4 h-4 absolute left-3 text-light-helper pointer-events-none" aria-hidden="true"></i>
+          <input id="filter-search" type="search" placeholder="Cari nama tugas atau personel..." class="w-full min-h-10 pl-9 pr-3 py-1.5 rounded-DEFAULT bg-light-surface border-2 border-light-outline font-body text-body-sm">
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <select id="filter-personel" aria-label="Filter Personel" class="w-full min-h-10 px-2.5 py-1.5 rounded-DEFAULT bg-light-surface border-2 border-light-outline font-body text-body-sm">
+            <option value>Personel</option>
+            <option>Arsep Ladisar</option><option>Shafar</option><option>Septian</option><option>fadhilah ramadhana</option><option>Zuhri</option><option>Aisyah Putri</option>
+          </select>
+          <select id="filter-jenis" aria-label="Filter Jenis Tugas" class="w-full min-h-10 px-2.5 py-1.5 rounded-DEFAULT bg-light-surface border-2 border-light-outline font-body text-body-sm">
+            <option value>Jenis Tugas</option>
+            <option>Animasi</option><option>Footage</option><option>Gambar</option><option>Simulasi Interaktif</option>
+          </select>
+          <select id="filter-prioritas" aria-label="Filter Prioritas" class="w-full min-h-10 px-2.5 py-1.5 rounded-DEFAULT bg-light-surface border-2 border-light-outline font-body text-body-sm">
+            <option value>Prioritas</option>
+            <option>URGENT</option><option>HIGH</option><option>MEDIUM</option><option>LOW</option>
+          </select>
+          <select id="filter-modul" aria-label="Filter Modul" class="w-full min-h-10 px-2.5 py-1.5 rounded-DEFAULT bg-light-surface border-2 border-light-outline font-body text-body-sm">
+            <option value>Modul</option>
+            <option value="Ya">Ya</option><option value="Tidak">Tidak</option>
+          </select>
+        </div>
+      </section>
+
+      <!-- 3. VIEW MODE A — MOBILE STACKED CARD VIEW (DEFAULT) -->
+      <section id="table-view-section" aria-label="Daftar tugas mobile" class="flex flex-col gap-3">
+        <div id="mobile-cards-list" class="flex flex-col gap-3"></div>
+        <footer class="flex items-center justify-between gap-2 pt-2">
+          <span class="font-mono text-mono-md tabular-nums text-light-helper">Hal 1/9 (25/hal)</span>
+          <div class="flex items-center gap-2">
+            <button type="button" disabled class="min-h-10 px-3.5 py-1.5 rounded-full bg-light-surface text-light-helper border border-light-outline cursor-not-allowed font-label text-label-sm">Prev</button>
+            <button type="button" class="min-h-10 px-3.5 py-1.5 rounded-full bg-light-surface text-light-on-surface border-2 border-light-outline font-label text-label-sm">Next</button>
+          </div>
+        </footer>
+      </section>
+
+      <!-- 4. VIEW MODE B — COMPACT KANBAN VIEW (4 COLUMNS) -->
+      <section id="kanban-view-section" aria-label="Papan Kanban mobile" class="hidden flex flex-col gap-4">
+        <div class="rounded-lg bg-light-surface border-2 border-light-outline nb-shadow-sm overflow-hidden">
+          <div class="px-3.5 py-2.5 bg-light-surface-variant border-b-2 border-light-outline flex items-center justify-between"><h2 class="font-headline text-title-md">TO DO</h2><span id="count-todo" class="font-mono text-mono-md tabular-nums px-2 py-0.5 rounded-full bg-light-surface border border-light-outline">0</span></div>
+          <div id="col-todo-cards" class="p-3 max-h-72 overflow-y-auto flex flex-col gap-2.5"></div>
+        </div>
+        <div class="rounded-lg bg-light-surface border-2 border-light-outline nb-shadow-sm overflow-hidden">
+          <div class="px-3.5 py-2.5 bg-light-accent-soft border-b-2 border-light-outline flex items-center justify-between"><h2 class="font-headline text-title-md">IN PROGRESS</h2><span id="count-progress" class="font-mono text-mono-md tabular-nums px-2 py-0.5 rounded-full bg-light-surface border border-light-outline">0</span></div>
+          <div id="col-progress-cards" class="p-3 max-h-80 overflow-y-auto flex flex-col gap-2.5"></div>
+        </div>
+        <div class="rounded-lg bg-light-surface border-2 border-light-outline nb-shadow-sm overflow-hidden">
+          <div class="px-3.5 py-2.5 bg-chip-dokumen border-b-2 border-light-outline flex items-center justify-between"><h2 class="font-headline text-title-md">IN REVIEW</h2><span id="count-review" class="font-mono text-mono-md tabular-nums px-2 py-0.5 rounded-full bg-light-surface border border-light-outline">0</span></div>
+          <div id="col-review-cards" class="p-3 max-h-72 overflow-y-auto flex flex-col gap-2.5"></div>
+        </div>
+        <div class="rounded-lg bg-light-surface border-2 border-light-outline nb-shadow-sm overflow-hidden">
+          <div class="px-3.5 py-2.5 bg-light-surface-variant border-b-2 border-light-outline flex items-center justify-between"><h2 class="font-headline text-title-md">DONE</h2><span id="count-done" class="font-mono text-mono-md tabular-nums px-2 py-0.5 rounded-full bg-light-surface border border-light-outline">0</span></div>
+          <div id="col-done-cards" class="p-3 max-h-72 overflow-y-auto flex flex-col gap-2.5"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav aria-label="Navigasi bawah mobile" class="fixed bottom-3 inset-x-3 z-40 h-16 px-2 rounded-lg bg-light-surface border-2 border-light-outline nb-shadow-md grid grid-cols-5 items-center">
+      <a href="#beranda" class="min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-light-helper"><i data-lucide="home" class="w-4 h-4" aria-hidden="true"></i><span class="font-label text-label-sm">Beranda</span></a>
+      <a href="#tracker" class="min-h-[44px] py-1 flex flex-col items-center justify-center gap-0.5 rounded-md bg-accent text-on-accent border border-light-outline"><i data-lucide="table-2" class="w-4 h-4" aria-hidden="true"></i><span class="font-label text-label-sm">Tracker</span></a>
+      <a href="#dokumen" class="min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-light-helper"><i data-lucide="file-text" class="w-4 h-4" aria-hidden="true"></i><span class="font-label text-label-sm">Dokumen</span></a>
+      <a href="#aktivitas" class="min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-light-helper"><span class="relative inline-flex"><i data-lucide="activity" class="w-4 h-4" aria-hidden="true"></i><span class="w-2 h-2 rounded-full bg-accent border border-light-outline absolute -top-0.5 -right-1" aria-hidden="true"></span></span><span class="font-label text-label-sm">Aktivitas</span></a>
+      <a href="#admin" class="min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-light-helper"><i data-lucide="shield-check" class="w-4 h-4" aria-hidden="true"></i><span class="font-label text-label-sm">Admin</span></a>
+    </nav>
+  </div>
+
+  <!-- 5. Mobile Bottom-Sheet Detail Drawer -->
+  <div id="task-drawer-backdrop" class="hidden fixed inset-0 z-50 bg-light-primary/45 backdrop-blur-sm"></div>
+  <aside id="task-detail-drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-heading" class="hidden fixed inset-x-0 bottom-0 z-[60] max-h-[777px] rounded-t-lg bg-light-surface border-t-2 border-x-2 border-light-outline nb-shadow-md flex flex-col" data-stitch-vh="max-h-[777px]===max-h-[88vh]">
+    <div class="px-4 py-3.5 bg-light-surface-variant border-b-2 border-light-outline flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span id="drawer-priority-badge" class="font-label text-label-sm px-2.5 py-0.5 rounded-full bg-light-danger-soft text-light-on-danger-soft border border-light-outline">URGENT</span>
+        <span id="drawer-heading" class="font-headline text-title-md text-light-on-surface">Detail Tugas</span>
+      </div>
+      <button type="button" id="close-drawer-btn" aria-label="Tutup panel tugas" class="w-9 h-9 rounded-sm bg-light-surface border-2 border-light-outline inline-flex items-center justify-center"><i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i></button>
+    </div>
+
+    <div class="flex-1 overflow-y-auto p-4 flex flex-col gap-4">
+      <div class="flex flex-col gap-1">
+        <label for="drawer-title-input" class="font-label text-label-sm text-light-helper">Judul Tugas</label>
+        <input id="drawer-title-input" type="text" class="w-full min-h-11 px-3 rounded-md bg-light-surface border-2 border-light-outline font-headline text-title-md">
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="flex flex-col gap-1"><label for="drawer-personel-select" class="font-label text-label-sm text-light-helper">Personel</label><select id="drawer-personel-select" class="w-full min-h-10 px-2.5 rounded-DEFAULT bg-light-surface border-2 border-light-outline font-body text-body-sm"><option>Arsep Ladisar</option><option>Shafar</option><option>Septian</option><option>fadhilah ramadhana</option><option>Zuhri</option><option>Aisyah Putri</option></select></div>
+        <div class="flex flex-col gap-1"><label for="drawer-jenis-select" class="font-label text-label-sm text-light-helper">Jenis Tugas</label><select id="drawer-jenis-select" class="w-full min-h-10 px-2.5 rounded-DEFAULT bg-light-surface border-2 border-light-outline font-body text-body-sm"><option>Animasi</option><option>Footage</option><option>Gambar</option><option>Simulasi Interaktif</option></select></div>
+      </div>
+      <div class="p-3.5 rounded-md bg-light-surface-variant border-2 border-light-outline flex flex-col gap-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-label text-label-sm text-light-on-surface">Tahap Produksi</span>
+          <span id="drawer-progress-readout" class="font-mono text-mono-md tabular-nums font-bold px-2.5 py-0.5 rounded-full bg-accent text-on-accent border border-light-outline">75%</span>
+        </div>
+        <div id="drawer-stage-pills" class="flex flex-wrap gap-1.5"></div>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="flex flex-col gap-1"><label for="drawer-date-start" class="font-label text-label-sm text-light-helper">Tanggal Mulai</label><input id="drawer-date-start" type="date" value="2026-11-24" class="w-full min-h-10 px-2.5 rounded-DEFAULT bg-light-surface border-2 border-light-outline font-mono text-mono-md"></div>
+        <div class="flex flex-col gap-1"><label for="drawer-date-due" class="font-label text-label-sm text-light-helper">Tenggat Terbaru</label><input id="drawer-date-due" type="date" value="2026-12-04" class="w-full min-h-10 px-2.5 rounded-DEFAULT bg-light-surface border-2 border-light-outline font-mono text-mono-md"></div>
+      </div>
+      <a href="#drive" class="p-3 rounded-md bg-light-surface border-2 border-light-outline flex items-center justify-between gap-2">
+        <span class="font-label text-label-sm text-light-on-surface">Folder Google Drive (Privat)</span>
+        <span class="font-label text-label-sm px-2.5 py-1 rounded-full bg-light-surface-variant border border-light-outline">Buka</span>
+      </a>
+    </div>
+
+    <div class="px-4 py-3 bg-light-surface-variant border-t-2 border-light-outline flex items-center justify-end gap-2">
+      <button type="button" id="cancel-drawer-btn" class="min-h-10 px-4 py-1.5 rounded-full bg-light-surface border-2 border-light-outline font-label text-label-sm">Batal</button>
+      <button type="button" id="save-drawer-btn" class="min-h-10 px-4 py-1.5 rounded-full bg-accent text-on-accent border-2 border-light-outline font-label text-label-sm">Simpan</button>
+    </div>
+  </aside>
+
+  <script>
+    const TASKS = [
+      { id: 1, personel: 'Arsep Ladisar', initials: 'AL', title: 'Render Scene 04 — Lab Kimia', jenis: 'Animasi', sub: 'Modul Sains SMA', modul: 'Ya', progress: 85, next: 'Finishing', due: '03 Des 2026', priority: 'URGENT', overdue: false, stages: ['Analisis & Desain', 'Asetting', 'Asetting & Editing', 'Editing'] },
+      { id: 2, personel: 'Shafar', initials: 'SH', title: 'Color Grading Footage Studio B', jenis: 'Footage', sub: 'Praktikum Kimia', modul: 'Ya', progress: 60, next: 'Asetting & Editing', due: '01 Des 2026', priority: 'URGENT', overdue: true, stages: ['Analisis & Desain', 'Asetting', 'Editing'] },
+      { id: 3, personel: 'Septian', initials: 'SP', title: 'Uji Interaksi Simulasi Rangkaian Seri', jenis: 'Simulasi Interaktif', sub: 'Lab Virtual Fisika', modul: 'Ya', progress: 75, next: 'Finishing', due: '05 Des 2026', priority: 'HIGH', overdue: false, stages: ['Analisis & Desain', 'Coding', 'Finishing'] },
+      { id: 4, personel: 'Aisyah Putri', initials: 'AP', title: 'Ilustrasi Sampul Modul Biologi Sel', jenis: 'Gambar', sub: 'Infografis Biologi', modul: 'Tidak', progress: 90, next: 'Revisi', due: '04 Des 2026', priority: 'HIGH', overdue: false, stages: ['Analisis & Desain', 'Asetting', 'Finishing', 'Revisi'] },
+      { id: 5, personel: 'fadhilah ramadhana', initials: 'FR', title: 'Rigging Karakter Guru Sains 2D', jenis: 'Animasi', sub: 'Modul Sains SMA', modul: 'Ya', progress: 45, next: 'Asetting & Editing', due: '07 Des 2026', priority: 'MEDIUM', overdue: false, stages: ['Analisis & Desain', 'Asetting'] },
+      { id: 6, personel: 'Zuhri', initials: 'ZH', title: 'Perekaman B-Roll Alat Titrasi', jenis: 'Footage', sub: 'Praktikum Kimia', modul: 'Tidak', progress: 0, next: 'Hold', due: '10 Des 2026', priority: 'LOW', overdue: false, stages: ['Hold'] },
+      { id: 7, personel: 'Arsep Ladisar', initials: 'AL', title: 'Finalisasi Simulasi Hukum Ohm', jenis: 'Simulasi Interaktif', sub: 'Lab Virtual Fisika', modul: 'Ya', progress: 100, next: 'Tugas selesai', due: '28 Nov 2026', priority: 'LOW', overdue: false, stages: ['Analisis & Desain', 'Coding', 'Finishing'] }
+    ];
+    const ALL_STAGES = ['Analisis & Desain', 'Asetting', 'Asetting & Editing', 'Editing', 'Coding', 'Finishing', 'Revisi', 'Hold'];
+    let activePreset = 'all';
+    let kanbanCompact = true;
+
+    const jenisClass = (j) => ({ 'Animasi': 'bg-chip-beranda', 'Footage': 'bg-chip-kanban', 'Gambar': 'bg-chip-dokumen', 'Simulasi Interaktif': 'bg-chip-tracker' }[j] || 'bg-light-surface-variant');
+    const priorityClass = (p) => ({ 'URGENT': 'bg-light-danger-soft text-light-on-danger-soft', 'HIGH': 'bg-light-warning-soft text-light-on-warning-soft', 'MEDIUM': 'bg-light-accent-soft text-light-on-surface', 'LOW': 'bg-light-surface-variant text-light-helper' }[p] || 'bg-light-surface-variant');
+
+    function getFiltered() {
+      const q = document.getElementById('filter-search').value.trim().toLowerCase();
+      const fp = document.getElementById('filter-personel').value;
+      const fj = document.getElementById('filter-jenis').value;
+      const fpr = document.getElementById('filter-prioritas').value;
+      const fm = document.getElementById('filter-modul').value;
+      return TASKS.filter((t) => {
+        if (activePreset === 'mine' && t.personel !== 'Arsep Ladisar') return false;
+        if (activePreset === 'urgent' && t.priority !== 'URGENT') return false;
+        if (activePreset === 'active' && (t.progress === 0 || t.progress === 100)) return false;
+        if (q && !t.title.toLowerCase().includes(q) && !t.personel.toLowerCase().includes(q)) return false;
+        if (fp && t.personel !== fp) return false;
+        if (fj && t.jenis !== fj) return false;
+        if (fpr && t.priority !== fpr) return false;
+        if (fm && t.modul !== fm) return false;
+        return true;
+      });
+    }
+
+    function renderAll() {
+      const list = getFiltered();
+      document.getElementById('live-task-count').textContent = list.length === TASKS.length ? '202' : `${list.length}`;
+
+      document.getElementById('mobile-cards-list').innerHTML = list.map((t) => `
+        <button type="button" data-task-id="${t.id}" class="w-full text-left p-4 rounded-md ${t.overdue ? 'bg-light-danger-soft/40' : 'bg-light-surface'} border-2 border-light-outline nb-shadow-sm flex flex-col gap-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-7 h-7 rounded-full bg-light-primary text-accent border border-light-outline font-mono text-mono-md font-bold inline-flex items-center justify-center shrink-0">${t.initials}</span>
+              <span class="font-label text-label-sm text-light-on-surface font-bold truncate">${t.personel}</span>
+            </div>
+            <span class="px-2.5 py-0.5 rounded-full ${priorityClass(t.priority)} border border-light-outline font-label text-label-sm shrink-0">${t.priority}</span>
+          </div>
+          <h2 class="font-title text-title-md text-light-on-surface leading-snug">${t.title}</h2>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="px-2 py-0.5 rounded-full ${jenisClass(t.jenis)} border border-light-outline font-label text-label-sm">${t.jenis}</span>
+            <span class="px-2 py-0.5 rounded-full bg-light-surface-variant border border-light-outline font-body text-body-sm text-light-helper">${t.sub}</span>
+          </div>
+          <div class="flex items-center justify-between gap-3 pt-1 border-t border-light-outline/15">
+            <div class="flex items-center gap-2 flex-1 max-w-[150px]">
+              <div class="flex-1 h-2 rounded-full bg-light-surface-variant border border-light-outline overflow-hidden"><div class="h-full bg-accent" style="width: ${t.progress}%"></div></div>
+              <span class="font-mono text-mono-md tabular-nums font-bold">${t.progress}%</span>
+            </div>
+            <span class="font-mono text-mono-md tabular-nums text-light-helper">${t.due}</span>
+          </div>
+        </button>
+      `).join('');
+
+      const todo = list.filter((t) => t.progress === 0 || t.stages.includes('Hold'));
+      const prog = list.filter((t) => t.progress > 0 && t.progress < 100 && !t.stages.includes('Hold') && t.next !== 'Finishing' && t.next !== 'Revisi');
+      const rev = list.filter((t) => t.progress > 0 && t.progress < 100 && (t.next === 'Finishing' || t.next === 'Revisi'));
+      const done = list.filter((t) => t.progress === 100).slice(0, 8);
+      document.getElementById('count-todo').textContent = todo.length;
+      document.getElementById('count-progress').textContent = prog.length;
+      document.getElementById('count-review').textContent = rev.length;
+      document.getElementById('count-done').textContent = list.length === TASKS.length ? 196 : done.length;
+
+      const card = (t) => `
+        <button type="button" data-task-id="${t.id}" class="w-full text-left p-3 rounded-md bg-light-surface-variant border-2 border-light-outline flex flex-col gap-1.5">
+          <div class="flex items-center justify-between gap-2"><span class="font-label text-label-sm font-bold truncate">${t.personel}</span><span class="font-label text-label-sm px-2 py-0.5 rounded-full ${t.overdue ? 'bg-light-danger-soft text-light-on-danger-soft' : priorityClass(t.priority)} border border-light-outline">${t.overdue ? 'URGENT • Terlambat' : t.priority}</span></div>
+          <p class="font-title text-title-md line-clamp-2">${t.title}</p>
+          ${kanbanCompact ? '' : `<p class="font-body text-body-sm text-light-helper">Tahap: ${t.next}</p>`}
+          <div class="flex items-center justify-between gap-2"><span class="font-mono text-mono-md tabular-nums font-bold">${t.progress}%</span><span class="font-mono text-mono-md tabular-nums text-light-helper">${t.due}</span></div>
+        </button>
+      `;
+      document.getElementById('col-todo-cards').innerHTML = todo.map(card).join('');
+      document.getElementById('col-progress-cards').innerHTML = prog.map(card).join('');
+      document.getElementById('col-review-cards').innerHTML = rev.map(card).join('');
+      document.getElementById('col-done-cards').innerHTML = done.map(card).join('') + (list.length === TASKS.length ? `<div class="p-2.5 rounded-md border-2 border-dashed border-light-outline text-center font-body text-body-sm text-light-helper">+195 tugas selesai lainnya tersedia di Mode Tabel</div>` : '');
+
+      document.querySelectorAll('[data-task-id]').forEach((el) => {
+        el.addEventListener('click', () => {
+          const t = TASKS.find((x) => x.id === Number(el.dataset.taskId));
+          if (t) openDrawer(t);
+        });
+      });
+    }
+
+    function openDrawer(t) {
+      document.getElementById('drawer-title-input').value = t ? t.title : '';
+      document.getElementById('drawer-personel-select').value = t ? t.personel : 'Arsep Ladisar';
+      document.getElementById('drawer-jenis-select').value = t ? t.jenis : 'Animasi';
+      document.getElementById('drawer-priority-badge').textContent = t ? t.priority : 'MEDIUM';
+      document.getElementById('drawer-heading').textContent = t ? 'Detail Tugas' : 'Tambah Tugas';
+      let stages = t ? [...t.stages] : ['Analisis & Desain'];
+      const drawStages = () => {
+        const pct = stages.includes('Hold') ? 0 : Math.min(100, Math.round((stages.length / 5) * 100));
+        document.getElementById('drawer-progress-readout').textContent = `${pct}%`;
+        document.getElementById('drawer-stage-pills').innerHTML = ALL_STAGES.map((st) => {
+          const on = stages.includes(st);
+          return `<button type="button" data-st="${st}" class="min-h-9 px-2.5 py-1 rounded-full border-2 border-light-outline font-label text-label-sm ${on ? 'bg-light-primary text-accent' : 'bg-light-surface text-light-on-surface'}">${st}</button>`;
+        }).join('');
+        document.querySelectorAll('[data-st]').forEach((b) => b.addEventListener('click', () => {
+          stages = stages.includes(b.dataset.st) ? stages.filter((x) => x !== b.dataset.st) : [...stages, b.dataset.st];
+          drawStages();
+        }));
+      };
+      drawStages();
+      document.getElementById('task-drawer-backdrop').classList.remove('hidden');
+      document.getElementById('task-detail-drawer').classList.remove('hidden');
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) lucide.createIcons();
+      const tBtn = document.getElementById('mode-table-btn'), kBtn = document.getElementById('mode-kanban-btn');
+      const tSec = document.getElementById('table-view-section'), kSec = document.getElementById('kanban-view-section');
+      const dBtn = document.getElementById('kanban-density-btn');
+      const setMode = (m) => {
+        const isT = m === 'table';
+        tSec.classList.toggle('hidden', !isT); kSec.classList.toggle('hidden', isT); dBtn.classList.toggle('hidden', isT);
+        tBtn.classList.toggle('bg-light-primary', isT); tBtn.classList.toggle('text-accent', isT);
+        kBtn.classList.toggle('bg-light-primary', !isT); kBtn.classList.toggle('text-accent', !isT);
+      };
+      tBtn.addEventListener('click', () => setMode('table'));
+      kBtn.addEventListener('click', () => setMode('kanban'));
+      dBtn.addEventListener('click', () => { kanbanCompact = !kanbanCompact; document.getElementById('kanban-density-label').textContent = kanbanCompact ? 'Ringkas' : 'Detail'; renderAll(); });
+
+      document.querySelectorAll('.preset-chip').forEach((c) => c.addEventListener('click', () => {
+        activePreset = c.dataset.preset;
+        document.querySelectorAll('.preset-chip').forEach((x) => { const on = x === c; x.classList.toggle('bg-light-primary', on); x.classList.toggle('text-accent', on); x.classList.toggle('bg-light-surface', !on); });
+        renderAll();
+      }));
+      ['filter-search', 'filter-personel', 'filter-jenis', 'filter-prioritas', 'filter-modul'].forEach((id) => {
+        document.getElementById(id).addEventListener('input', renderAll);
+        document.getElementById(id).addEventListener('change', renderAll);
+      });
+      const close = () => { document.getElementById('task-drawer-backdrop').classList.add('hidden'); document.getElementById('task-detail-drawer').classList.add('hidden'); };
+      document.getElementById('close-drawer-btn').addEventListener('click', close);
+      document.getElementById('cancel-drawer-btn').addEventListener('click', close);
+      document.getElementById('save-drawer-btn').addEventListener('click', close);
+      document.getElementById('task-drawer-backdrop').addEventListener('click', close);
+      document.querySelectorAll('[data-open-create-drawer]').forEach((b) => b.addEventListener('click', () => openDrawer(null)));
+      renderAll();
+    });
+  </script>
+
+</body></html>

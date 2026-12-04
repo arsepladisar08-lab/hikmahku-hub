@@ -1,0 +1,1162 @@
+<!DOCTYPE html><html lang="id" class="light"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Beranda Workspace — Hikmahku Hub (Desktop)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#D4F33D',
+        'on-accent': '#0E2A1E',
+        'chip-beranda': '#D4F33D',
+        'chip-tracker': '#BAE6FD',
+        'chip-kanban': '#FED7AA',
+        'chip-dokumen': '#E9D5FF',
+        'chip-aktivitas': '#FDE68A',
+        'chip-admin': '#BBF7D0',
+        'light-primary': '#0E2A1E',
+        'light-on-primary': '#FFFFFF',
+        'light-background': '#F4F7F3',
+        'light-on-background': '#0E2A1E',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#0E2A1E',
+        'light-surface-variant': '#E9EFE8',
+        'light-on-surface-variant': '#2D4238',
+        'light-helper': '#4A6156',
+        'light-outline': '#0E2A1E',
+        'light-focus': '#0E2A1E',
+        'light-accent-soft': '#F2FCD0',
+        'light-on-accent-soft': '#0E2A1E',
+        'light-success-soft': '#D1FAE5',
+        'light-on-success-soft': '#064E3B',
+        'light-warning-soft': '#FEF3C7',
+        'light-on-warning-soft': '#78350F',
+        'light-danger-soft': '#FFE4E6',
+        'light-on-danger-soft': '#881337',
+        'light-info-soft': '#E0F2FE',
+        'light-on-info-soft': '#075985',
+        'dark-primary': '#D4F33D',
+        'dark-on-primary': '#0E2A1E',
+        'dark-background': '#1C2A24',
+        'dark-on-background': '#F4F7F3',
+        'dark-surface': '#24352E',
+        'dark-on-surface': '#F4F7F3',
+        'dark-surface-variant': '#2E433A',
+        'dark-on-surface-variant': '#D6E2DC',
+        'dark-forest': '#16221D',
+        'dark-helper': '#A3B8AE',
+        'dark-outline': '#425E51',
+        'dark-focus': '#D4F33D',
+        'dark-accent-soft': '#2B3F24',
+        'dark-on-accent-soft': '#D4F33D',
+        'dark-success-soft': '#164639',
+        'dark-on-success-soft': '#A7F3D0',
+        'dark-warning-soft': '#4A2B11',
+        'dark-on-warning-soft': '#FDE68A',
+        'dark-danger-soft': '#52182A',
+        'dark-on-danger-soft': '#FECDD3',
+        'dark-info-soft': '#143B52',
+        'dark-on-info-soft': '#BAE6FD',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '18px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.72px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.56px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.56px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.44px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.36px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', fontWeight: '700' }],
+        'body-lg': ['15px', { lineHeight: '22px', fontWeight: '500' }],
+        'body-md': ['14px', { lineHeight: '21px', fontWeight: '500' }],
+        'body-sm': ['12px', { lineHeight: '18px', fontWeight: '600' }],
+        'label-lg': ['14px', { lineHeight: '20px', fontWeight: '700' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '700' }],
+        'mono-lg': ['24px', { lineHeight: '30px', fontWeight: '700' }],
+        'mono-md': ['13px', { lineHeight: '18px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'sidebar-slide': '240ms',
+        'theme-radial': '460ms',
+        'progress-ring': '600ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'sidebar-slide': '0ms',
+        'theme-radial': '0ms',
+        'progress-ring': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'sidebar-slide': 'cubic-bezier(0.2, 0, 0, 1)',
+        'theme-radial': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'progress-ring': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    .nb-shadow-sm { box-shadow: 2px 2px 0px #0E2A1E; }
+    .nb-shadow-md { box-shadow: 4px 4px 0px #0E2A1E; }
+    .dark .nb-shadow-sm { box-shadow: 2px 2px 0px #08120E; }
+    .dark .nb-shadow-md { box-shadow: 4px 4px 0px #08120E; }
+    .dot-grid-bg {
+      background-image: radial-gradient(rgba(14, 42, 30, 0.14) 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
+    .dark .dot-grid-bg {
+      background-image: radial-gradient(rgba(212, 243, 61, 0.12) 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+      animation: none;
+      mix-blend-mode: normal;
+    }
+    ::view-transition-new(root) { z-index: 9999; }
+    #tour-spotlight {
+      position: fixed;
+      z-index: 60;
+      pointer-events: none;
+      border-radius: 12px;
+      border: 2.5px solid #D4F33D;
+      box-shadow: 0 0 0 9999px rgba(14, 42, 30, 0.62), 0 0 0 6px rgba(212, 243, 61, 0.28);
+      transition: top 380ms cubic-bezier(0.22, 1, 0.36, 1), left 380ms cubic-bezier(0.22, 1, 0.36, 1), width 380ms cubic-bezier(0.22, 1, 0.36, 1), height 380ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms ease;
+    }
+    .dark #tour-spotlight { box-shadow: 0 0 0 9999px rgba(8, 18, 14, 0.72), 0 0 0 6px rgba(212, 243, 61, 0.24); }
+    @keyframes tourPulse { 0%, 100% { transform: scale(1); opacity: 0.75; } 50% { transform: scale(1.06); opacity: 0.15; } }
+    #tour-pulse-ring { position: absolute; inset: -6px; border-radius: 16px; border: 2px solid #D4F33D; animation: tourPulse 1.9s cubic-bezier(0.4, 0, 0.2, 1) infinite; pointer-events: none; }
+    #tour-popover { position: fixed; z-index: 70; transition: top 380ms cubic-bezier(0.22, 1, 0.36, 1), left 380ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms ease, transform 280ms cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes mascotFloat { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-5px); } }
+    @keyframes mascotPop { 0% { transform: scale(0.84) rotate(-4deg); } 60% { transform: scale(1.07) rotate(2deg); } 100% { transform: scale(1) rotate(0deg); } }
+    .mascot-idle { animation: mascotFloat 2.8s ease-in-out infinite; }
+    .mascot-pop { animation: mascotPop 360ms cubic-bezier(0.22, 1, 0.36, 1); }
+    @media (prefers-reduced-motion: reduce) {
+      ::view-transition-old(root), ::view-transition-new(root) { animation: none !important; }
+      #tour-spotlight, #tour-popover, * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
+    }
+  </style>
+<script bis_use="true" type="text/javascript" charset="utf-8" nonce data-dynamic-id="36305da8-08b3-4495-b3a9-58200e9abf03" src="chrome-extension://eppiocemhmnlbhjplcgkofciiegomcon/executors/200.js"></script></head>
+<body class="font-body bg-light-background dark:bg-dark-background text-light-on-background dark:text-dark-on-background antialiased" bis_status="ok" bis_frame_id="1515">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Top Slim Deep Forest Status Bar (44px) -->
+    <header class="sticky top-0 z-30 h-11 px-6 bg-light-primary dark:bg-dark-forest text-light-on-primary border-b-2 border-light-outline dark:border-dark-outline flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <span class="w-7 h-7 rounded-sm bg-light-surface text-blue-700 border border-light-outline inline-flex items-center justify-center shrink-0" title="Hikmahku Hub">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 370.734 590.291" class="w-4 h-4" aria-hidden="true">
+            <polygon points="133.41,173.962 133.41,582.791 213.052,540.315 213.052,375.722 298.383,327.178 299.521,490.634 363.234,454.605 363.234,45.018 297.245,80.667 294.97,252.846 213.052,299.872 213.052,127.694" fill="currentColor" stroke="currentColor" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"></polygon>
+            <polyline points="291.936,37.433 91.693,155 91.693,553.21" fill="none" stroke="currentColor" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"></polyline>
+            <path d="M67.421 472.809 L7.5 494.047 L7.5 95.079 L263.871 10.886 C319.208 0.633 350.145 14.137 363.234 45.018 L297.245 80.667" fill="none" stroke="currentColor" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"></path>
+          </svg>
+        </span>
+        <button type="button" id="open-sidebar-btn" data-tour="sidebar-nav" aria-expanded="false" aria-controls="workspace-sidebar" class="inline-flex items-center gap-2 min-h-[32px] px-2.5 py-1 rounded-sm bg-dark-surface-variant text-light-on-primary border border-dark-outline hover:border-accent focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-dark-focus">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="panel-left" class="lucide lucide-panel-left w-3.5 h-3.5" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"></rect><path d="M9 3v18"></path></svg>
+          <span class="font-label text-label-sm">Menu</span>
+          <kbd class="font-mono text-mono-md text-accent">⌘B</kbd>
+        </button>
+
+        <a href="#tracker" data-tour="tracker-quick" class="inline-flex items-center gap-1.5 min-h-[32px] px-3 py-1 rounded-full bg-dark-surface-variant text-light-on-primary border border-dark-outline hover:border-accent font-label text-label-sm whitespace-nowrap focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-dark-focus">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="table-2" class="lucide lucide-table-2 w-3.5 h-3.5 text-accent" aria-hidden="true"><path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"></path></svg>
+          <span>Task Tracker</span>
+        </a>
+
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-dark-surface text-dark-on-surface-variant border border-dark-outline font-label text-label-sm">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="sparkles" class="lucide lucide-sparkles w-3 h-3 text-accent" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"></path><path d="M20 3v4"></path><path d="M22 5h-4"></path><path d="M4 17v2"></path><path d="M5 18H3"></path></svg>
+          Multimedia &amp; Teknologi
+        </span>
+      </div>
+
+      <div class="flex items-center gap-2">
+        
+
+        <button type="button" id="tour-replay-btn" aria-label="Panduan Fitur" title="Putar ulang panduan tur interaktif" class="inline-flex items-center justify-center w-8 h-8 rounded-sm bg-dark-surface-variant text-light-on-primary border border-dark-outline hover:border-accent focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-dark-focus">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="help-circle" class="lucide lucide-help-circle w-4 h-4 text-accent" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><path d="M12 17h.01"></path></svg>
+        </button>
+
+        <button type="button" aria-label="Muat ulang data workspace" class="inline-flex items-center justify-center w-8 h-8 rounded-sm bg-dark-surface-variant text-light-on-primary border border-dark-outline hover:border-accent focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-dark-focus">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="refresh-cw" class="lucide lucide-refresh-cw w-4 h-4" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path><path d="M8 16H3v5"></path></svg>
+        </button>
+
+        <button type="button" id="theme-toggle-btn" data-tour="theme-toggle" aria-label="Ganti mode tema terang atau gelap" class="inline-flex items-center justify-center w-8 h-8 rounded-sm bg-dark-surface-variant text-light-on-primary border border-dark-outline hover:border-accent focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-dark-focus">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="sun-moon" class="lucide lucide-sun-moon w-4 h-4" aria-hidden="true"><path d="M12 2v2"></path><path d="M13 8.129A4 4 0 0 1 15.873 11"></path><path d="m19 5-1.256 1.256"></path><path d="M20 12h2"></path><path d="M9 8a5 5 0 1 0 7 7 7 7 0 1 1-7-7"></path></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Slide-In Overlay Sidebar (Hidden by Default, 256px) -->
+    <div id="sidebar-backdrop" class="hidden fixed inset-0 z-40 bg-light-primary/40 dark:bg-dark-forest/60 backdrop-blur-sm"></div>
+    <aside id="workspace-sidebar" aria-label="Navigasi utama Hikmahku Hub" class="fixed inset-y-0 left-0 z-50 w-64 bg-light-surface dark:bg-dark-surface border-r-2 border-light-outline dark:border-dark-outline nb-shadow-md p-5 flex flex-col justify-between -translate-x-full transition-transform duration-sidebar-slide ease-sidebar-slide">
+      <div class="flex flex-col gap-5">
+        <div class="flex items-center justify-between pb-4 border-b-2 border-light-surface-variant dark:border-dark-outline">
+          <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-sm bg-light-surface text-blue-700 border-2 border-light-outline inline-flex items-center justify-center">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 370.734 590.291" class="w-5 h-5" aria-hidden="true">
+                <polygon points="133.41,173.962 133.41,582.791 213.052,540.315 213.052,375.722 298.383,327.178 299.521,490.634 363.234,454.605 363.234,45.018 297.245,80.667 294.97,252.846 213.052,299.872 213.052,127.694" fill="currentColor" stroke="currentColor" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"></polygon>
+                <polyline points="291.936,37.433 91.693,155 91.693,553.21" fill="none" stroke="currentColor" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"></polyline>
+                <path d="M67.421 472.809 L7.5 494.047 L7.5 95.079 L263.871 10.886 C319.208 0.633 350.145 14.137 363.234 45.018 L297.245 80.667" fill="none" stroke="currentColor" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"></path>
+              </svg>
+            </span>
+            <span class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface">Hikmahku Hub</span>
+          </div>
+          <button type="button" id="close-sidebar-btn" aria-label="Tutup menu samping" class="w-9 h-9 rounded-sm inline-flex items-center justify-center border border-light-outline dark:border-dark-outline hover:bg-light-surface-variant dark:hover:bg-dark-surface-variant">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="x" class="lucide lucide-x w-4 h-4" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+          </button>
+        </div>
+
+        <nav class="flex flex-col gap-1.5">
+          <a href="#beranda" class="flex items-center gap-3 px-3 py-2 rounded-DEFAULT bg-light-primary text-light-on-primary">
+            <span class="w-7 h-7 rounded-sm bg-chip-beranda border-[1.5px] border-light-outline inline-flex items-center justify-center text-light-on-surface">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="home" class="lucide lucide-home w-4 h-4" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
+            </span>
+            <span class="font-label text-label-lg">Beranda</span>
+          </a>
+          <a href="#tracker" class="flex items-center gap-3 px-3 py-2 rounded-DEFAULT text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-variant dark:hover:bg-dark-surface-variant">
+            <span class="w-7 h-7 rounded-sm bg-chip-tracker border-[1.5px] border-light-outline inline-flex items-center justify-center text-light-on-surface">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="table-2" class="lucide lucide-table-2 w-4 h-4" aria-hidden="true"><path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"></path></svg>
+            </span>
+            <span class="font-label text-label-lg">Task Tracker (Tabel &amp; Kanban)</span>
+          </a>
+          <a href="#dokumen" class="flex items-center gap-3 px-3 py-2 rounded-DEFAULT text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-variant dark:hover:bg-dark-surface-variant">
+            <span class="w-7 h-7 rounded-sm bg-chip-dokumen border-[1.5px] border-light-outline inline-flex items-center justify-center text-light-on-surface">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="file-text" class="lucide lucide-file-text w-4 h-4" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="M10 9H8"></path><path d="M16 13H8"></path><path d="M16 17H8"></path></svg>
+            </span>
+            <span class="font-label text-label-lg">Dokumen</span>
+          </a>
+          <a href="#aktivitas" class="flex items-center gap-3 px-3 py-2 rounded-DEFAULT text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-variant dark:hover:bg-dark-surface-variant">
+            <span class="w-7 h-7 rounded-sm bg-chip-aktivitas border-[1.5px] border-light-outline inline-flex items-center justify-center text-light-on-surface">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="activity" class="lucide lucide-activity w-4 h-4" aria-hidden="true"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"></path></svg>
+            </span>
+            <span class="font-label text-label-lg">Aktivitas</span>
+          </a>
+          <a href="#admin" class="flex items-center gap-3 px-3 py-2 rounded-DEFAULT text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-variant dark:hover:bg-dark-surface-variant">
+            <span class="w-7 h-7 rounded-sm bg-chip-admin border-[1.5px] border-light-outline inline-flex items-center justify-center text-light-on-surface">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="shield-check" class="lucide lucide-shield-check w-4 h-4" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="m9 12 2 2 4-4"></path></svg>
+            </span>
+            <span class="font-label text-label-lg">Admin</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="pt-4 border-t-2 border-light-surface-variant dark:border-dark-outline flex items-center justify-between gap-2">
+        <div class="flex flex-col min-w-0">
+          <span class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface truncate">Arsep Ladisar</span>
+          <span class="font-mono text-mono-md text-light-helper dark:text-dark-helper">LEAD • P4</span>
+        </div>
+        <button type="button" class="min-h-[36px] px-3 py-1 rounded-full bg-light-danger-soft text-light-on-danger-soft border border-light-outline font-label text-label-sm">
+          Keluar
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Full-Width Content Container -->
+    <main class="flex-1 w-full max-w-[1360px] mx-auto px-8 py-7 flex flex-col gap-6">
+      <!-- 1. Personal Greeting Header -->
+      <section aria-label="Sambutan personal workspace" class="flex flex-wrap items-end justify-between gap-4">
+        <div class="flex flex-col gap-2.5">
+          <div>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm inline-flex items-center gap-2 px-3 py-1 rounded-full bg-light-primary dark:bg-dark-forest text-light-on-primary border border-light-outline dark:border-dark-outline">
+              Multimedia &amp; Teknologi • LEAD
+            </span>
+          </div>
+
+          <h1 data-design-text-token="display-lg" class="font-display text-display-lg text-light-on-background dark:text-dark-on-background">
+            Selamat siang, <span class="inline-block px-3 py-0.5 rounded-sm bg-accent text-on-accent border-2 border-light-outline nb-shadow-sm">Arsep Ladisar.</span>
+          </h1>
+
+          <p data-design-text-token="body-lg" class="font-body text-body-lg text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <span class="font-mono tabular-nums font-bold text-light-on-background dark:text-dark-on-background">196</span> dari
+            <span class="font-mono tabular-nums font-bold text-light-on-background dark:text-dark-on-background">202</span> tugas selesai •
+            <span class="font-mono tabular-nums font-bold text-light-on-background dark:text-dark-on-background">6</span> tugas aktif.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3 shrink-0">
+          <a href="#tracker" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center gap-2 min-h-[44px] px-5 py-2 rounded-full bg-accent text-on-accent border-2 border-light-outline nb-shadow-sm font-label text-label-lg whitespace-nowrap hover:-translate-y-0.5 transition-transform duration-state-change">
+            <span>Buka Task Tracker</span>
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="arrow-right" class="lucide lucide-arrow-right w-4 h-4" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
+          </a>
+          <button type="button" data-open-create-drawer class="inline-flex items-center gap-2 min-h-[44px] px-5 py-2 rounded-full bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface border-2 border-light-outline dark:border-dark-outline nb-shadow-sm font-label text-label-lg whitespace-nowrap hover:bg-light-accent-soft transition-colors duration-state-change">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="plus" class="lucide lucide-plus w-4 h-4" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>
+            <span>Tambah Tugas</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 2. Full-Width (12-col) Featured Card — Fokus Produksi Saat Ini -->
+      <article data-tour="progress-ring" aria-label="Fokus Produksi Saat Ini" data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-lg bg-light-surface dark:bg-dark-surface border-2 border-light-outline dark:border-dark-outline nb-shadow-md overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+        <!-- Left 4 Cols: Dot-Grid Progress Ring Panel -->
+        <div class="lg:col-span-4 p-6 bg-light-surface-variant dark:bg-dark-surface-variant dot-grid-bg border-b-2 lg:border-b-0 lg:border-r-2 border-light-outline dark:border-dark-outline flex flex-col items-center justify-center gap-4">
+          <span class="inline-block -rotate-2 px-3 py-1 rounded-full bg-light-primary text-light-on-primary border-2 border-light-outline font-label text-label-sm nb-shadow-sm">
+            Total Selesai
+          </span>
+
+          <div class="relative w-40 h-40 flex items-center justify-center">
+            <svg viewBox="0 0 120 120" class="w-40 h-40 -rotate-90" role="img" aria-label="97 persen tugas tim selesai">
+              <circle cx="60" cy="60" r="50" fill="none" stroke="#FFFFFF" stroke-width="12"></circle>
+              <circle cx="60" cy="60" r="50" fill="none" stroke="#0E2A1E" stroke-width="12" stroke-dasharray="314.16" stroke-dashoffset="0" opacity="0.12"></circle>
+              <circle cx="60" cy="60" r="50" fill="none" stroke="#D4F33D" stroke-width="12" stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="9.42"></circle>
+            </svg>
+            <div class="absolute flex flex-col items-center">
+              <span data-design-text-token="mono-lg" class="font-mono text-mono-lg tabular-nums text-light-on-surface dark:text-dark-on-surface">97%</span>
+              <span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums text-light-helper dark:text-dark-helper">196/202</span>
+            </div>
+          </div>
+          <p class="font-mono text-mono-md tabular-nums text-light-helper dark:text-dark-helper">196/202 • 97% selesai</p>
+        </div>
+
+        <!-- Right 8 Cols: Active Priority Tasks List -->
+        <div class="lg:col-span-8 p-6 flex flex-col gap-4">
+          <div class="flex items-center justify-between gap-3">
+            <h2 data-design-text-token="title-lg" class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface">Fokus Produksi Saat Ini</h2>
+            <span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums px-2.5 py-0.5 rounded-full bg-light-surface-variant dark:bg-dark-surface-variant border border-light-outline dark:border-dark-outline text-light-on-surface dark:text-dark-on-surface">6 aktif</span>
+          </div>
+
+          <div class="flex flex-col gap-2.5">
+            <button type="button" data-open-task-drawer data-task-title="Render Scene 04 — Lab Kimia" data-task-person="Arsep Ladisar" data-task-jenis="Animasi" data-task-sub="Modul Sains SMA" data-task-next="Review Pencahayaan Lead" data-task-date="03 Des 2026" data-task-priority="URGENT" class="w-full text-left p-3.5 rounded-DEFAULT bg-light-accent-soft dark:bg-dark-accent-soft border-2 border-light-outline nb-shadow-sm flex flex-wrap items-center justify-between gap-3 hover:-translate-y-0.5 transition-transform">
+              <div class="flex items-center gap-3 min-w-0 flex-1">
+                <span class="inline-flex items-center gap-2 shrink-0">
+                  <span class="w-8 h-8 rounded-full bg-light-primary text-accent border border-light-outline font-mono text-mono-md font-bold inline-flex items-center justify-center">AL</span>
+                  <span class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface whitespace-nowrap">Arsep Ladisar</span>
+                </span>
+                <div class="flex flex-col min-w-0">
+                  <span class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate">Render Scene 04 — Lab Kimia</span>
+                  <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
+                    <span class="px-2 py-0.5 rounded-full bg-chip-beranda border border-light-outline font-label text-label-sm text-light-on-surface">Animasi</span>
+                    <span class="px-2 py-0.5 rounded-full bg-light-surface border border-light-outline font-body text-body-sm text-light-on-surface">Modul Sains SMA</span>
+                    <span class="font-body text-body-sm text-light-helper dark:text-dark-helper">• Tahap: Review Pencahayaan Lead</span>
+                  </div>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="font-mono text-mono-md tabular-nums text-light-helper dark:text-dark-helper">03 Des 2026</span>
+                <span class="px-2.5 py-0.5 rounded-full bg-light-danger-soft text-light-on-danger-soft border border-light-outline font-label text-label-sm">URGENT</span>
+              </div>
+            </button>
+
+            <button type="button" data-open-task-drawer data-task-title="Color Grading Footage Studio B" data-task-person="Shafar" data-task-jenis="Footage" data-task-sub="Praktikum Kimia" data-task-next="Sinkronisasi Audio Master" data-task-date="01 Des 2026" data-task-priority="URGENT" class="w-full text-left p-3.5 rounded-DEFAULT bg-light-surface-variant dark:bg-dark-surface-variant border-2 border-light-outline dark:border-dark-outline flex flex-wrap items-center justify-between gap-3 hover:bg-light-accent-soft/60 transition-colors">
+              <div class="flex items-center gap-3 min-w-0 flex-1">
+                <span class="inline-flex items-center gap-2 shrink-0">
+                  <span class="w-8 h-8 rounded-full bg-light-surface text-light-on-surface border border-light-outline font-mono text-mono-md font-bold inline-flex items-center justify-center">SH</span>
+                  <span class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface whitespace-nowrap">Shafar</span>
+                </span>
+                <div class="flex flex-col min-w-0">
+                  <span class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate">Color Grading Footage Studio B</span>
+                  <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
+                    <span class="px-2 py-0.5 rounded-full bg-chip-kanban border border-light-outline font-label text-label-sm text-light-on-surface">Footage</span>
+                    <span class="px-2 py-0.5 rounded-full bg-light-surface border border-light-outline font-body text-body-sm text-light-on-surface">Praktikum Kimia</span>
+                    <span class="font-body text-body-sm text-light-helper dark:text-dark-helper">• Tahap: Sinkronisasi Audio Master</span>
+                  </div>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="font-mono text-mono-md tabular-nums text-light-helper dark:text-dark-helper">01 Des 2026</span>
+                <span class="px-2.5 py-0.5 rounded-full bg-light-danger-soft text-light-on-danger-soft border border-light-outline font-label text-label-sm">URGENT</span>
+              </div>
+            </button>
+
+            <button type="button" data-open-task-drawer data-task-title="Uji Interaksi Simulasi Rangkaian Seri" data-task-person="Septian" data-task-jenis="Simulasi Interaktif" data-task-sub="Lab Virtual Fisika" data-task-next="Uji Sentuh Tablet &amp; Mobile" data-task-date="05 Des 2026" data-task-priority="HIGH" class="w-full text-left p-3.5 rounded-DEFAULT bg-light-surface-variant dark:bg-dark-surface-variant border-2 border-light-outline dark:border-dark-outline flex flex-wrap items-center justify-between gap-3 hover:bg-light-accent-soft/60 transition-colors">
+              <div class="flex items-center gap-3 min-w-0 flex-1">
+                <span class="inline-flex items-center gap-2 shrink-0">
+                  <span class="w-8 h-8 rounded-full bg-light-surface text-light-on-surface border border-light-outline font-mono text-mono-md font-bold inline-flex items-center justify-center">SP</span>
+                  <span class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface whitespace-nowrap">Septian</span>
+                </span>
+                <div class="flex flex-col min-w-0">
+                  <span class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate">Uji Interaksi Simulasi Rangkaian Seri</span>
+                  <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
+                    <span class="px-2 py-0.5 rounded-full bg-chip-tracker border border-light-outline font-label text-label-sm text-light-on-surface">Simulasi Interaktif</span>
+                    <span class="px-2 py-0.5 rounded-full bg-light-surface border border-light-outline font-body text-body-sm text-light-on-surface">Lab Virtual Fisika</span>
+                    <span class="font-body text-body-sm text-light-helper dark:text-dark-helper">• Tahap: Uji Sentuh Tablet &amp; Mobile</span>
+                  </div>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="font-mono text-mono-md tabular-nums text-light-helper dark:text-dark-helper">05 Des 2026</span>
+                <span class="px-2.5 py-0.5 rounded-full bg-light-warning-soft text-light-on-warning-soft border border-light-outline font-label text-label-sm">HIGH</span>
+              </div>
+            </button>
+
+            <button type="button" data-open-task-drawer data-task-title="Review Ilustrasi Sampul Modul Fisika" data-task-person="Aisyah Putri" data-task-jenis="Gambar" data-task-sub="Infografis Biologi" data-task-next="Revisi Palet Sampul" data-task-date="05 Des 2026" data-task-priority="HIGH" class="w-full text-left p-3.5 rounded-DEFAULT bg-light-surface-variant dark:bg-dark-surface-variant border-2 border-light-outline dark:border-dark-outline flex flex-wrap items-center justify-between gap-3 hover:bg-light-accent-soft/60 transition-colors">
+              <div class="flex items-center gap-3 min-w-0 flex-1">
+                <span class="inline-flex items-center gap-2 shrink-0">
+                  <span class="w-8 h-8 rounded-full bg-light-surface text-light-on-surface border border-light-outline font-mono text-mono-md font-bold inline-flex items-center justify-center">AP</span>
+                  <span class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface whitespace-nowrap">Aisyah Putri</span>
+                </span>
+                <div class="flex flex-col min-w-0">
+                  <span class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate">Review Ilustrasi Sampul Modul Fisika</span>
+                  <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
+                    <span class="px-2 py-0.5 rounded-full bg-chip-dokumen border border-light-outline font-label text-label-sm text-light-on-surface">Gambar</span>
+                    <span class="px-2 py-0.5 rounded-full bg-light-surface border border-light-outline font-body text-body-sm text-light-on-surface">Infografis Biologi</span>
+                    <span class="font-body text-body-sm text-light-helper dark:text-dark-helper">• Tahap: Revisi Palet Sampul</span>
+                  </div>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="font-mono text-mono-md tabular-nums text-light-helper dark:text-dark-helper">05 Des 2026</span>
+                <span class="px-2.5 py-0.5 rounded-full bg-light-warning-soft text-light-on-warning-soft border border-light-outline font-label text-label-sm">HIGH</span>
+              </div>
+            </button>
+          </div>
+        </div>
+      </article>
+
+      <!-- 3. Compact 4-Card Row (Jenis Tugas Shortcuts) -->
+      <section aria-label="Pintasan 4 Jenis Tugas" class="grid grid-cols-2 lg:grid-cols-4 gap-4 items-stretch">
+        <a href="#tracker?jenis=Animasi" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="h-full p-4 rounded-md bg-light-surface dark:bg-dark-surface border-2 border-light-outline dark:border-dark-outline nb-shadow-sm flex flex-col justify-between gap-3 hover:-translate-y-0.5 hover:bg-light-accent-soft transition-transform duration-state-change">
+          <div class="flex items-center justify-between">
+            <span class="w-8 h-8 rounded-sm bg-chip-beranda border-[1.5px] border-light-outline inline-flex items-center justify-center text-light-on-surface">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="film" class="lucide lucide-film w-4 h-4" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"></rect><path d="M7 3v18"></path><path d="M3 7.5h4"></path><path d="M3 12h18"></path><path d="M3 16.5h4"></path><path d="M17 3v18"></path><path d="M17 7.5h4"></path><path d="M17 16.5h4"></path></svg>
+            </span>
+            <span class="font-mono text-mono-md tabular-nums text-light-helper dark:text-dark-helper">58/60</span>
+          </div>
+          <span class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Animasi</span>
+        </a>
+
+        <a href="#tracker?jenis=Footage" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="h-full p-4 rounded-md bg-light-surface dark:bg-dark-surface border-2 border-light-outline dark:border-dark-outline nb-shadow-sm flex flex-col justify-between gap-3 hover:-translate-y-0.5 hover:bg-light-accent-soft transition-transform duration-state-change">
+          <div class="flex items-center justify-between">
+            <span class="w-8 h-8 rounded-sm bg-chip-kanban border-[1.5px] border-light-outline inline-flex items-center justify-center text-light-on-surface">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="video" class="lucide lucide-video w-4 h-4" aria-hidden="true"><path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"></path><rect x="2" y="6" width="14" height="12" rx="2"></rect></svg>
+            </span>
+            <span class="font-mono text-mono-md tabular-nums text-light-helper dark:text-dark-helper">46/48</span>
+          </div>
+          <span class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Footage</span>
+        </a>
+
+        <a href="#tracker?jenis=Gambar" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="h-full p-4 rounded-md bg-light-surface dark:bg-dark-surface border-2 border-light-outline dark:border-dark-outline nb-shadow-sm flex flex-col justify-between gap-3 hover:-translate-y-0.5 hover:bg-light-accent-soft transition-transform duration-state-change">
+          <div class="flex items-center justify-between">
+            <span class="w-8 h-8 rounded-sm bg-chip-dokumen border-[1.5px] border-light-outline inline-flex items-center justify-center text-light-on-surface">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="image" class="lucide lucide-image w-4 h-4" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"></rect><circle cx="9" cy="9" r="2"></circle><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"></path></svg>
+            </span>
+            <span class="font-mono text-mono-md tabular-nums text-light-helper dark:text-dark-helper">50/50</span>
+          </div>
+          <span class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Gambar</span>
+        </a>
+
+        <a href="#tracker?jenis=Simulasi%20Interaktif" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="h-full p-4 rounded-md bg-light-surface dark:bg-dark-surface border-2 border-light-outline dark:border-dark-outline nb-shadow-sm flex flex-col justify-between gap-3 hover:-translate-y-0.5 hover:bg-light-accent-soft transition-transform duration-state-change">
+          <div class="flex items-center justify-between">
+            <span class="w-8 h-8 rounded-sm bg-chip-tracker border-[1.5px] border-light-outline inline-flex items-center justify-center text-light-on-surface">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="cpu" class="lucide lucide-cpu w-4 h-4" aria-hidden="true"><path d="M12 20v2"></path><path d="M12 2v2"></path><path d="M17 20v2"></path><path d="M17 2v2"></path><path d="M2 12h2"></path><path d="M2 17h2"></path><path d="M2 7h2"></path><path d="M20 12h2"></path><path d="M20 17h2"></path><path d="M20 7h2"></path><path d="M7 20v2"></path><path d="M7 2v2"></path><rect x="4" y="4" width="16" height="16" rx="2"></rect><rect x="8" y="8" width="8" height="8" rx="1"></rect></svg>
+            </span>
+            <span class="font-mono text-mono-md tabular-nums text-light-helper dark:text-dark-helper">42/44</span>
+          </div>
+          <span class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Simulasi Interaktif</span>
+        </a>
+      </section>
+
+      <!-- 4. Media Hiburan & Quotes Motivasi (Pinterest / Instagram Style) -->
+      <section aria-label="Papan Inspirasi dan Quotes Motivasi" class="flex flex-col gap-4">
+        <header class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-col gap-1">
+            <div class="flex items-center gap-2.5">
+              <h2 data-design-text-token="title-lg" class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface">Papan Inspirasi &amp; Quotes</h2>
+              <span class="px-2.5 py-0.5 rounded-full bg-accent text-on-accent border border-light-outline font-label text-label-sm">Moodboard Tim</span>
+            </div>
+            <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Quotes motivasi, referensi visual, dan hiburan ringan di sela produksi.</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- Filter Pills -->
+            <div class="inline-flex items-center gap-1.5 p-1 rounded-full bg-light-surface dark:bg-dark-surface border-2 border-light-outline dark:border-dark-outline" role="group" aria-label="Filter papan inspirasi">
+              <button type="button" data-inspo-filter="all" class="inspo-filter-btn px-3 py-1 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm transition-colors">Semua</button>
+              <button type="button" data-inspo-filter="quotes" class="inspo-filter-btn px-3 py-1 rounded-full text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-variant dark:hover:bg-dark-surface-variant font-label text-label-sm transition-colors">Quotes</button>
+              <button type="button" data-inspo-filter="visual" class="inspo-filter-btn px-3 py-1 rounded-full text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-variant dark:hover:bg-dark-surface-variant font-label text-label-sm transition-colors">Visual</button>
+              <button type="button" data-inspo-filter="hiburan" class="inspo-filter-btn px-3 py-1 rounded-full text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-variant dark:hover:bg-dark-surface-variant font-label text-label-sm transition-colors">Hiburan</button>
+            </div>
+
+            <!-- Layout Switcher (Pinterest Masonry vs Instagram Grid) -->
+            <div class="inline-flex items-center gap-1 p-1 rounded-full bg-light-surface dark:bg-dark-surface border-2 border-light-outline dark:border-dark-outline" role="group" aria-label="Mode tampilan papan">
+              <button type="button" id="inspo-mode-masonry" aria-pressed="true" title="Tampilan Masonry ala Pinterest" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-accent text-on-accent border border-light-outline font-label text-label-sm">
+                <i data-lucide="layout-dashboard" class="w-3.5 h-3.5" aria-hidden="true"></i>
+                <span>Masonry</span>
+              </button>
+              <button type="button" id="inspo-mode-grid" aria-pressed="false" title="Tampilan Grid ala Instagram" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-variant dark:hover:bg-dark-surface-variant font-label text-label-sm">
+                <i data-lucide="grid-2x2" class="w-3.5 h-3.5" aria-hidden="true"></i>
+                <span>Feed IG</span>
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <!-- Masonry / IG Grid Container -->
+        <div id="inspo-board" class="columns-1 sm:columns-2 lg:columns-4 gap-4 space-y-4">
+          <!-- Pin 1: Tall Editorial Quote (Deep Forest) -->
+          <article data-inspo-cat="quotes" class="inspo-card break-inside-avoid rounded-lg bg-light-primary text-light-on-primary border-2 border-light-outline nb-shadow-md p-5 flex flex-col justify-between gap-5 dot-grid-bg">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-0.5 rounded-full bg-accent text-on-accent border border-light-outline font-label text-label-sm">Quotes</span>
+              <i data-lucide="quote" class="w-5 h-5 text-accent shrink-0" aria-hidden="true"></i>
+            </div>
+            <blockquote class="font-headline text-title-lg leading-snug text-light-on-primary">
+              “Detail kecil di setiap frame adalah pembeda antara karya biasa dan karya yang diingat.”
+            </blockquote>
+            <div class="pt-3 border-t border-dark-outline flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-7 h-7 rounded-full bg-accent text-on-accent border border-light-outline font-mono text-mono-md font-bold inline-flex items-center justify-center shrink-0">AL</span>
+                <span class="font-label text-label-sm text-dark-on-surface-variant truncate">Arsep Ladisar</span>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" data-like-btn class="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-dark-surface-variant border border-dark-outline font-mono text-mono-md text-light-on-primary hover:border-accent">
+                  <i data-lucide="heart" class="w-3.5 h-3.5" aria-hidden="true"></i>
+                  <span data-like-count>18</span>
+                </button>
+                <button type="button" data-save-btn aria-label="Simpan kutipan" class="w-7 h-7 rounded-full bg-dark-surface-variant border border-dark-outline inline-flex items-center justify-center text-light-on-primary hover:border-accent">
+                  <i data-lucide="bookmark" class="w-3.5 h-3.5" aria-hidden="true"></i>
+                </button>
+              </div>
+            </div>
+          </article>
+
+          <!-- Pin 2: Instagram-style Visual Moodboard Post -->
+          <article data-inspo-cat="visual" class="inspo-card break-inside-avoid rounded-lg bg-light-surface dark:bg-dark-surface border-2 border-light-outline dark:border-dark-outline nb-shadow-sm overflow-hidden flex flex-col">
+            <div class="px-4 py-3 flex items-center justify-between gap-2 border-b border-light-surface-variant dark:border-dark-outline">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-7 h-7 rounded-full bg-chip-dokumen border border-light-outline font-mono text-mono-md font-bold inline-flex items-center justify-center text-light-on-surface shrink-0">AP</span>
+                <div class="flex flex-col min-w-0">
+                  <span class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface truncate">Aisyah Putri</span>
+                  <span class="font-mono text-mono-md text-light-helper dark:text-dark-helper">2j lalu</span>
+                </div>
+              </div>
+              <span class="px-2 py-0.5 rounded-full bg-chip-dokumen border border-light-outline font-label text-label-sm text-light-on-surface">Visual</span>
+            </div>
+            <div class="p-3 bg-light-surface-variant dark:bg-dark-surface-variant">
+              <div class="aspect-[4/3] rounded-md border-2 border-light-outline bg-light-surface p-3 flex flex-col justify-between">
+                <div class="grid grid-cols-4 gap-2 flex-1">
+                  <div class="rounded-sm bg-light-primary border border-light-outline"></div>
+                  <div class="rounded-sm bg-accent border border-light-outline"></div>
+                  <div class="rounded-sm bg-amber-300 border border-light-outline"></div>
+                  <div class="rounded-sm bg-teal-400 border border-light-outline"></div>
+                </div>
+                <div class="pt-2 flex items-center justify-between">
+                  <span class="font-mono text-mono-md font-bold text-light-on-surface">PALET LAB VIRTUAL</span>
+                  <span class="font-mono text-mono-md text-light-helper">4 warna</span>
+                </div>
+              </div>
+            </div>
+            <div class="p-4 flex flex-col gap-3">
+              <p class="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">Referensi palet warna kontras tinggi untuk modul praktikum Biologi &amp; Kimia.</p>
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <button type="button" data-like-btn class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-light-surface-variant dark:bg-dark-surface-variant border border-light-outline dark:border-dark-outline font-mono text-mono-md hover:bg-light-accent-soft">
+                    <i data-lucide="heart" class="w-3.5 h-3.5" aria-hidden="true"></i>
+                    <span data-like-count>24</span>
+                  </button>
+                  <span class="inline-flex items-center gap-1 font-mono text-mono-md text-light-helper dark:text-dark-helper">
+                    <i data-lucide="message-circle" class="w-3.5 h-3.5" aria-hidden="true"></i> 5
+                  </span>
+                </div>
+                <button type="button" data-save-btn aria-label="Simpan referensi visual" class="w-8 h-8 rounded-full bg-light-surface-variant dark:bg-dark-surface-variant border border-light-outline dark:border-dark-outline inline-flex items-center justify-center hover:bg-accent hover:text-on-accent">
+                  <i data-lucide="bookmark" class="w-3.5 h-3.5" aria-hidden="true"></i>
+                </button>
+              </div>
+            </div>
+          </article>
+
+          <!-- Pin 3: Acid-Lime Motivation Card -->
+          <article data-inspo-cat="quotes" class="inspo-card break-inside-avoid rounded-lg bg-accent text-on-accent border-2 border-light-outline nb-shadow-md p-5 flex flex-col gap-4">
+            <div class="flex items-center justify-between">
+              <span class="px-2.5 py-0.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm">Motivasi</span>
+              <i data-lucide="sparkles" class="w-4 h-4 text-on-accent" aria-hidden="true"></i>
+            </div>
+            <blockquote class="font-headline text-title-md leading-snug">
+              “Selesai lebih baik daripada sempurna yang tertunda. Iterasi selalu bisa menyempurnakan.”
+            </blockquote>
+            <div class="pt-2 border-t border-light-outline/25 flex items-center justify-between">
+              <span class="font-label text-label-sm">Catatan Sprint #14</span>
+              <button type="button" data-like-btn class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-light-surface text-light-on-surface border border-light-outline font-mono text-mono-md">
+                <i data-lucide="heart" class="w-3.5 h-3.5" aria-hidden="true"></i>
+                <span data-like-count>31</span>
+              </button>
+            </div>
+          </article>
+
+          <!-- Pin 4: Hiburan / Studio Relate Break -->
+          <article data-inspo-cat="hiburan" class="inspo-card break-inside-avoid rounded-lg bg-light-surface dark:bg-dark-surface border-2 border-light-outline dark:border-dark-outline nb-shadow-sm p-4 flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+              <span class="px-2.5 py-0.5 rounded-full bg-chip-kanban border border-light-outline font-label text-label-sm text-light-on-surface">Hiburan</span>
+              <span class="font-mono text-mono-md text-light-helper dark:text-dark-helper">#StudioLife</span>
+            </div>
+            <div class="rounded-md bg-light-surface-variant dark:bg-dark-surface-variant border border-light-outline dark:border-dark-outline p-4 flex flex-col items-center text-center gap-2">
+              <span class="w-10 h-10 rounded-full bg-light-warning-soft text-light-on-warning-soft border border-light-outline inline-flex items-center justify-center">
+                <i data-lucide="coffee" class="w-5 h-5" aria-hidden="true"></i>
+              </span>
+              <p class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Status Render: 99%...</p>
+              <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Lalu tiba-tiba ada revisi ukuran font dari tim review.</p>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-sm text-light-helper dark:text-dark-helper">Septian • 1j lalu</span>
+              <button type="button" data-like-btn class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-light-accent-soft border border-light-outline font-label text-label-sm text-light-on-surface">
+                <i data-lucide="laugh" class="w-3.5 h-3.5" aria-hidden="true"></i>
+                <span>Relate</span>
+                <span class="font-mono text-mono-md" data-like-count>27</span>
+              </button>
+            </div>
+          </article>
+
+          <!-- Pin 5: Instagram Carousel Tip (Motion & Footage) -->
+          <article data-inspo-cat="visual" class="inspo-card break-inside-avoid rounded-lg bg-light-surface dark:bg-dark-surface border-2 border-light-outline dark:border-dark-outline nb-shadow-sm overflow-hidden flex flex-col">
+            <div class="px-4 py-3 flex items-center justify-between gap-2 border-b border-light-surface-variant dark:border-dark-outline">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-7 h-7 rounded-full bg-chip-beranda border border-light-outline font-mono text-mono-md font-bold inline-flex items-center justify-center text-light-on-surface shrink-0">SH</span>
+                <span class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface truncate">Shafar</span>
+              </div>
+              <span class="font-mono text-mono-md px-2 py-0.5 rounded-full bg-light-primary text-light-on-primary">1/3</span>
+            </div>
+            <div class="p-4 bg-light-primary text-light-on-primary flex flex-col gap-3">
+              <div class="flex items-center justify-between text-accent">
+                <i data-lucide="film" class="w-5 h-5" aria-hidden="true"></i>
+                <span class="font-mono text-mono-md">12 FPS • EASE OUT</span>
+              </div>
+              <p class="font-headline text-title-md">Trik Snappy Transition untuk Video Edukasi</p>
+              <div class="h-10 rounded-sm bg-dark-surface-variant border border-dark-outline px-3 flex items-center gap-1.5">
+                <span class="h-2 w-8 rounded-full bg-accent"></span>
+                <span class="h-2 w-12 rounded-full bg-chip-tracker"></span>
+                <span class="h-2 w-6 rounded-full bg-chip-dokumen"></span>
+                <span class="h-2 flex-1 rounded-full bg-dark-outline"></span>
+              </div>
+            </div>
+            <div class="px-4 py-3 flex items-center justify-between">
+              <button type="button" data-like-btn class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-light-surface-variant dark:bg-dark-surface-variant border border-light-outline dark:border-dark-outline font-mono text-mono-md">
+                <i data-lucide="heart" class="w-3.5 h-3.5" aria-hidden="true"></i>
+                <span data-like-count>19</span>
+              </button>
+              <button type="button" data-save-btn aria-label="Simpan tips animasi" class="w-8 h-8 rounded-full bg-light-surface-variant dark:bg-dark-surface-variant border border-light-outline dark:border-dark-outline inline-flex items-center justify-center hover:bg-accent hover:text-on-accent">
+                <i data-lucide="bookmark" class="w-3.5 h-3.5" aria-hidden="true"></i>
+              </button>
+            </div>
+          </article>
+
+          <!-- Pin 6: Compact Quote Pin -->
+          <article data-inspo-cat="quotes" class="inspo-card break-inside-avoid rounded-lg bg-light-surface dark:bg-dark-surface border-2 border-light-outline dark:border-dark-outline nb-shadow-sm p-4 border-l-[6px] border-l-accent flex flex-col gap-3">
+            <span class="self-start px-2 py-0.5 rounded-full bg-light-surface-variant dark:bg-dark-surface-variant border border-light-outline dark:border-dark-outline font-label text-label-sm">Quotes</span>
+            <blockquote class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
+              “Istirahat 10 menit menyelamatkan 2 jam revisi yang tidak perlu.”
+            </blockquote>
+            <div class="flex items-center justify-between pt-1">
+              <span class="font-label text-label-sm text-light-helper dark:text-dark-helper">— Zuhri</span>
+              <button type="button" data-like-btn class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-light-surface-variant dark:bg-dark-surface-variant border border-light-outline dark:border-dark-outline font-mono text-mono-md">
+                <i data-lucide="heart" class="w-3.5 h-3.5" aria-hidden="true"></i>
+                <span data-like-count>14</span>
+              </button>
+            </div>
+          </article>
+
+          <!-- Pin 7: Typography & Poster Visual Pin -->
+          <article data-inspo-cat="visual" class="inspo-card break-inside-avoid rounded-lg bg-light-surface dark:bg-dark-surface border-2 border-light-outline dark:border-dark-outline nb-shadow-sm p-4 flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+              <span class="px-2 py-0.5 rounded-full bg-chip-tracker border border-light-outline font-label text-label-sm text-light-on-surface">Visual</span>
+              <span class="font-mono text-mono-md text-light-helper dark:text-dark-helper">Tipografi</span>
+            </div>
+            <div class="rounded-md bg-light-accent-soft border-2 border-light-outline p-4 flex flex-col gap-1">
+              <span class="font-display text-display-md text-light-on-surface leading-none">Aa Bb</span>
+              <span class="font-label text-label-sm text-light-on-surface">Space Grotesk + Jakarta Sans</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-sm text-light-helper dark:text-dark-helper">fadhilah ramadhana</span>
+              <button type="button" data-save-btn aria-label="Simpan referensi tipografi" class="w-7 h-7 rounded-full bg-light-surface-variant dark:bg-dark-surface-variant border border-light-outline dark:border-dark-outline inline-flex items-center justify-center hover:bg-accent hover:text-on-accent">
+                <i data-lucide="bookmark" class="w-3.5 h-3.5" aria-hidden="true"></i>
+              </button>
+            </div>
+          </article>
+
+          <!-- Pin 8: Hiburan — Mini Studio Playlist -->
+          <article data-inspo-cat="hiburan" class="inspo-card break-inside-avoid rounded-lg bg-light-surface dark:bg-dark-surface border-2 border-light-outline dark:border-dark-outline nb-shadow-sm p-4 flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+              <span class="px-2.5 py-0.5 rounded-full bg-chip-aktivitas border border-light-outline font-label text-label-sm text-light-on-surface">Hiburan</span>
+              <i data-lucide="headphones" class="w-4 h-4 text-light-helper dark:text-dark-helper" aria-hidden="true"></i>
+            </div>
+            <div class="flex items-center gap-3">
+              <button type="button" id="inspo-audio-btn" aria-label="Putar playlist fokus" class="w-11 h-11 rounded-full bg-accent text-on-accent border-2 border-light-outline nb-shadow-sm inline-flex items-center justify-center shrink-0 hover:-translate-y-0.5 transition-transform">
+                <i data-lucide="play" class="w-4 h-4" aria-hidden="true"></i>
+              </button>
+              <div class="flex flex-col min-w-0">
+                <span class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate">Lo-Fi Fokus Sore</span>
+                <span class="font-mono text-mono-md text-light-helper dark:text-dark-helper">Ambient &amp; Synth • 42:18</span>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- 5. Bottom Secondary Section: Ringkasan Beban Kerja Tim -->
+      <section aria-label="Ringkasan Beban Kerja Tim" data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="p-5 rounded-lg bg-light-surface dark:bg-dark-surface border-2 border-light-outline dark:border-dark-outline nb-shadow-sm flex flex-col gap-4">
+        <header class="flex flex-wrap items-center justify-between gap-2">
+          <h2 data-design-text-token="title-lg" class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface">Ringkasan Beban Kerja Tim</h2>
+          <span class="font-mono text-mono-md tabular-nums px-2.5 py-0.5 rounded-full bg-light-surface-variant dark:bg-dark-surface-variant border border-light-outline dark:border-dark-outline">6 anggota aktif</span>
+        </header>
+
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+          <div class="p-3 rounded-DEFAULT bg-light-surface-variant dark:bg-dark-surface-variant border border-light-outline dark:border-dark-outline flex items-center justify-between gap-2">
+            <span class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface truncate">Shafar</span>
+            <span class="font-mono text-mono-md tabular-nums text-light-helper dark:text-dark-helper shrink-0">38/42</span>
+          </div>
+          <div class="p-3 rounded-DEFAULT bg-light-surface-variant dark:bg-dark-surface-variant border border-light-outline dark:border-dark-outline flex items-center justify-between gap-2">
+            <span class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface truncate">Septian</span>
+            <span class="font-mono text-mono-md tabular-nums text-light-helper dark:text-dark-helper shrink-0">35/36</span>
+          </div>
+          <div class="p-3 rounded-DEFAULT bg-light-surface-variant dark:bg-dark-surface-variant border border-light-outline dark:border-dark-outline flex items-center justify-between gap-2">
+            <span class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface truncate">fadhilah ramadhana</span>
+            <span class="font-mono text-mono-md tabular-nums text-light-helper dark:text-dark-helper shrink-0">32/33</span>
+          </div>
+          <div class="p-3 rounded-DEFAULT bg-light-accent-soft dark:bg-dark-accent-soft border border-light-outline flex items-center justify-between gap-2">
+            <span class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface truncate">Arsep Ladisar</span>
+            <span class="font-mono text-mono-md tabular-nums text-light-on-surface dark:text-dark-on-surface shrink-0">31/31</span>
+          </div>
+          <div class="p-3 rounded-DEFAULT bg-light-surface-variant dark:bg-dark-surface-variant border border-light-outline dark:border-dark-outline flex items-center justify-between gap-2">
+            <span class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface truncate">Zuhri</span>
+            <span class="font-mono text-mono-md tabular-nums text-light-helper dark:text-dark-helper shrink-0">30/30</span>
+          </div>
+          <div class="p-3 rounded-DEFAULT bg-light-surface-variant dark:bg-dark-surface-variant border border-light-outline dark:border-dark-outline flex items-center justify-between gap-2">
+            <span class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface truncate">Aisyah Putri</span>
+            <span class="font-mono text-mono-md tabular-nums text-light-helper dark:text-dark-helper shrink-0">30/30</span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Slide-Over Create / Detail Task Drawer -->
+    <div id="beranda-drawer-backdrop" class="hidden fixed inset-0 z-40 bg-light-primary/45 dark:bg-dark-forest/65 backdrop-blur-sm"></div>
+    <aside id="beranda-task-drawer" role="dialog" aria-modal="true" aria-labelledby="beranda-drawer-title" class="fixed inset-y-0 right-0 z-50 w-full max-w-[520px] bg-light-surface dark:bg-dark-surface border-l-2 border-light-outline dark:border-dark-outline nb-shadow-md flex flex-col translate-x-full transition-transform duration-sidebar-slide ease-sidebar-slide">
+      <header class="px-6 py-4 bg-light-primary text-light-on-primary border-b-2 border-light-outline flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span id="bd-badge" class="font-label text-label-sm px-2.5 py-0.5 rounded-full bg-accent text-on-accent border border-light-outline">Tugas Baru</span>
+          <h2 id="beranda-drawer-title" class="font-headline text-title-lg truncate">Tambah Tugas Produksi</h2>
+        </div>
+        <button type="button" id="close-beranda-drawer-btn" aria-label="Tutup panel tugas" class="w-10 h-10 rounded-sm bg-dark-surface-variant text-light-on-primary border border-dark-outline inline-flex items-center justify-center hover:border-accent">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="x" class="lucide lucide-x w-4 h-4" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+        </button>
+      </header>
+
+      <div class="flex-1 overflow-y-auto p-6 flex flex-col gap-4">
+        <div class="flex flex-col gap-1">
+          <label for="bd-title" class="font-label text-label-sm text-light-helper dark:text-dark-helper">Nama Tugas</label>
+          <input id="bd-title" type="text" placeholder="Contoh: Render Scene 05 — Biologi Sel" class="w-full min-h-[40px] px-3 py-1.5 rounded-DEFAULT bg-light-surface dark:bg-dark-surface-variant border-2 border-light-outline dark:border-dark-outline font-title text-title-md">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div class="flex flex-col gap-1">
+            <label for="bd-jenis" class="font-label text-label-sm text-light-helper dark:text-dark-helper">Jenis Tugas</label>
+            <select id="bd-jenis" class="min-h-[40px] px-2.5 py-1.5 rounded-DEFAULT bg-light-surface dark:bg-dark-surface-variant border-2 border-light-outline dark:border-dark-outline font-body text-body-sm">
+              <option>Animasi</option>
+              <option>Footage</option>
+              <option>Gambar</option>
+              <option>Simulasi Interaktif</option>
+            </select>
+          </div>
+          <div class="flex flex-col gap-1">
+            <label for="bd-person" class="font-label text-label-sm text-light-helper dark:text-dark-helper">Personel</label>
+            <select id="bd-person" class="min-h-[40px] px-2.5 py-1.5 rounded-DEFAULT bg-light-surface dark:bg-dark-surface-variant border-2 border-light-outline dark:border-dark-outline font-body text-body-sm">
+              <option>Arsep Ladisar</option>
+              <option>Shafar</option>
+              <option>Septian</option>
+              <option>fadhilah ramadhana</option>
+              <option>Zuhri</option>
+              <option>Aisyah Putri</option>
+            </select>
+          </div>
+          <div class="flex flex-col gap-1">
+            <label for="bd-sub" class="font-label text-label-sm text-light-helper dark:text-dark-helper">Sub Proyek</label>
+            <input id="bd-sub" type="text" value="Modul Sains SMA" class="min-h-[40px] px-2.5 py-1.5 rounded-DEFAULT bg-light-surface dark:bg-dark-surface-variant border-2 border-light-outline dark:border-dark-outline font-body text-body-sm">
+          </div>
+          <div class="flex flex-col gap-1">
+            <label for="bd-date" class="font-label text-label-sm text-light-helper dark:text-dark-helper">Tenggat</label>
+            <input id="bd-date" type="date" value="2026-12-05" class="min-h-[40px] px-2.5 py-1.5 rounded-DEFAULT bg-light-surface dark:bg-dark-surface-variant border-2 border-light-outline dark:border-dark-outline font-mono text-mono-md">
+          </div>
+        </div>
+        <div class="flex flex-col gap-1">
+          <label for="bd-next" class="font-label text-label-sm text-light-helper dark:text-dark-helper">Tahap Berikutnya</label>
+          <input id="bd-next" type="text" placeholder="Contoh: Review Pencahayaan Lead" class="w-full min-h-[40px] px-3 py-1.5 rounded-DEFAULT bg-light-surface dark:bg-dark-surface-variant border-2 border-light-outline dark:border-dark-outline font-body text-body-sm">
+        </div>
+      </div>
+
+      <footer class="px-6 py-4 border-t-2 border-light-outline dark:border-dark-outline bg-light-surface-variant dark:bg-dark-surface-variant flex items-center justify-end gap-3">
+        <button type="button" id="cancel-beranda-drawer-btn" class="min-h-[40px] px-4 py-2 rounded-full bg-light-surface dark:bg-dark-surface border-2 border-light-outline dark:border-dark-outline font-label text-label-sm">Batal</button>
+        <button type="button" id="save-beranda-drawer-btn" class="min-h-[40px] px-5 py-2 rounded-full bg-accent text-on-accent border-2 border-light-outline nb-shadow-sm font-label text-label-sm">Simpan Tugas</button>
+      </footer>
+    </aside>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) lucide.createIcons();
+
+      // Sidebar Toggle (Cmd/Ctrl+B + Button + Escape + Backdrop)
+      const sidebar = document.getElementById('workspace-sidebar');
+      const backdrop = document.getElementById('sidebar-backdrop');
+      const openBtn = document.getElementById('open-sidebar-btn');
+      const closeBtn = document.getElementById('close-sidebar-btn');
+
+      function setSidebar(open) {
+        sidebar.classList.toggle('-translate-x-full', !open);
+        backdrop.classList.toggle('hidden', !open);
+        openBtn.setAttribute('aria-expanded', String(open));
+      }
+
+      openBtn?.addEventListener('click', () => setSidebar(true));
+      closeBtn?.addEventListener('click', () => setSidebar(false));
+      backdrop?.addEventListener('click', () => setSidebar(false));
+
+      // Create / Detail Task Slide-Over Drawer
+      const drawer = document.getElementById('beranda-task-drawer');
+      const drawerBackdrop = document.getElementById('beranda-drawer-backdrop');
+      const drawerTitle = document.getElementById('beranda-drawer-title');
+      const drawerBadge = document.getElementById('bd-badge');
+      const setDrawer = (open) => {
+        drawer.classList.toggle('translate-x-full', !open);
+        drawerBackdrop.classList.toggle('hidden', !open);
+      };
+      document.querySelectorAll('[data-open-create-drawer], [data-tour="add-task-cta"]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          drawerTitle.textContent = 'Tambah Tugas Produksi';
+          drawerBadge.textContent = 'Tugas Baru';
+          document.getElementById('bd-title').value = '';
+          document.getElementById('bd-next').value = '';
+          setDrawer(true);
+        });
+      });
+      document.querySelectorAll('[data-open-task-drawer]').forEach((row) => {
+        row.addEventListener('click', () => {
+          drawerTitle.textContent = 'Detail Tugas Produksi';
+          drawerBadge.textContent = row.getAttribute('data-task-priority') || 'URGENT';
+          document.getElementById('bd-title').value = row.getAttribute('data-task-title') || '';
+          document.getElementById('bd-jenis').value = row.getAttribute('data-task-jenis') || 'Animasi';
+          document.getElementById('bd-person').value = row.getAttribute('data-task-person') || 'Arsep Ladisar';
+          document.getElementById('bd-sub').value = row.getAttribute('data-task-sub') || '';
+          document.getElementById('bd-next').value = row.getAttribute('data-task-next') || '';
+          setDrawer(true);
+        });
+      });
+      document.getElementById('close-beranda-drawer-btn')?.addEventListener('click', () => setDrawer(false));
+      document.getElementById('cancel-beranda-drawer-btn')?.addEventListener('click', () => setDrawer(false));
+      document.getElementById('save-beranda-drawer-btn')?.addEventListener('click', () => setDrawer(false));
+      drawerBackdrop?.addEventListener('click', () => setDrawer(false));
+
+      document.addEventListener('keydown', (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'b') {
+          e.preventDefault();
+          setSidebar(sidebar.classList.contains('-translate-x-full'));
+        } else if (e.key === 'Escape') {
+          setSidebar(false);
+          setDrawer(false);
+        }
+      });
+
+      // Papan Inspirasi & Quotes Interactivity (Filter, Masonry/IG Grid, Like, Save, Audio)
+      const inspoBoard = document.getElementById('inspo-board');
+      const inspoCards = document.querySelectorAll('.inspo-card');
+      const filterBtns = document.querySelectorAll('.inspo-filter-btn');
+      const masonryBtn = document.getElementById('inspo-mode-masonry');
+      const gridBtn = document.getElementById('inspo-mode-grid');
+
+      filterBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const cat = btn.getAttribute('data-inspo-filter');
+          filterBtns.forEach((b) => {
+            b.classList.remove('bg-light-primary', 'text-light-on-primary');
+            b.classList.add('text-light-on-surface', 'dark:text-dark-on-surface');
+          });
+          btn.classList.add('bg-light-primary', 'text-light-on-primary');
+          btn.classList.remove('text-light-on-surface', 'dark:text-dark-on-surface');
+          inspoCards.forEach((card) => {
+            const match = cat === 'all' || card.getAttribute('data-inspo-cat') === cat;
+            card.classList.toggle('hidden', !match);
+          });
+        });
+      });
+
+      const setInspoMode = (mode) => {
+        if (!inspoBoard) return;
+        const isMasonry = mode === 'masonry';
+        inspoBoard.className = isMasonry
+          ? 'columns-1 sm:columns-2 lg:columns-4 gap-4 space-y-4'
+          : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch';
+        masonryBtn?.setAttribute('aria-pressed', String(isMasonry));
+        gridBtn?.setAttribute('aria-pressed', String(!isMasonry));
+        if (isMasonry) {
+          masonryBtn?.classList.add('bg-accent', 'text-on-accent', 'border', 'border-light-outline');
+          gridBtn?.classList.remove('bg-accent', 'text-on-accent', 'border', 'border-light-outline');
+        } else {
+          gridBtn?.classList.add('bg-accent', 'text-on-accent', 'border', 'border-light-outline');
+          masonryBtn?.classList.remove('bg-accent', 'text-on-accent', 'border', 'border-light-outline');
+        }
+      };
+      masonryBtn?.addEventListener('click', () => setInspoMode('masonry'));
+      gridBtn?.addEventListener('click', () => setInspoMode('grid'));
+
+      document.querySelectorAll('[data-like-btn]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const active = btn.getAttribute('data-liked') === 'true';
+          btn.setAttribute('data-liked', String(!active));
+          btn.classList.toggle('ring-2', !active);
+          btn.classList.toggle('ring-accent', !active);
+          const countEl = btn.querySelector('[data-like-count]');
+          if (countEl) {
+            const val = parseInt(countEl.textContent || '0', 10);
+            countEl.textContent = String(active ? Math.max(0, val - 1) : val + 1);
+          }
+        });
+      });
+
+      document.querySelectorAll('[data-save-btn]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const saved = btn.getAttribute('data-saved') === 'true';
+          btn.setAttribute('data-saved', String(!saved));
+          btn.classList.toggle('bg-accent', !saved);
+          btn.classList.toggle('text-on-accent', !saved);
+        });
+      });
+
+      const audioBtn = document.getElementById('inspo-audio-btn');
+      audioBtn?.addEventListener('click', () => {
+        const playing = audioBtn.getAttribute('data-playing') === 'true';
+        audioBtn.setAttribute('data-playing', String(!playing));
+        audioBtn.innerHTML = playing
+          ? '<i data-lucide="play" class="w-4 h-4" aria-hidden="true"></i>'
+          : '<i data-lucide="pause" class="w-4 h-4" aria-hidden="true"></i>';
+        if (window.lucide) lucide.createIcons();
+      });
+
+      // Radial View Transition Theme Switcher
+      const themeBtn = document.getElementById('theme-toggle-btn');
+      themeBtn?.addEventListener('click', () => {
+        const root = document.documentElement;
+        const isDark = root.classList.contains('dark');
+        const toggle = () => {
+          root.classList.toggle('dark', !isDark);
+          root.classList.toggle('light', isDark);
+        };
+        const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (!document.startViewTransition || prefersReduced) {
+          toggle();
+          return;
+        }
+        const rect = themeBtn.getBoundingClientRect();
+        const x = rect.left + rect.width / 2;
+        const y = rect.top + rect.height / 2;
+        const endRadius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+        const t = document.startViewTransition(toggle);
+        t.ready.then(() => {
+          document.documentElement.animate(
+            { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${endRadius}px at ${x}px ${y}px)`] },
+            { duration: 460, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', pseudoElement: '::view-transition-new(root)' }
+          );
+        });
+      });
+    });
+  </script>
+
+  <!-- Interactive Spotlight Product Tour Overlay (Triggered via ? Panduan button) -->
+  <div id="tour-spotlight" class="hidden" aria-hidden="true"><div id="tour-pulse-ring"></div></div>
+  <button id="tour-target-hitarea" type="button" class="hidden fixed z-[65] bg-transparent cursor-pointer rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-accent" aria-label="Lanjutkan tur"></button>
+  <div id="tour-popover" role="dialog" aria-modal="true" aria-labelledby="tour-step-title" class="hidden w-[calc(100vw-32px)] sm:w-auto max-w-[440px]">
+    <div class="flex flex-col sm:flex-row items-start sm:items-end gap-3">
+      <div id="tour-mascot-wrap" class="hidden shrink-0 flex items-center gap-2 relative">
+        <div id="tour-mascot-stage" class="w-20 h-20 sm:w-24 sm:h-24 flex items-center justify-center overflow-visible"></div>
+        <span class="hidden sm:block w-3.5 h-3.5 -mr-[19px] rotate-45 bg-light-surface dark:bg-dark-surface border-l-2 border-b-2 border-light-outline dark:border-dark-outline z-10" aria-hidden="true"></span>
+      </div>
+      <div class="w-full sm:w-[340px] rounded-lg bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface border-2 border-light-outline dark:border-dark-outline nb-shadow-md p-4 sm:p-5 flex flex-col gap-3.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span id="tour-minimal-icon" class="hidden w-7 h-7 rounded-sm bg-accent text-on-accent border border-light-outline inline-flex items-center justify-center shrink-0"></span>
+            <span id="tour-step-badge" class="font-mono text-mono-md tabular-nums px-2 py-0.5 rounded-full bg-light-surface-variant dark:bg-dark-surface-variant border border-light-outline dark:border-dark-outline">1/5</span>
+            <div id="tour-step-dots" class="flex items-center gap-1.5"></div>
+          </div>
+          <div class="flex items-center gap-1">
+            <button type="button" id="tour-skip-btn" class="px-2.5 py-1 rounded-full font-label text-label-sm text-light-helper dark:text-dark-helper hover:bg-light-surface-variant">Lewati</button>
+            <button type="button" id="tour-close-btn" aria-label="Tutup panduan" class="w-8 h-8 rounded-DEFAULT bg-light-surface-variant dark:bg-dark-surface-variant border border-light-outline dark:border-dark-outline inline-flex items-center justify-center"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="x" class="lucide lucide-x w-4 h-4" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+          </div>
+        </div>
+        <div class="flex flex-col gap-1">
+          <h2 id="tour-step-title" class="font-headline text-title-md"></h2>
+          <p id="tour-step-body" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed"></p>
+        </div>
+        <div class="flex items-center justify-between gap-2 pt-2 border-t border-light-surface-variant dark:border-dark-outline">
+          <button type="button" id="tour-prev-btn" class="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-full bg-light-surface dark:bg-dark-surface-variant border-2 border-light-outline dark:border-dark-outline font-label text-label-sm hover:-translate-y-0.5 active:scale-95 transition-all"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="arrow-left" class="lucide lucide-arrow-left w-3.5 h-3.5" aria-hidden="true"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg><span>Kembali</span></button>
+          <button type="button" id="tour-next-btn" class="inline-flex items-center gap-1.5 min-h-10 px-4 py-1.5 rounded-full bg-accent text-on-accent border-2 border-light-outline nb-shadow-sm font-label text-label-sm hover:-translate-y-0.5 active:scale-95 transition-all"><span id="tour-next-label">Lanjut</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="arrow-right" class="lucide lucide-arrow-right w-3.5 h-3.5" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    const TOUR_CONFIG = {
+      storageKey: 'hikmahku_tour_v1_done',
+      mascotEnabled: true,
+      allowTargetClick: true,
+      steps: [
+        { target: '[data-tour="sidebar-nav"]', title: 'Navigasi Cepat (⌘B)', body: 'Buka menu samping kapan saja lewat tombol ini atau pintasan ⌘B untuk berpindah ke Task Tracker, Dokumen, Aktivitas, dan Admin.', icon: 'panel-left', mascotCharacter: 'boy', mascotMood: 'happy', mascotSrc: '', placement: 'bottom' },
+        { target: '[data-tour="tracker-quick"]', title: 'Akses Cepat Task Tracker', body: 'Lompat ke tampilan Tabel & Kanban terpadu untuk memantau alur produksi Animasi, Footage, Gambar, dan Simulasi Interaktif.', icon: 'table-2', mascotCharacter: 'girl', mascotMood: 'thinking', mascotSrc: '', placement: 'bottom' },
+        { target: '[data-tour="add-task-cta"]', title: 'Tambah Tugas Produksi', body: 'Buat tugas baru langsung lewat panel samping tanpa meninggalkan halaman Beranda.', icon: 'plus', mascotCharacter: 'boy', mascotMood: 'excited', mascotSrc: '', placement: 'bottom' },
+        { target: '[data-tour="progress-ring"]', title: 'Fokus Produksi Saat Ini', body: 'Pantau capaian tugas tim secara real-time sekaligus daftar prioritas aktif dengan detail personel dan tenggat.', icon: 'pie-chart', mascotCharacter: 'girl', mascotMood: 'happy', mascotSrc: '', placement: 'right' },
+        { target: '[data-tour="theme-toggle"]', title: 'Pengalih Tema Terang / Soft Dark', body: 'Sesuaikan tampilan workspace dengan transisi radial halus agar tetap nyaman di mata.', icon: 'sun-moon', mascotCharacter: 'boy', mascotMood: 'excited', mascotSrc: '', placement: 'bottom' }
+      ]
+    };
+    function buildHikmahkuMascotSVG(character, mood) {
+      const uid = 'hk_' + Math.random().toString(36).slice(2, 8);
+      const isGirl = character === 'girl';
+      const bgPalette = { happy: '#F9CE59', thinking: '#A7B77B', excited: '#75A59C' };
+      const bgCircleColor = bgPalette[mood] || bgPalette.happy;
+      const goldenRays = `<g class="hk-rays"><path class="hk-ray hk-ray-1" d="M148 28 L153 12" stroke="#F7B924" stroke-width="7.5" stroke-linecap="round"/><path class="hk-ray hk-ray-2" d="M161 38 L175 26" stroke="#F7B924" stroke-width="7.5" stroke-linecap="round"/><path class="hk-ray hk-ray-3" d="M167 53 L184 49" stroke="#F7B924" stroke-width="7.5" stroke-linecap="round"/></g>`;
+      const leftSparks = `<g class="hk-left-sparks"><path class="hk-ray hk-ray-2" d="M22 126 L12 122" stroke="#F8E18C" stroke-width="5.5" stroke-linecap="round"/><path class="hk-ray hk-ray-3" d="M25 140 L14 144" stroke="#F8E18C" stroke-width="5.5" stroke-linecap="round"/></g>`;
+      const thoughtBubble = `<g class="hk-thought-bubble"><path d="M143 56 C133 50 128 38 133 26 C138 14 156 10 171 15 C185 20 192 34 186 47 C181 58 166 63 153 60 L138 69 Z" fill="#FFFFFF" stroke="#26231F" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><circle class="hk-dot hk-dot-1" cx="147" cy="36" r="4.2" fill="#26231F"/><circle class="hk-dot hk-dot-2" cx="160" cy="36" r="4.2" fill="#26231F"/><circle class="hk-dot hk-dot-3" cx="173" cy="36" r="4.2" fill="#26231F"/></g>`;
+      function renderFaceFeatures(offsetY, headTilt) {
+        const cheeks = `<ellipse cx="67" cy="${118 + offsetY}" rx="11" ry="6.5" fill="#F59E9E" opacity="0.62"/><ellipse cx="122" cy="${115 + offsetY}" rx="10.5" ry="6.2" fill="#F59E9E" opacity="0.62"/>`;
+        if (mood === 'thinking') {
+          return `<g transform="rotate(${headTilt} 95 110)">${cheeks}<path d="M71 ${91 + offsetY} Q78 ${86 + offsetY} 85 ${90 + offsetY}" fill="none" stroke="#26231F" stroke-width="3.6" stroke-linecap="round"/><path d="M107 ${87 + offsetY} Q114 ${82 + offsetY} 121 ${87 + offsetY}" fill="none" stroke="#26231F" stroke-width="3.6" stroke-linecap="round"/><g class="hk-eyes-blink"><g class="hk-pupils"><ellipse cx="80" cy="${104 + offsetY}" rx="4.8" ry="6.2" fill="#26231F"/><circle cx="81.6" cy="${101.8 + offsetY}" r="1.6" fill="#FFFFFF"/><ellipse cx="114" cy="${101 + offsetY}" rx="4.8" ry="6.2" fill="#26231F"/><circle cx="115.6" cy="${98.8 + offsetY}" r="1.6" fill="#FFFFFF"/></g></g><path d="M97 ${107 + offsetY} Q100 ${110 + offsetY} 96 ${113 + offsetY}" fill="none" stroke="#C98D6C" stroke-width="2.6" stroke-linecap="round"/><path d="M92 ${123 + offsetY} Q98 ${119 + offsetY} 104 ${122 + offsetY}" fill="none" stroke="#B6604E" stroke-width="3.2" stroke-linecap="round"/></g>`;
+        }
+        const teethMarkup = isGirl ? `<path d="M81 ${117 + offsetY} Q96 ${121 + offsetY} 111 ${116 + offsetY} L109 ${122 + offsetY} Q96 ${125 + offsetY} 83 ${122 + offsetY} Z" fill="#FFFFFF"/>` : '';
+        return `<g>${cheeks}<path d="M70 ${91 + offsetY} Q78 ${86 + offsetY} 86 ${90 + offsetY}" fill="none" stroke="#26231F" stroke-width="3.6" stroke-linecap="round"/><path d="M106 ${88 + offsetY} Q114 ${84 + offsetY} 122 ${88 + offsetY}" fill="none" stroke="#26231F" stroke-width="3.6" stroke-linecap="round"/><path d="M72 ${106 + offsetY} Q80 ${97 + offsetY} 88 ${105 + offsetY}" fill="none" stroke="#26231F" stroke-width="4.2" stroke-linecap="round"/><path d="M106 ${104 + offsetY} Q114 ${95 + offsetY} 122 ${103 + offsetY}" fill="none" stroke="#26231F" stroke-width="4.2" stroke-linecap="round"/><path d="M96 ${108 + offsetY} Q99 ${111 + offsetY} 95 ${113 + offsetY}" fill="none" stroke="#D59A78" stroke-width="2.4" stroke-linecap="round"/><path d="M79 ${117 + offsetY} Q96 ${121 + offsetY} 113 ${115 + offsetY} C113 ${134 + offsetY} 81 ${136 + offsetY} 79 ${117 + offsetY} Z" fill="#6E2C24" stroke="#26231F" stroke-width="3.6" stroke-linejoin="round"/>${teethMarkup}<path d="M86 ${128 + offsetY} Q96 ${122 + offsetY} 106 ${127 + offsetY} C103 ${133 + offsetY} 90 ${134 + offsetY} 86 ${128 + offsetY} Z" fill="#E87A6D"/></g>`;
+      }
+      if (!isGirl) {
+        const boyBody = `<g clip-path="url(#${uid}_clip)"><path d="M40 162 Q46 142 64 144 L66 184 L38 184 Z" fill="#8B965E" stroke="#26231F" stroke-width="4.5" stroke-linejoin="round"/><path d="M52 186 C54 156 68 144 96 144 C124 144 138 156 142 186 Z" fill="#FAF6EC" stroke="#26231F" stroke-width="5" stroke-linejoin="round"/><path d="M62 149 C66 160 66 173 63 186 L74 186 C76 172 76 158 72 146 Z" fill="#F5C242" stroke="#26231F" stroke-width="4.2" stroke-linejoin="round"/><path d="M120 147 C124 159 125 172 123 186 L134 186 C135 171 134 158 129 149 Z" fill="#F5C242" stroke="#26231F" stroke-width="4.2" stroke-linejoin="round"/><path d="M90 156 L102 156 L108 186 L86 186 Z" fill="#C94A38" stroke="#26231F" stroke-width="4.2" stroke-linejoin="round"/><path d="M77 145 L95 159 L86 164 L71 151 Z" fill="#FFFFFF" stroke="#26231F" stroke-width="4" stroke-linejoin="round"/><path d="M115 145 L97 159 L106 164 L121 151 Z" fill="#FFFFFF" stroke="#26231F" stroke-width="4" stroke-linejoin="round"/><rect x="90" y="152" width="12" height="10" rx="4" fill="#C94A38" stroke="#26231F" stroke-width="3.6"/></g>`;
+        let boyHands = '';
+        if (mood === 'thinking') {
+          boyHands = `<g class="hk-think-hand" clip-path="url(#${uid}_clip)"><path d="M88 185 L88 158 C88 150 93 145 97 147 C99 148 100 151 100 154 L106 144 C109 140 115 143 113 149 L106 161 C111 162 113 168 109 173 L105 186 Z" fill="#FCD5B5" stroke="#26231F" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/></g>`;
+        } else if (mood === 'excited') {
+          boyHands = `<g class="hk-cheer-left"><path d="M68 178 C64 166 72 156 83 158 C92 159 95 168 92 178 C89 185 73 186 68 178 Z" fill="#FCD5B5" stroke="#26231F" stroke-width="4.6" stroke-linejoin="round"/><path d="M75 162 C76 166 79 167 82 164" fill="none" stroke="#D59A78" stroke-width="2.5" stroke-linecap="round"/></g><g class="hk-cheer-right"><path d="M123 158 C122 142 132 133 143 136 C152 139 154 150 149 161 C145 169 131 170 124 164 Z" fill="#FCD5B5" stroke="#26231F" stroke-width="4.6" stroke-linejoin="round"/><path d="M130 144 C134 147 139 147 143 144" fill="none" stroke="#D59A78" stroke-width="2.6" stroke-linecap="round"/></g>`;
+        }
+        return `<svg viewBox="0 0 200 200" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Maskot Laki-laki Hikmahku Hub (${mood})"><defs><clipPath id="${uid}_clip"><circle cx="94" cy="112" r="74"/></clipPath></defs><circle class="hk-bg-circle" cx="94" cy="112" r="74" fill="${bgCircleColor}"/><circle cx="116" cy="94" r="34" fill="#FFFFFF" opacity="0.14" clip-path="url(#${uid}_clip)"/>${boyBody}<g class="hk-head-group"><circle cx="46" cy="115" r="12.5" fill="#FCD5B5" stroke="#26231F" stroke-width="5"/><path d="M43 112 Q47 115 44 119" fill="none" stroke="#D59A78" stroke-width="2.6" stroke-linecap="round"/><circle cx="139" cy="107" r="11.5" fill="#FCD5B5" stroke="#26231F" stroke-width="5"/><path d="M137 104 Q141 107 138 111" fill="none" stroke="#D59A78" stroke-width="2.6" stroke-linecap="round"/><path d="M51 98 C50 67 74 52 98 54 C124 56 139 76 138 106 C137 132 117 149 94 149 C70 149 52 131 51 98 Z" fill="#FCD5B5" stroke="#26231F" stroke-width="5.2" stroke-linejoin="round"/><path d="M48 104 C38 96 36 79 44 68 C42 54 54 41 68 42 C77 31 99 30 110 41 C124 39 138 51 137 66 C144 74 144 88 136 96 C133 84 126 75 117 69 C107 82 88 89 68 91 C61 92 55 98 48 104 Z" fill="#26231F" stroke="#26231F" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/><path d="M68 53 Q82 47 94 52" fill="none" stroke="#47423B" stroke-width="3.5" stroke-linecap="round" opacity="0.65"/>${renderFaceFeatures(4, mood === 'thinking' ? -3 : 0)}</g>${boyHands}${mood === 'thinking' ? thoughtBubble : goldenRays}${mood === 'excited' ? leftSparks : ''}</svg>`;
+      }
+      let girlHands = '';
+      if (mood === 'thinking') {
+        girlHands = `<g class="hk-think-hand" clip-path="url(#${uid}_clip)"><path d="M72 188 C74 170 84 162 96 165 C106 168 109 178 106 188 Z" fill="#FFFFFF" stroke="#26231F" stroke-width="4.6" stroke-linejoin="round"/><path d="M88 172 L86 156 C86 150 91 146 95 149 L97 153 L105 141 C109 136 115 140 112 146 L105 159 C110 161 112 167 107 172 C102 176 92 177 88 172 Z" fill="#FCD5B5" stroke="#26231F" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/></g>`;
+      } else if (mood === 'excited') {
+        girlHands = `<g clip-path="url(#${uid}_clip)"><path d="M58 188 C60 172 72 166 84 170 L82 188 Z" fill="#FFFFFF" stroke="#26231F" stroke-width="4.5" stroke-linejoin="round"/><path d="M132 188 C130 172 118 166 106 170 L108 188 Z" fill="#FFFFFF" stroke="#26231F" stroke-width="4.5" stroke-linejoin="round"/></g><g class="hk-cheer-left"><path d="M62 164 C60 151 71 144 82 148 C90 151 92 161 87 170 C81 177 65 175 62 164 Z" fill="#FCD5B5" stroke="#26231F" stroke-width="4.6" stroke-linejoin="round"/><path d="M69 154 C72 157 76 157 80 155" fill="none" stroke="#D59A78" stroke-width="2.4" stroke-linecap="round"/></g><g class="hk-cheer-right"><path d="M128 164 C130 151 119 144 108 148 C100 151 98 161 103 170 C109 177 125 175 128 164 Z" fill="#FCD5B5" stroke="#26231F" stroke-width="4.6" stroke-linejoin="round"/><path d="M121 154 C118 157 114 157 110 155" fill="none" stroke="#D59A78" stroke-width="2.4" stroke-linecap="round"/></g>`;
+      }
+      return `<svg viewBox="0 0 200 200" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Maskot Perempuan Hikmahku Hub (${mood})"><defs><clipPath id="${uid}_clip"><circle cx="94" cy="112" r="74"/></clipPath></defs><circle class="hk-bg-circle" cx="94" cy="112" r="74" fill="${bgCircleColor}"/><circle cx="116" cy="94" r="34" fill="#FFFFFF" opacity="0.14" clip-path="url(#${uid}_clip)"/><g class="hk-head-group"><g clip-path="url(#${uid}_clip)"><path d="M36 186 C40 154 47 132 50 112 C50 68 70 50 95 50 C121 50 140 68 140 112 C143 132 150 154 154 186 Z" fill="#FFFFFF" stroke="#26231F" stroke-width="5.2" stroke-linejoin="round"/><path d="M95 151 L95 186" stroke="#DED6CA" stroke-width="3" stroke-linecap="round"/><path d="M40 166 Q95 190 150 166" fill="none" stroke="#C94A38" stroke-width="4.5" stroke-linecap="round"/></g><path d="M48 118 C42 120 35 117 37 112 C43 107 47 97 49 85 C52 60 72 48 95 48 C119 48 139 61 142 86 C144 98 148 106 154 111 C156 116 149 119 142 117" fill="#FFFFFF" stroke="#26231F" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M54 90 C57 66 74 55 95 55 C116 55 133 66 136 90" fill="none" stroke="#C94A38" stroke-width="3.2" stroke-linecap="round"/><path d="M58 106 C58 78 74 64 95 64 C116 64 132 78 132 106 C132 133 116 149 95 149 C74 149 58 133 58 106 Z" fill="#FCD5B5" stroke="#E7C1AB" stroke-width="2.2"/><path d="M55 107 Q55 94 61 86 Q64 76 74 72 Q84 65 95 67 Q106 65 116 72 Q126 76 129 86 Q135 94 135 107" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round"/><path d="M57 104 Q61 95 66 91 Q69 81 78 78 Q86 71 95 73 Q104 71 112 78 Q121 81 124 91 Q129 95 133 104" fill="none" stroke="#E5D9CC" stroke-width="2.2" stroke-linecap="round"/>${renderFaceFeatures(4, mood === 'thinking' ? -4 : 0)}</g>${girlHands}${mood === 'thinking' ? thoughtBubble : goldenRays}${mood === 'excited' ? leftSparks : ''}</svg>`;
+    }
+    class HikmahkuMascot extends HTMLElement {
+      static get observedAttributes() { return ['character', 'mood', 'size', 'render-mode', 'sprite-url', 'interactive', 'reduced-motion']; }
+      constructor() { super(); this.attachShadow({ mode: 'open' }); this._hasRendered = false; this._blinkTimer = null; this._boundPointerMove = this._handlePointerMove.bind(this); this._boundPointerLeave = this._handlePointerLeave.bind(this); this._boundClick = this._handleClick.bind(this); }
+      connectedCallback() { this._initDOM(); this._renderContent(false); this._startBlinkLoop(); window.addEventListener('pointermove', this._boundPointerMove, { passive: true }); }
+      disconnectedCallback() { window.removeEventListener('pointermove', this._boundPointerMove); if (this._blinkTimer) clearTimeout(this._blinkTimer); }
+      attributeChangedCallback(name, oldVal, newVal) { if (!this._hasRendered || oldVal === newVal) return; if (name === 'size') { this._applySize(); return; } if (name === 'reduced-motion') { this._applyReducedMotion(); return; } this._renderContent(true); }
+      get character() { return this.getAttribute('character') === 'girl' ? 'girl' : 'boy'; }
+      get mood() { const m = this.getAttribute('mood'); return ['happy', 'thinking', 'excited'].includes(m) ? m : 'happy'; }
+      get size() { return Math.max(48, Math.min(320, Number(this.getAttribute('size')) || 120)); }
+      get renderMode() { return this.getAttribute('render-mode') === 'sprite' ? 'sprite' : 'svg'; }
+      get spriteUrl() { return this.getAttribute('sprite-url') || ''; }
+      get isInteractive() { return this.getAttribute('interactive') !== 'false'; }
+      get isReducedMotion() { return this.getAttribute('reduced-motion') === 'true' || document.body.classList.contains('reduced-motion') || window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
+      _initDOM() {
+        this.shadowRoot.innerHTML = `<style>:host{display:inline-block;vertical-align:middle;user-select:none;-webkit-tap-highlight-color:transparent}.hk-root{position:relative;width:var(--hk-size,120px);height:var(--hk-size,120px);perspective:600px;cursor:pointer;outline:none}.hk-tilt-layer{width:100%;height:100%;transform-style:preserve-3d;transition:transform .28s cubic-bezier(.34,1.56,.64,1)}.hk-root:hover .hk-tilt-layer{filter:drop-shadow(0 8px 14px rgba(38,35,31,.16))}.hk-float-layer{width:100%;height:100%;animation:hkFloat 3.4s ease-in-out infinite}.hk-state-layer{width:100%;height:100%;position:relative;display:grid;place-items:center}.hk-state-layer.is-popping{animation:hkStatePop .44s cubic-bezier(.34,1.56,.64,1)}.hk-state-layer.is-jumping{animation:hkSquashJump .56s cubic-bezier(.34,1.56,.64,1)}.hk-bg-circle{transition:fill .35s ease}.hk-head-group{transform-origin:95px 125px;animation:hkHeadGentle 4.2s ease-in-out infinite}.hk-ray{transform-box:fill-box;transform-origin:center;animation:hkRayTwinkle 1.6s ease-in-out infinite}.hk-ray-1{animation-delay:0s}.hk-ray-2{animation-delay:.25s}.hk-ray-3{animation-delay:.5s}.hk-thought-bubble{transform-origin:155px 45px;animation:hkBubbleFloat 2.8s ease-in-out infinite}.hk-dot{animation:hkDotWave 1.35s ease-in-out infinite}.hk-dot-1{animation-delay:0s}.hk-dot-2{animation-delay:.18s}.hk-dot-3{animation-delay:.36s}.hk-think-hand{transform-origin:100px 175px;animation:hkThinkTap 3s ease-in-out infinite}.hk-cheer-left{transform-origin:78px 172px;animation:hkCheerPump .72s ease-in-out infinite alternate}.hk-cheer-right{transform-origin:132px 158px;animation:hkCheerPump .72s ease-in-out .18s infinite alternate}.hk-eyes-blink{transform-box:fill-box;transform-origin:center;transition:transform .08s ease}.hk-eyes-blink.blinking{transform:scaleY(.08)}.hk-pupils{transition:transform .14s ease-out}.hk-sparkle-layer{position:absolute;inset:0;pointer-events:none;overflow:visible}.hk-particle{position:absolute;left:50%;top:50%;width:10px;height:10px;border-radius:50%;border:1.5px solid #26231F;pointer-events:none;animation:hkBurst .65s cubic-bezier(.16,1,.3,1) forwards}@keyframes hkFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}@keyframes hkHeadGentle{0%,100%{transform:rotate(0)}50%{transform:rotate(1.6deg)}}@keyframes hkRayTwinkle{0%,100%{opacity:.55;transform:scale(.86)}50%{opacity:1;transform:scale(1.16)}}@keyframes hkBubbleFloat{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-4px) rotate(2deg)}}@keyframes hkDotWave{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-5px)}}@keyframes hkThinkTap{0%,100%{transform:rotate(0)}50%{transform:rotate(-3deg) translateY(-1.5px)}}@keyframes hkCheerPump{0%{transform:translateY(2px) rotate(-3deg)}100%{transform:translateY(-7px) rotate(4deg)}}@keyframes hkStatePop{0%{transform:scale(.76) rotate(-8deg);opacity:.65}55%{transform:scale(1.1) rotate(4deg);opacity:1}100%{transform:scale(1) rotate(0);opacity:1}}@keyframes hkSquashJump{0%{transform:scale(1,1) translateY(0)}18%{transform:scale(1.14,.84) translateY(6px)}48%{transform:scale(.92,1.12) translateY(-16px)}74%{transform:scale(1.05,.96) translateY(2px)}100%{transform:scale(1,1) translateY(0)}}@keyframes hkBurst{0%{opacity:1;transform:translate(-50%,-50%) translate(0,0) scale(.5) rotate(0)}100%{opacity:0;transform:translate(-50%,-50%) translate(var(--dx),var(--dy)) scale(1.15) rotate(140deg)}}@media (prefers-reduced-motion:reduce){.hk-root *{animation:none!important;transition:none!important}}</style><div class="hk-root" tabindex="0" role="button" aria-label="Maskot Interaktif Hikmahku Hub"><div class="hk-tilt-layer"><div class="hk-float-layer"><div class="hk-state-layer"></div></div></div><div class="hk-sparkle-layer"></div></div>`;
+        this._root = this.shadowRoot.querySelector('.hk-root'); this._tiltLayer = this.shadowRoot.querySelector('.hk-tilt-layer'); this._stateLayer = this.shadowRoot.querySelector('.hk-state-layer'); this._sparkleLayer = this.shadowRoot.querySelector('.hk-sparkle-layer');
+        this._root.addEventListener('pointerleave', this._boundPointerLeave); this._root.addEventListener('click', this._boundClick);
+        this._root.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.triggerBounce(); } });
+        this._applySize(); this._applyReducedMotion(); this._hasRendered = true;
+      }
+      _applySize() { if (this._root) this._root.style.setProperty('--hk-size', this.size + 'px'); }
+      _applyReducedMotion() { if (this._root) this._root.classList.toggle('reduced-motion', this.isReducedMotion); }
+      _renderContent(withTransition) {
+        if (!this._stateLayer) return;
+        this._stateLayer.innerHTML = buildHikmahkuMascotSVG(this.character, this.mood);
+        if (withTransition && !this.isReducedMotion) { this._stateLayer.classList.remove('is-popping', 'is-jumping'); void this._stateLayer.offsetWidth; this._stateLayer.classList.add('is-popping'); }
+      }
+      _handlePointerMove(e) {
+        if (!this.isInteractive || this.isReducedMotion || !this._root) return;
+        const rect = this._root.getBoundingClientRect(), cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2, dx = e.clientX - cx, dy = e.clientY - cy, dist = Math.hypot(dx, dy);
+        if (e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom) {
+          this._tiltLayer.style.transform = `scale(1.07) rotateX(${Math.max(-14, Math.min(14, -(dy / (rect.height / 2)) * 12)).toFixed(1)}deg) rotateY(${Math.max(-14, Math.min(14, (dx / (rect.width / 2)) * 12)).toFixed(1)}deg)`;
+        } else { this._tiltLayer.style.transform = ''; }
+        if (this.mood === 'thinking') { const pupils = this.shadowRoot.querySelector('.hk-pupils'); if (pupils) { if (dist < 420) { const angle = Math.atan2(dy, dx), mag = Math.min(3.4, dist / 65); pupils.style.transform = `translate(${(Math.cos(angle) * mag).toFixed(2)}px, ${(Math.sin(angle) * mag).toFixed(2)}px)`; } else { pupils.style.transform = 'translate(0px, 0px)'; } } }
+      }
+      _handlePointerLeave() { if (this._tiltLayer) this._tiltLayer.style.transform = ''; }
+      _handleClick() { if (!this.isInteractive) return; this.triggerBounce(); this.dispatchEvent(new CustomEvent('mascot-tap', { bubbles: true, detail: { character: this.character, mood: this.mood } })); }
+      triggerBounce() { if (!this._stateLayer) return; if (!this.isReducedMotion) { this._stateLayer.classList.remove('is-popping', 'is-jumping'); void this._stateLayer.offsetWidth; this._stateLayer.classList.add('is-jumping'); this._spawnSparkles(); } }
+      _spawnSparkles() {
+        if (!this._sparkleLayer) return;
+        const colors = ['#F9CE59', '#F7B924', '#75A59C', '#C94A38', '#D9F25A', '#FFFFFF'], count = 10, radiusBase = Math.max(46, this.size * 0.52);
+        for (let i = 0; i < count; i++) {
+          const dot = document.createElement('span'); dot.className = 'hk-particle';
+          const angle = (Math.PI * 2 * i) / count + (Math.random() * 0.45 - 0.22), dist = radiusBase + Math.random() * 26, sizePx = 6 + Math.random() * 6;
+          dot.style.width = sizePx + 'px'; dot.style.height = sizePx + 'px'; dot.style.backgroundColor = colors[i % colors.length]; dot.style.borderRadius = i % 2 === 0 ? '50%' : '3px';
+          dot.style.setProperty('--dx', (Math.cos(angle) * dist).toFixed(1) + 'px'); dot.style.setProperty('--dy', (Math.sin(angle) * dist).toFixed(1) + 'px');
+          this._sparkleLayer.appendChild(dot); setTimeout(() => dot.remove(), 680);
+        }
+      }
+      _startBlinkLoop() {
+        const schedule = () => {
+          this._blinkTimer = setTimeout(() => {
+            if (this.mood === 'thinking' && !this.isReducedMotion) { const eyes = this.shadowRoot.querySelector('.hk-eyes-blink'); if (eyes) { eyes.classList.add('blinking'); setTimeout(() => eyes.classList.remove('blinking'), 130); } }
+            schedule();
+          }, 3000 + Math.random() * 2400);
+        };
+        schedule();
+      }
+    }
+    if (!customElements.get('hikmahku-mascot')) { customElements.define('hikmahku-mascot', HikmahkuMascot); }
+    document.addEventListener('DOMContentLoaded', () => {
+      const spotlightEl = document.getElementById('tour-spotlight'), hitAreaEl = document.getElementById('tour-target-hitarea'), popoverEl = document.getElementById('tour-popover');
+      const mascotWrapEl = document.getElementById('tour-mascot-wrap'), mascotStageEl = document.getElementById('tour-mascot-stage'), minimalIconEl = document.getElementById('tour-minimal-icon');
+      const stepBadgeEl = document.getElementById('tour-step-badge'), stepDotsEl = document.getElementById('tour-step-dots'), stepTitleEl = document.getElementById('tour-step-title'), stepBodyEl = document.getElementById('tour-step-body');
+      const prevBtn = document.getElementById('tour-prev-btn'), nextBtn = document.getElementById('tour-next-btn'), nextLabel = document.getElementById('tour-next-label');
+      const skipBtn = document.getElementById('tour-skip-btn'), closeBtn = document.getElementById('tour-close-btn'), replayBtn = document.getElementById('tour-replay-btn');
+      let idx = 0, open = false, prevT = null;
+      const pos = (s, t) => {
+        const r = t.getBoundingClientRect(), p = 6;
+        Object.assign(spotlightEl.style, { top: `${Math.max(4, r.top - p)}px`, left: `${Math.max(4, r.left - p)}px`, width: `${r.width + p * 2}px`, height: `${r.height + p * 2}px` });
+        Object.assign(hitAreaEl.style, { top: `${Math.max(4, r.top - p)}px`, left: `${Math.max(4, r.left - p)}px`, width: `${r.width + p * 2}px`, height: `${r.height + p * 2}px` });
+        const pr = popoverEl.getBoundingClientRect(), pw = pr.width || 420, ph = pr.height || 230, g = 14;
+        let pt = r.bottom + g, pl = r.left;
+        if (s.placement === 'right' && r.right + g + pw < window.innerWidth - 16) { pl = r.right + g; pt = Math.min(Math.max(16, r.top), window.innerHeight - ph - 16); }
+        else { if (pt + ph > window.innerHeight - 16) pt = Math.max(16, r.top - ph - g); pl = Math.min(Math.max(16, pl), window.innerWidth - pw - 16); }
+        popoverEl.style.top = `${pt}px`; popoverEl.style.left = `${pl}px`;
+      };
+      const go = (i) => {
+        idx = i; const s = TOUR_CONFIG.steps[i], t = document.querySelector(s.target); if (!t) return; prevT = t;
+        t.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        stepBadgeEl.textContent = `${i + 1}/${TOUR_CONFIG.steps.length}`; stepTitleEl.textContent = s.title; stepBodyEl.textContent = s.body;
+        prevBtn.classList.toggle('invisible', i === 0); nextLabel.textContent = i === TOUR_CONFIG.steps.length - 1 ? 'Mulai Bekerja' : 'Lanjut';
+        stepDotsEl.innerHTML = TOUR_CONFIG.steps.map((_, k) => `<span class="h-2 rounded-full border border-light-outline transition-all duration-300 ${k === i ? 'w-6 bg-accent' : 'w-2 bg-light-surface-variant'}"></span>`).join('');
+        if (TOUR_CONFIG.mascotEnabled) {
+          mascotWrapEl.classList.remove('hidden'); minimalIconEl.classList.add('hidden');
+          let mascotEl = mascotStageEl.querySelector('hikmahku-mascot');
+          if (!mascotEl) {
+            mascotStageEl.innerHTML = `<hikmahku-mascot character="${s.mascotCharacter || 'boy'}" mood="${s.mascotMood || 'happy'}" size="88" interactive="true"></hikmahku-mascot>`;
+          } else {
+            mascotEl.setAttribute('character', s.mascotCharacter || 'boy');
+            mascotEl.setAttribute('mood', s.mascotMood || 'happy');
+          }
+        }
+        else { mascotWrapEl.classList.add('hidden'); minimalIconEl.classList.remove('hidden'); minimalIconEl.innerHTML = `<i data-lucide="${s.icon}" class="w-3.5 h-3.5"></i>`; if (window.lucide) lucide.createIcons(); }
+        spotlightEl.classList.remove('hidden'); popoverEl.classList.remove('hidden'); hitAreaEl.classList.toggle('hidden', !TOUR_CONFIG.allowTargetClick);
+        requestAnimationFrame(() => pos(s, t));
+      };
+      const close = () => { open = false; spotlightEl.classList.add('hidden'); popoverEl.classList.add('hidden'); hitAreaEl.classList.add('hidden'); try { localStorage.setItem(TOUR_CONFIG.storageKey, '1'); } catch (_) {} };
+      replayBtn?.addEventListener('click', () => { open = true; go(0); });
+      nextBtn.addEventListener('click', () => idx < TOUR_CONFIG.steps.length - 1 ? go(idx + 1) : close());
+      prevBtn.addEventListener('click', () => idx > 0 && go(idx - 1));
+      hitAreaEl.addEventListener('click', () => idx < TOUR_CONFIG.steps.length - 1 ? go(idx + 1) : close());
+      skipBtn.addEventListener('click', close); closeBtn.addEventListener('click', close);
+      document.addEventListener('keydown', (e) => { if (!open) return; if (e.key === 'Escape') close(); else if (e.key === 'ArrowRight') nextBtn.click(); else if (e.key === 'ArrowLeft' && idx > 0) prevBtn.click(); });
+    });
+  </script>
+
+
+</body></html>

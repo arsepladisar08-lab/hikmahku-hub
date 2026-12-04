@@ -2,15 +2,12 @@ import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 
 import {
   Home,
   Table2,
-  Plus,
   FileText,
   Activity,
   ShieldCheck,
   LogOut,
   SunMoon,
   RefreshCw,
-  Sparkles,
-  PanelLeft,
   X,
   HelpCircle
 } from 'lucide-react';
@@ -148,10 +145,11 @@ export default function App() {
     applyThemeToDocument(theme);
   }, [theme]);
 
-  // Global keyboard shortcut: Cmd/Ctrl + B toggles sidebar, Escape closes it
+  // Global keyboard shortcut (desktop only): Cmd/Ctrl + B toggles sidebar, Escape closes it
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'b') {
+        if (window.innerWidth < 1024) return;
         const tag = (e.target as HTMLElement | null)?.tagName?.toLowerCase();
         if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
         e.preventDefault();
@@ -471,58 +469,26 @@ export default function App() {
     }
   ];
   const navItems = allNavItems.filter((item) => !item.adminOnly || user.role === 'ADMIN');
-  const useLightMobileHeader = activeTab === 'docs' || activeTab === 'activity' || activeTab === 'admin';
 
   return (
     <div className="flex min-h-screen flex-col bg-light-background text-light-on-background transition-colors duration-300 dark:bg-dark-background dark:text-dark-on-background">
-      {/* ==================== DESKTOP SLIM TOP BAR (h-11, Exact Stitch) ==================== */}
+      {/* ==================== DESKTOP SLIM TOP BAR (h-11, Simplified Logo-as-Menu) ==================== */}
       <header className="sticky top-0 z-30 hidden h-11 w-full items-center justify-between border-b-2 border-light-outline bg-light-primary px-4 text-light-on-primary dark:border-dark-outline dark:bg-dark-forest lg:flex">
         <div className="flex items-center gap-2.5">
           <button
             type="button"
-            onClick={() => setActiveTab('overview')}
-            aria-label="Kembali ke Beranda Hikmahku Hub"
-            className="flex h-7 w-7 items-center justify-center rounded-[8px] border border-light-outline bg-white text-blue-700 transition-transform hover:scale-105"
-          >
-            <BrandLogo className="h-4 w-4" color="#1D4ED8" />
-          </button>
-
-          <button
-            type="button"
             onClick={() => setSidebarOpen((v) => !v)}
-            data-tour="sidebar-nav"
-            aria-label={sidebarOpen ? 'Sembunyikan sidebar navigasi' : 'Tampilkan sidebar navigasi'}
+            aria-label={sidebarOpen ? 'Sembunyikan menu navigasi' : 'Buka menu navigasi (⌘B)'}
             aria-expanded={sidebarOpen}
-            title="Tampilkan / Sembunyikan Sidebar (Ctrl+B / ⌘B)"
-            className="inline-flex h-8 items-center gap-1.5 rounded-[8px] border border-white/20 bg-[#2E433A] px-2.5 text-xs font-bold text-white transition-colors hover:bg-[#3A5449]"
+            title="Menu Navigasi Hikmahku Hub (Ctrl+B / ⌘B)"
+            className="group inline-flex h-8 items-center gap-2 rounded-[10px] border border-white/20 bg-white/10 pl-1 pr-2.5 text-white transition-colors hover:border-accent/80 hover:bg-white/20"
           >
-            <PanelLeft className="h-3.5 w-3.5 text-accent" />
-            <span>Menu</span>
+            <span className="flex h-6 w-6 items-center justify-center rounded-[7px] border border-light-outline bg-white text-blue-700 transition-transform group-hover:scale-105">
+              <BrandLogo className="h-4 w-4" color="#1D4ED8" />
+            </span>
+            <span className="font-display text-xs font-bold tracking-tight text-white">Hikmahku Hub</span>
             <kbd className="rounded bg-black/35 px-1.5 py-0.5 font-mono text-[10px] text-accent">⌘B</kbd>
           </button>
-
-          <button
-            type="button"
-            data-tour="tracker-quick"
-            onClick={() => {
-              setTrackerPreset({});
-              setTrackerViewMode('table');
-              setActiveTab('tracker');
-            }}
-            className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-bold transition-colors ${
-              activeTab === 'tracker'
-                ? 'border-light-outline bg-accent text-on-accent'
-                : 'border-white/20 bg-white/10 text-white hover:bg-white/20'
-            }`}
-          >
-            <Table2 className={`h-3.5 w-3.5 ${activeTab === 'tracker' ? 'text-on-accent' : 'text-accent'}`} />
-            <span>Task Tracker</span>
-          </button>
-
-          <span className="inline-flex h-7 items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-2.5 text-[11px] font-medium text-[#D6E2DC]">
-            <Sparkles className="h-3 w-3 text-accent" />
-            Multimedia &amp; Teknologi
-          </span>
 
           {isSimulationMode() && (
             <span className="inline-flex h-6 items-center rounded-full border border-light-outline bg-chip-aktivitas px-2 text-[10px] font-bold text-light-on-surface">
@@ -532,26 +498,18 @@ export default function App() {
         </div>
 
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            data-tour="add-task-cta"
-            onClick={() => setAutoOpenCreateTask(true)}
-            className="inline-flex h-8 items-center gap-1.5 rounded-full border-2 border-light-outline bg-accent px-3.5 text-xs font-bold text-on-accent transition-transform hover:-translate-y-0.5 active:translate-y-0"
-          >
-            <Plus className="h-3.5 w-3.5 stroke-[2.5]" />
-            <span>Tambah Tugas</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setShowTour(true)}
-            aria-label="Panduan Fitur Interaktif"
-            title="Putar Ulang Panduan Interaktif"
-            className="inline-flex h-8 items-center gap-1 rounded-[8px] border border-white/20 bg-white/10 px-2.5 text-xs font-semibold text-white transition-colors hover:bg-white/20"
-          >
-            <HelpCircle className="h-3.5 w-3.5 text-accent" />
-            <span>Panduan</span>
-          </button>
+          {activeTab === 'overview' && (
+            <button
+              type="button"
+              onClick={() => setShowTour(true)}
+              aria-label="Panduan Fitur Interaktif"
+              title="Putar Ulang Panduan Dashboard"
+              className="inline-flex h-8 items-center gap-1 rounded-[8px] border border-white/20 bg-white/10 px-2.5 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+            >
+              <HelpCircle className="h-3.5 w-3.5 text-accent" />
+              <span>Panduan</span>
+            </button>
+          )}
 
           <button
             type="button"
@@ -566,7 +524,6 @@ export default function App() {
           <button
             type="button"
             onClick={(e) => handleToggleTheme(e)}
-            data-tour="theme-toggle"
             aria-label="Ubah tema terang atau gelap"
             title={theme === 'light' ? 'Beralih ke Mode Gelap' : 'Beralih ke Mode Terang'}
             className="flex h-8 w-8 items-center justify-center rounded-[8px] border border-white/20 bg-white/10 text-accent transition-colors hover:bg-white/20"
@@ -576,112 +533,48 @@ export default function App() {
         </div>
       </header>
 
-      {/* ==================== MOBILE TOP BAR (lg:hidden, Exact Stitch) ==================== */}
-      {useLightMobileHeader ? (
-        <header className="sticky top-0 z-30 flex h-14 w-full items-center justify-between border-b-2 border-light-outline bg-light-surface px-4 dark:border-dark-outline dark:bg-dark-surface lg:hidden">
-          <div className="flex w-16 items-center">
-            {activeTab === 'admin' ? (
-              <span className="rounded-full border border-light-outline bg-chip-admin px-2 py-0.5 text-[10px] font-bold text-light-on-surface">
-                ADMIN
-              </span>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setSidebarOpen(true)}
-                aria-label="Buka menu navigasi"
-                className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-light-outline bg-light-surface-variant text-light-on-surface dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface"
-              >
-                <PanelLeft className="h-4 w-4" />
-              </button>
-            )}
-          </div>
+      {/* ==================== UNIFIED MOBILE & TABLET TOP BAR (lg:hidden, Exact Dokumen & Aktivitas Style) ==================== */}
+      <header className="sticky top-0 z-30 grid h-14 w-full grid-cols-[1fr_auto_1fr] items-center border-b-2 border-light-outline bg-light-surface px-4 dark:border-dark-outline dark:bg-dark-surface lg:hidden">
+        <div className="flex items-center" aria-hidden="true" />
 
-          <button
-            type="button"
-            onClick={() => setActiveTab('overview')}
-            className="flex items-center gap-2"
-          >
-            <span className="flex h-8 w-8 items-center justify-center rounded-[8px] border-2 border-light-outline bg-white text-blue-700 nb-shadow-sm dark:border-dark-outline">
-              <BrandLogo className="h-5 w-5" color="#1D4ED8" />
-            </span>
-            <span className="font-display text-base font-bold tracking-tight">Hikmahku Hub</span>
-          </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('overview')}
+          className="flex items-center gap-2 justify-self-center"
+        >
+          <span className="flex h-8 w-8 items-center justify-center rounded-[8px] border-2 border-light-outline bg-white text-blue-700 nb-shadow-sm dark:border-dark-outline">
+            <BrandLogo className="h-5 w-5" color="#1D4ED8" />
+          </span>
+          <span className="font-display text-base font-bold tracking-tight">Hikmahku Hub</span>
+        </button>
 
-          <div className="flex w-16 items-center justify-end gap-1.5">
-            <button
-              type="button"
-              onClick={(e) => handleToggleTheme(e)}
-              aria-label="Ubah tema terang atau gelap"
-              className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-light-outline bg-light-surface-variant text-light-on-surface dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface"
-            >
-              <SunMoon className="h-4 w-4" />
-            </button>
-          </div>
-        </header>
-      ) : (
-        <header className="sticky top-0 z-30 flex h-12 w-full items-center justify-between border-b-2 border-light-outline bg-light-primary px-3.5 text-light-on-primary dark:border-dark-outline dark:bg-dark-forest lg:hidden">
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              data-tour="sidebar-nav"
-              onClick={() => setSidebarOpen(true)}
-              aria-label="Buka menu navigasi"
-              className="flex h-8 w-8 items-center justify-center rounded-[8px] border border-white/20 bg-white/10 text-accent"
-            >
-              <PanelLeft className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('overview')}
-              className="flex items-center gap-2"
-            >
-              <span className="flex h-7 w-7 items-center justify-center rounded-[8px] border border-light-outline bg-white text-blue-700">
-                <BrandLogo className="h-4 w-4" color="#1D4ED8" />
-              </span>
-              <span className="font-display text-sm font-bold tracking-tight text-white">Hikmahku Hub</span>
-            </button>
-          </div>
-          <div className="flex items-center gap-1.5">
-            {activeTab === 'overview' && (
-              <button
-                type="button"
-                data-tour="tracker-quick"
-                onClick={() => {
-                  setTrackerPreset({});
-                  setTrackerViewMode('table');
-                  setActiveTab('tracker');
-                }}
-                className="inline-flex h-8 items-center gap-1 rounded-full border border-white/20 bg-white/10 px-2.5 text-[11px] font-bold text-white"
-              >
-                <Table2 className="h-3.5 w-3.5 text-accent" />
-                <span>Tracker</span>
-              </button>
-            )}
+        <div className="flex items-center justify-end gap-1.5">
+          {activeTab === 'overview' && (
             <button
               type="button"
               onClick={() => setShowTour(true)}
-              aria-label="Panduan Fitur"
-              className="flex h-8 w-8 items-center justify-center rounded-[8px] border border-white/20 bg-white/10 text-accent"
+              aria-label="Panduan Fitur Interaktif"
+              title="Panduan Dashboard"
+              className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-light-outline bg-light-surface-variant text-light-on-surface dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface"
             >
               <HelpCircle className="h-4 w-4" />
             </button>
-            <button
-              type="button"
-              data-tour="theme-toggle"
-              onClick={(e) => handleToggleTheme(e)}
-              aria-label="Ubah tema terang atau gelap"
-              className="flex h-8 w-8 items-center justify-center rounded-[8px] border border-white/20 bg-white/10 text-accent"
-            >
-              <SunMoon className="h-4 w-4" />
-            </button>
-          </div>
-        </header>
-      )}
+          )}
+          <button
+            type="button"
+            onClick={(e) => handleToggleTheme(e)}
+            aria-label="Ubah tema terang atau gelap"
+            className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-light-outline bg-light-surface-variant text-light-on-surface dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface"
+          >
+            <SunMoon className="h-4 w-4" />
+          </button>
+        </div>
+      </header>
 
-      {/* ==================== DEFAULT-HIDDEN SLIDE-IN SIDEBAR (Exact Stitch) ==================== */}
+      {/* ==================== DEFAULT-HIDDEN SLIDE-IN SIDEBAR (Desktop Only — hidden on mobile & tablet) ==================== */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 z-50 flex"
+          className="fixed inset-0 z-50 hidden lg:flex"
           role="dialog"
           aria-modal="true"
           aria-label="Sidebar navigasi Hikmahku Hub"

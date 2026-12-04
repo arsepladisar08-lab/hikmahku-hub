@@ -1,0 +1,377 @@
+<!DOCTYPE html><html lang="id" class="light"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aktivitas Tim — Hikmahku Hub (Desktop)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#D4F33D',
+        'on-accent': '#0E2A1E',
+        'chip-beranda': '#D4F33D',
+        'chip-tracker': '#BAE6FD',
+        'chip-kanban': '#FED7AA',
+        'chip-dokumen': '#E9D5FF',
+        'chip-aktivitas': '#FDE68A',
+        'chip-admin': '#BBF7D0',
+        'light-primary': '#0E2A1E',
+        'light-on-primary': '#FFFFFF',
+        'light-background': '#F4F7F3',
+        'light-on-background': '#0E2A1E',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#0E2A1E',
+        'light-surface-variant': '#E9EFE8',
+        'light-on-surface-variant': '#2D4238',
+        'light-helper': '#4A6156',
+        'light-outline': '#0E2A1E',
+        'light-focus': '#0E2A1E',
+        'light-accent-soft': '#F2FCD0',
+        'light-on-accent-soft': '#0E2A1E',
+        'light-success-soft': '#D1FAE5',
+        'light-on-success-soft': '#064E3B',
+        'light-warning-soft': '#FEF3C7',
+        'light-on-warning-soft': '#78350F',
+        'light-danger-soft': '#FFE4E6',
+        'light-on-danger-soft': '#881337',
+        'light-info-soft': '#E0F2FE',
+        'light-on-info-soft': '#075985',
+        'dark-primary': '#D4F33D',
+        'dark-on-primary': '#0E2A1E',
+        'dark-background': '#1C2A24',
+        'dark-on-background': '#F4F7F3',
+        'dark-surface': '#24352E',
+        'dark-on-surface': '#F4F7F3',
+        'dark-surface-variant': '#2E433A',
+        'dark-on-surface-variant': '#D6E2DC',
+        'dark-forest': '#16221D',
+        'dark-helper': '#A3B8AE',
+        'dark-outline': '#425E51',
+        'dark-focus': '#D4F33D',
+        'dark-accent-soft': '#2B3F24',
+        'dark-on-accent-soft': '#D4F33D',
+        'dark-success-soft': '#164639',
+        'dark-on-success-soft': '#A7F3D0',
+        'dark-warning-soft': '#4A2B11',
+        'dark-on-warning-soft': '#FDE68A',
+        'dark-danger-soft': '#52182A',
+        'dark-on-danger-soft': '#FECDD3',
+        'dark-info-soft': '#143B52',
+        'dark-on-info-soft': '#BAE6FD',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '18px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.72px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.56px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.56px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.44px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.36px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', fontWeight: '700' }],
+        'body-lg': ['15px', { lineHeight: '22px', fontWeight: '500' }],
+        'body-md': ['14px', { lineHeight: '21px', fontWeight: '500' }],
+        'body-sm': ['12px', { lineHeight: '18px', fontWeight: '600' }],
+        'label-lg': ['14px', { lineHeight: '20px', fontWeight: '700' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '700' }],
+        'mono-lg': ['24px', { lineHeight: '30px', fontWeight: '700' }],
+        'mono-md': ['13px', { lineHeight: '18px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'sidebar-slide': '240ms',
+        'theme-radial': '460ms',
+        'progress-ring': '600ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'sidebar-slide': '0ms',
+        'theme-radial': '0ms',
+        'progress-ring': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'sidebar-slide': 'cubic-bezier(0.2, 0, 0, 1)',
+        'theme-radial': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'progress-ring': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    .nb-shadow-sm { box-shadow: 2px 2px 0px #0E2A1E; }
+    .nb-shadow-md { box-shadow: 4px 4px 0px #0E2A1E; }
+    .dark .nb-shadow-sm { box-shadow: 2px 2px 0px #08120E; }
+    .dark .nb-shadow-md { box-shadow: 4px 4px 0px #08120E; }
+    ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+    ::view-transition-new(root) { z-index: 9999; }
+    @media (prefers-reduced-motion: reduce) {
+      ::view-transition-old(root), ::view-transition-new(root) { animation: none !important; }
+      * { transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body class="font-body bg-light-background dark:bg-dark-background text-light-on-background dark:text-dark-on-background antialiased">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Top Slim Deep Forest Status Bar (44px) -->
+    <header class="sticky top-0 z-30 h-11 px-6 bg-light-primary dark:bg-dark-forest text-light-on-primary border-b-2 border-light-outline dark:border-dark-outline flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <span class="w-7 h-7 rounded-sm bg-light-surface text-blue-700 border border-light-outline inline-flex items-center justify-center shrink-0" title="Hikmahku Hub">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 370.734 590.291" class="w-4 h-4" aria-hidden="true">
+            <polygon points="133.41,173.962 133.41,582.791 213.052,540.315 213.052,375.722 298.383,327.178 299.521,490.634 363.234,454.605 363.234,45.018 297.245,80.667 294.97,252.846 213.052,299.872 213.052,127.694" fill="currentColor" stroke="currentColor" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"></polygon>
+            <polyline points="291.936,37.433 91.693,155 91.693,553.21" fill="none" stroke="currentColor" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"></polyline>
+            <path d="M67.421 472.809 L7.5 494.047 L7.5 95.079 L263.871 10.886 C319.208 0.633 350.145 14.137 363.234 45.018 L297.245 80.667" fill="none" stroke="currentColor" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"></path>
+          </svg>
+        </span>
+        <button type="button" id="open-sidebar-btn" aria-expanded="false" aria-controls="workspace-sidebar" class="inline-flex items-center gap-2 min-h-[32px] px-2.5 py-1 rounded-sm bg-dark-surface-variant text-light-on-primary border border-dark-outline hover:border-accent">
+          <i data-lucide="panel-left" class="w-3.5 h-3.5" aria-hidden="true"></i>
+          <span class="font-label text-label-sm">Menu</span>
+          <kbd class="font-mono text-mono-md text-accent">⌘B</kbd>
+        </button>
+        <a href="#tracker" data-tour="tracker-quick" class="inline-flex items-center gap-1.5 min-h-[32px] px-3 py-1 rounded-full bg-dark-surface-variant text-light-on-primary border border-dark-outline hover:border-accent font-label text-label-sm whitespace-nowrap focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-dark-focus">
+          <i data-lucide="table-2" class="w-3.5 h-3.5 text-accent" aria-hidden="true"></i>
+          <span>Task Tracker</span>
+        </a>
+
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-dark-surface text-dark-on-surface-variant border border-dark-outline font-label text-label-sm">
+          <i data-lucide="sparkles" class="w-3 h-3 text-accent" aria-hidden="true"></i>
+          Multimedia &amp; Teknologi
+        </span>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button type="button" data-tour="add-task-cta" class="inline-flex items-center gap-1.5 min-h-[32px] px-3.5 py-1 rounded-full bg-accent text-on-accent border border-light-outline font-label text-label-sm whitespace-nowrap hover:-translate-y-0.5 transition-transform duration-state-change focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-dark-focus">
+          <i data-lucide="plus" class="w-3.5 h-3.5" aria-hidden="true"></i>
+          <span>Tambah Tugas</span>
+        </button>
+        <button type="button" aria-label="Putar ulang panduan onboarding" class="inline-flex items-center justify-center w-8 h-8 rounded-sm bg-dark-surface-variant text-light-on-primary border border-dark-outline hover:border-accent"><i data-lucide="sparkles" class="w-4 h-4 text-accent" aria-hidden="true"></i></button>
+        <button type="button" aria-label="Muat ulang data" class="inline-flex items-center justify-center w-8 h-8 rounded-sm bg-dark-surface-variant text-light-on-primary border border-dark-outline hover:border-accent"><i data-lucide="refresh-cw" class="w-4 h-4" aria-hidden="true"></i></button>
+        <button type="button" id="theme-toggle-btn" aria-label="Ganti tema" class="inline-flex items-center justify-center w-8 h-8 rounded-sm bg-dark-surface-variant text-light-on-primary border border-dark-outline hover:border-accent"><i data-lucide="sun-moon" class="w-4 h-4" aria-hidden="true"></i></button>
+      </div>
+    </header>
+
+    <!-- Slide-In Overlay Sidebar (Hidden by Default, 256px) -->
+    <div id="sidebar-backdrop" class="hidden fixed inset-0 z-40 bg-light-primary/40 dark:bg-dark-forest/60 backdrop-blur-sm"></div>
+    <aside id="workspace-sidebar" aria-label="Navigasi utama Hikmahku Hub" class="fixed inset-y-0 left-0 z-50 w-64 bg-light-surface dark:bg-dark-surface border-r-2 border-light-outline dark:border-dark-outline nb-shadow-md p-5 flex flex-col justify-between -translate-x-full transition-transform duration-sidebar-slide ease-sidebar-slide">
+      <div class="flex flex-col gap-5">
+        <div class="flex items-center justify-between pb-4 border-b-2 border-light-surface-variant dark:border-dark-outline">
+          <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-sm bg-light-surface text-blue-700 border-2 border-light-outline inline-flex items-center justify-center"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 370.734 590.291" class="w-5 h-5" aria-hidden="true"><polygon points="133.41,173.962 133.41,582.791 213.052,540.315 213.052,375.722 298.383,327.178 299.521,490.634 363.234,454.605 363.234,45.018 297.245,80.667 294.97,252.846 213.052,299.872 213.052,127.694" fill="currentColor" stroke="currentColor" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"></polygon><polyline points="291.936,37.433 91.693,155 91.693,553.21" fill="none" stroke="currentColor" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"></polyline><path d="M67.421 472.809 L7.5 494.047 L7.5 95.079 L263.871 10.886 C319.208 0.633 350.145 14.137 363.234 45.018 L297.245 80.667" fill="none" stroke="currentColor" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
+            <span class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface">Hikmahku Hub</span>
+          </div>
+          <button type="button" id="close-sidebar-btn" aria-label="Tutup menu samping" class="w-9 h-9 rounded-sm inline-flex items-center justify-center border border-light-outline dark:border-dark-outline hover:bg-light-surface-variant"><i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i></button>
+        </div>
+        <nav class="flex flex-col gap-1.5">
+          <a href="#beranda" class="flex items-center gap-3 px-3 py-2 rounded-DEFAULT text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-variant"><span class="w-7 h-7 rounded-sm bg-chip-beranda border-[1.5px] border-light-outline inline-flex items-center justify-center text-light-on-surface"><i data-lucide="home" class="w-4 h-4" aria-hidden="true"></i></span><span class="font-label text-label-lg">Beranda</span></a>
+          <a href="#tracker" class="flex items-center gap-3 px-3 py-2 rounded-DEFAULT text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-variant"><span class="w-7 h-7 rounded-sm bg-chip-tracker border-[1.5px] border-light-outline inline-flex items-center justify-center text-light-on-surface"><i data-lucide="table-2" class="w-4 h-4" aria-hidden="true"></i></span><span class="font-label text-label-lg">Task Tracker (Tabel &amp; Kanban)</span></a>
+          <a href="#dokumen" class="flex items-center gap-3 px-3 py-2 rounded-DEFAULT text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-variant"><span class="w-7 h-7 rounded-sm bg-chip-dokumen border-[1.5px] border-light-outline inline-flex items-center justify-center text-light-on-surface"><i data-lucide="file-text" class="w-4 h-4" aria-hidden="true"></i></span><span class="font-label text-label-lg">Dokumen</span></a>
+          <a href="#aktivitas" class="flex items-center gap-3 px-3 py-2 rounded-DEFAULT bg-light-primary text-light-on-primary"><span class="w-7 h-7 rounded-sm bg-chip-aktivitas border-[1.5px] border-light-outline inline-flex items-center justify-center text-light-on-surface"><i data-lucide="activity" class="w-4 h-4" aria-hidden="true"></i></span><span class="font-label text-label-lg">Aktivitas</span></a>
+          <a href="#admin" class="flex items-center gap-3 px-3 py-2 rounded-DEFAULT text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-variant"><span class="w-7 h-7 rounded-sm bg-chip-admin border-[1.5px] border-light-outline inline-flex items-center justify-center text-light-on-surface"><i data-lucide="shield-check" class="w-4 h-4" aria-hidden="true"></i></span><span class="font-label text-label-lg">Admin</span></a>
+        </nav>
+      </div>
+      <div class="pt-4 border-t-2 border-light-surface-variant dark:border-dark-outline flex items-center justify-between gap-2">
+        <div class="flex flex-col min-w-0">
+          <span class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface truncate">Raka Pratama</span>
+          <span class="font-mono text-mono-md text-light-helper dark:text-dark-helper">LEAD • P4</span>
+        </div>
+        <button type="button" class="min-h-[36px] px-3 py-1 rounded-full bg-light-danger-soft text-light-on-danger-soft border border-light-outline font-label text-label-sm">Keluar</button>
+      </div>
+    </aside>
+
+    <!-- Centered Feed Container (max-width 960px) -->
+    <main class="flex-1 w-full max-w-[960px] mx-auto px-6 py-8 flex flex-col gap-6">
+      <!-- 1. Header + Muat Ulang Button -->
+      <section class="flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <span class="w-9 h-9 rounded-sm bg-chip-aktivitas border-2 border-light-outline nb-shadow-sm inline-flex items-center justify-center text-light-on-surface">
+            <i data-lucide="activity" class="w-5 h-5" aria-hidden="true"></i>
+          </span>
+          <div>
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-background dark:text-dark-on-background">Aktivitas Tim</h1>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-helper dark:text-dark-helper">Linimasa perubahan tugas, dokumen, dan komentar kolaborator.</p>
+          </div>
+        </div>
+
+        <button type="button" class="inline-flex items-center gap-2 min-h-[40px] px-4 py-2 rounded-full bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface border-2 border-light-outline dark:border-dark-outline nb-shadow-sm font-label text-label-sm hover:bg-light-accent-soft">
+          <i data-lucide="refresh-cw" class="w-4 h-4" aria-hidden="true"></i>
+          <span>Muat Ulang</span>
+        </button>
+      </section>
+
+      <!-- 2. Filter Bar -->
+      <section aria-label="Filter linimasa aktivitas" class="p-4 rounded-lg bg-light-surface dark:bg-dark-surface border-2 border-light-outline dark:border-dark-outline nb-shadow-sm grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="flex flex-col gap-1">
+          <label for="act-project" class="font-label text-label-sm text-light-helper">Proyek</label>
+          <select id="act-project" class="min-h-[40px] px-3 py-1.5 rounded-DEFAULT bg-light-surface dark:bg-dark-surface-variant border-2 border-light-outline dark:border-dark-outline font-body text-body-sm">
+            <option value>Semua 4 Proyek</option>
+            <option>Animasi</option>
+            <option>Footage</option>
+            <option>Gambar</option>
+            <option>Simulasi Interaktif</option>
+          </select>
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label for="act-entity" class="font-label text-label-sm text-light-helper">Tipe Entitas</label>
+          <select id="act-entity" class="min-h-[40px] px-3 py-1.5 rounded-DEFAULT bg-light-surface dark:bg-dark-surface-variant border-2 border-light-outline dark:border-dark-outline font-body text-body-sm">
+            <option value>Semua Entitas</option>
+            <option>PROJECTS</option>
+            <option>TASKS</option>
+            <option>DOCUMENTS</option>
+          </select>
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label for="act-entry" class="font-label text-label-sm text-light-helper">Jenis Entri</label>
+          <select id="act-entry" class="min-h-[40px] px-3 py-1.5 rounded-DEFAULT bg-light-surface dark:bg-dark-surface-variant border-2 border-light-outline dark:border-dark-outline font-body text-body-sm">
+            <option value>Semua Jenis</option>
+            <option>COMMENT</option>
+            <option>SYSTEM_EVENT</option>
+          </select>
+        </div>
+      </section>
+
+      <!-- 3. Chronological Feed Cards -->
+      <section aria-label="Daftar aktivitas terbaru" class="flex flex-col gap-4">
+        <!-- Card 1: SYSTEM_EVENT with Structured Field Diff -->
+        <article class="p-5 rounded-lg bg-light-surface dark:bg-dark-surface border-2 border-light-outline dark:border-dark-outline nb-shadow-md flex flex-col gap-3">
+          <header class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Raka Pratama</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-light-warning-soft text-light-on-warning-soft border border-light-outline font-mono text-mono-md">SYSTEM_EVENT</span>
+              <span class="font-mono text-mono-md tabular-nums px-2 py-0.5 rounded-sm bg-light-surface-variant border border-light-outline">Animasi • Modul Sains SMA</span>
+            </div>
+            <time class="font-mono text-mono-md tabular-nums text-light-helper">03 Des 2026</time>
+          </header>
+
+          <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            Memperbarui tahapan produksi untuk <strong>Render Scene 04 — Lab Kimia</strong>.
+          </p>
+
+          <!-- Structured Field Diff -->
+          <div class="p-3 rounded-md bg-light-surface-variant dark:bg-dark-surface-variant border border-light-outline flex flex-wrap items-center gap-2">
+            <span class="font-mono text-mono-md text-light-helper">tahap_berikutnya:</span>
+            <span class="font-mono text-mono-md px-2 py-0.5 rounded-sm bg-light-danger-soft text-light-on-danger-soft border border-light-outline line-through">Editing</span>
+            <i data-lucide="arrow-right" class="w-4 h-4 text-light-on-surface" aria-hidden="true"></i>
+            <span class="font-mono text-mono-md px-2 py-0.5 rounded-sm bg-light-success-soft text-light-on-success-soft border border-light-outline">Review Pencahayaan Lead</span>
+          </div>
+        </article>
+
+        <!-- Card 2: COMMENT -->
+        <article class="p-5 rounded-lg bg-light-surface dark:bg-dark-surface border-2 border-light-outline dark:border-dark-outline nb-shadow-md flex flex-col gap-3">
+          <header class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Nadia Kusuma</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-light-accent-soft text-light-on-accent-soft border border-light-outline font-mono text-mono-md">COMMENT</span>
+              <span class="font-mono text-mono-md tabular-nums px-2 py-0.5 rounded-sm bg-light-surface-variant border border-light-outline">Dokumen • Animasi</span>
+            </div>
+            <time class="font-mono text-mono-md tabular-nums text-light-helper">03 Des 2026</time>
+          </header>
+
+          <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            &#34;Tautan Google Docs sudah diperbarui ke versi v1.3 dengan checklist audio -14 LUFS terbaru.&#34;
+          </p>
+        </article>
+
+        <!-- Card 3: SYSTEM_EVENT with Status Diff -->
+        <article class="p-5 rounded-lg bg-light-surface dark:bg-dark-surface border-2 border-light-outline dark:border-dark-outline nb-shadow-md flex flex-col gap-3">
+          <header class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Siti Rahmawati</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-light-warning-soft text-light-on-warning-soft border border-light-outline font-mono text-mono-md">SYSTEM_EVENT</span>
+              <span class="font-mono text-mono-md tabular-nums px-2 py-0.5 rounded-sm bg-light-surface-variant border border-light-outline">Gambar • Infografis Biologi</span>
+            </div>
+            <time class="font-mono text-mono-md tabular-nums text-light-helper">03 Des 2026</time>
+          </header>
+
+          <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            Menyelesaikan tugas <strong>Ilustrasi Sampul Modul Biologi Sel</strong>.
+          </p>
+
+          <div class="p-3 rounded-md bg-light-surface-variant dark:bg-dark-surface-variant border border-light-outline flex flex-wrap items-center gap-2">
+            <span class="font-mono text-mono-md text-light-helper">status:</span>
+            <span class="font-mono text-mono-md px-2 py-0.5 rounded-sm bg-light-danger-soft text-light-on-danger-soft border border-light-outline line-through">IN_REVIEW</span>
+            <i data-lucide="arrow-right" class="w-4 h-4 text-light-on-surface" aria-hidden="true"></i>
+            <span class="font-mono text-mono-md px-2 py-0.5 rounded-sm bg-light-success-soft text-light-on-success-soft border border-light-outline">DONE</span>
+          </div>
+        </article>
+      </section>
+
+      <!-- Lazy-Load Trigger -->
+      <div class="flex justify-center pt-2">
+        <button type="button" class="min-h-[40px] px-6 py-2 rounded-full bg-accent text-on-accent border-2 border-light-outline nb-shadow-sm font-label text-label-lg">
+          Muat Aktivitas Sebelumnya
+        </button>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) lucide.createIcons();
+      const sidebar = document.getElementById('workspace-sidebar');
+      const backdrop = document.getElementById('sidebar-backdrop');
+      const setSidebar = (open) => {
+        sidebar.classList.toggle('-translate-x-full', !open);
+        backdrop.classList.toggle('hidden', !open);
+      };
+      document.getElementById('open-sidebar-btn')?.addEventListener('click', () => setSidebar(true));
+      document.getElementById('close-sidebar-btn')?.addEventListener('click', () => setSidebar(false));
+      backdrop?.addEventListener('click', () => setSidebar(false));
+      document.addEventListener('keydown', (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'b') { e.preventDefault(); setSidebar(sidebar.classList.contains('-translate-x-full')); }
+        else if (e.key === 'Escape') { setSidebar(false); }
+      });
+
+      const themeBtn = document.getElementById('theme-toggle-btn');
+      themeBtn?.addEventListener('click', () => {
+        const root = document.documentElement;
+        const isDark = root.classList.contains('dark');
+        const toggle = () => { root.classList.toggle('dark', !isDark); root.classList.toggle('light', isDark); };
+        const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (!document.startViewTransition || prefersReduced) { toggle(); return; }
+        const rect = themeBtn.getBoundingClientRect();
+        const x = rect.left + rect.width / 2;
+        const y = rect.top + rect.height / 2;
+        const endRadius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+        const t = document.startViewTransition(toggle);
+        t.ready.then(() => {
+          document.documentElement.animate(
+            { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${endRadius}px at ${x}px ${y}px)`] },
+            { duration: 460, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', pseudoElement: '::view-transition-new(root)' }
+          );
+        });
+      });
+    });
+  </script>
+
+
+</body></html>

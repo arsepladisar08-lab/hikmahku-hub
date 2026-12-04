@@ -60,7 +60,7 @@ export const InspirationBoard: React.FC = () => {
   const cardBreakClass = layout === 'masonry' ? 'break-inside-avoid' : 'h-full';
 
   return (
-    <section aria-label="Papan Inspirasi dan Quotes Motivasi" className="flex flex-col gap-4">
+    <section data-tour="inspiration-board" aria-label="Papan Inspirasi dan Quotes Motivasi" className="flex flex-col gap-4">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-col gap-1">
           <div className="flex flex-wrap items-center gap-2.5">

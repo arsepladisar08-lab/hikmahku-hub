@@ -1,0 +1,219 @@
+<!DOCTYPE html><html lang="id" class="light"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aktivitas Tim — Hikmahku Hub (Mobile)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#D4F33D',
+        'on-accent': '#0E2A1E',
+        'chip-beranda': '#D4F33D',
+        'chip-tracker': '#BAE6FD',
+        'chip-kanban': '#FED7AA',
+        'chip-dokumen': '#E9D5FF',
+        'chip-aktivitas': '#FDE68A',
+        'chip-admin': '#BBF7D0',
+        'light-primary': '#0E2A1E',
+        'light-on-primary': '#FFFFFF',
+        'light-background': '#F4F7F3',
+        'light-on-background': '#0E2A1E',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#0E2A1E',
+        'light-surface-variant': '#E9EFE8',
+        'light-on-surface-variant': '#2D4238',
+        'light-helper': '#4A6156',
+        'light-outline': '#0E2A1E',
+        'light-focus': '#0E2A1E',
+        'light-accent-soft': '#F2FCD0',
+        'light-on-accent-soft': '#0E2A1E',
+        'light-success-soft': '#D1FAE5',
+        'light-on-success-soft': '#064E3B',
+        'light-warning-soft': '#FEF3C7',
+        'light-on-warning-soft': '#78350F',
+        'light-danger-soft': '#FFE4E6',
+        'light-on-danger-soft': '#881337',
+        'light-info-soft': '#E0F2FE',
+        'light-on-info-soft': '#075985',
+        'dark-primary': '#D4F33D',
+        'dark-on-primary': '#0E2A1E',
+        'dark-background': '#1C2A24',
+        'dark-on-background': '#F4F7F3',
+        'dark-surface': '#24352E',
+        'dark-on-surface': '#F4F7F3',
+        'dark-surface-variant': '#2E433A',
+        'dark-on-surface-variant': '#D6E2DC',
+        'dark-forest': '#16221D',
+        'dark-helper': '#A3B8AE',
+        'dark-outline': '#425E51',
+        'dark-focus': '#D4F33D',
+        'dark-accent-soft': '#2B3F24',
+        'dark-on-accent-soft': '#D4F33D',
+        'dark-success-soft': '#164639',
+        'dark-on-success-soft': '#A7F3D0',
+        'dark-warning-soft': '#4A2B11',
+        'dark-on-warning-soft': '#FDE68A',
+        'dark-danger-soft': '#52182A',
+        'dark-on-danger-soft': '#FECDD3',
+        'dark-info-soft': '#143B52',
+        'dark-on-info-soft': '#BAE6FD',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '18px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.72px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.56px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.56px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.44px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.36px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', fontWeight: '700' }],
+        'body-lg': ['15px', { lineHeight: '22px', fontWeight: '500' }],
+        'body-md': ['14px', { lineHeight: '21px', fontWeight: '500' }],
+        'body-sm': ['12px', { lineHeight: '18px', fontWeight: '600' }],
+        'label-lg': ['14px', { lineHeight: '20px', fontWeight: '700' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '700' }],
+        'mono-lg': ['24px', { lineHeight: '30px', fontWeight: '700' }],
+        'mono-md': ['13px', { lineHeight: '18px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'sidebar-slide': '240ms',
+        'theme-radial': '460ms',
+        'progress-ring': '600ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'sidebar-slide': '0ms',
+        'theme-radial': '0ms',
+        'progress-ring': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'sidebar-slide': 'cubic-bezier(0.2, 0, 0, 1)',
+        'theme-radial': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'progress-ring': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    .nb-shadow-sm { box-shadow: 2px 2px 0px #0E2A1E; }
+    .nb-shadow-md { box-shadow: 4px 4px 0px #0E2A1E; }
+  </style>
+<script bis_use="true" type="text/javascript" charset="utf-8" nonce data-dynamic-id="36305da8-08b3-4495-b3a9-58200e9abf03" src="chrome-extension://eppiocemhmnlbhjplcgkofciiegomcon/executors/200.js"></script></head>
+<body class="font-body bg-light-background text-light-on-background antialiased" bis_status="ok" bis_frame_id="310">
+  <div class="min-h-[884px] pb-28 flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Centered Top Brand Header -->
+    <header class="sticky top-0 z-30 h-14 px-4 bg-light-surface border-b-2 border-light-outline flex items-center justify-between gap-2">
+      <div class="w-9 shrink-0" aria-hidden="true"></div>
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="w-7 h-7 rounded-sm bg-light-surface text-blue-700 border border-light-outline inline-flex items-center justify-center shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 370.734 590.291" class="w-4 h-4" aria-hidden="true">
+            <polygon points="133.41,173.962 133.41,582.791 213.052,540.315 213.052,375.722 298.383,327.178 299.521,490.634 363.234,454.605 363.234,45.018 297.245,80.667 294.97,252.846 213.052,299.872 213.052,127.694" fill="currentColor" stroke="currentColor" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"></polygon>
+            <polyline points="291.936,37.433 91.693,155 91.693,553.21" fill="none" stroke="currentColor" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"></polyline>
+            <path d="M67.421 472.809 L7.5 494.047 L7.5 95.079 L263.871 10.886 C319.208 0.633 350.145 14.137 363.234 45.018 L297.245 80.667" fill="none" stroke="currentColor" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"></path>
+          </svg>
+        </span>
+        <span class="font-title text-title-md text-light-on-surface truncate font-bold tracking-tight">Hikmahku Hub</span>
+      </div>
+      <button type="button" aria-label="Ganti tema" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-light-surface-variant text-light-on-surface border-[1.5px] border-light-outline shrink-0">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="sun-moon" class="lucide lucide-sun-moon w-4 h-4" aria-hidden="true"><path d="M12 2v2"></path><path d="M13 8.129A4 4 0 0 1 15.873 11"></path><path d="m19 5-1.256 1.256"></path><path d="M20 12h2"></path><path d="M9 8a5 5 0 1 0 7 7 7 7 0 1 1-7-7"></path></svg>
+      </button>
+    </header>
+
+    <main class="flex-1 px-4 py-5 flex flex-col gap-4">
+      <section class="flex items-center justify-between gap-2">
+        <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-background">Aktivitas Tim</h1>
+        <button type="button" class="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-1.5 rounded-full bg-light-surface border-2 border-light-outline nb-shadow-sm font-label text-label-sm whitespace-nowrap">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="refresh-cw" class="lucide lucide-refresh-cw w-3.5 h-3.5" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path><path d="M8 16H3v5"></path></svg>
+          <span>Muat Ulang</span>
+        </button>
+      </section>
+
+      <!-- Compact Filters -->
+      <div class="grid grid-cols-2 gap-2">
+        <select aria-label="Tipe Entitas" class="w-full min-h-[40px] px-2.5 py-1.5 rounded-DEFAULT bg-light-surface border-2 border-light-outline font-body text-body-sm">
+          <option>Semua Entitas</option>
+          <option>PROJECTS</option>
+          <option>TASKS</option>
+          <option>DOCUMENTS</option>
+        </select>
+        <select aria-label="Jenis Entri" class="w-full min-h-[40px] px-2.5 py-1.5 rounded-DEFAULT bg-light-surface border-2 border-light-outline font-body text-body-sm">
+          <option>Semua Jenis</option>
+          <option>COMMENT</option>
+          <option>SYSTEM_EVENT</option>
+        </select>
+      </div>
+
+      <!-- Compact Activity List -->
+      <section class="flex flex-col gap-3">
+        <article class="p-4 rounded-md bg-light-surface border-2 border-light-outline nb-shadow-sm flex flex-col gap-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-2 py-0.5 rounded-full bg-light-warning-soft text-light-on-warning-soft border border-light-outline font-mono text-mono-md">SYSTEM_EVENT</span>
+            <span class="font-mono text-mono-md tabular-nums text-light-helper">03 Des 2026</span>
+          </div>
+          <div>
+            <h2 class="font-title text-title-md">Raka Pratama • Animasi</h2>
+            <p class="font-body text-body-sm text-light-on-surface-variant">Memperbarui tahap Render Scene 04 — Lab Kimia.</p>
+          </div>
+          <div class="p-2.5 rounded-sm bg-light-surface-variant border border-light-outline flex flex-wrap items-center gap-1.5">
+            <span class="font-mono text-mono-md px-1.5 py-0.5 rounded-sm bg-light-danger-soft text-light-on-danger-soft line-through">Editing</span>
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="arrow-right" class="lucide lucide-arrow-right w-3.5 h-3.5" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
+            <span class="font-mono text-mono-md px-1.5 py-0.5 rounded-sm bg-light-success-soft text-light-on-success-soft">Review Lead</span>
+          </div>
+        </article>
+
+        <article class="p-4 rounded-md bg-light-surface border-2 border-light-outline nb-shadow-sm flex flex-col gap-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-2 py-0.5 rounded-full bg-light-accent-soft text-light-on-accent-soft border border-light-outline font-mono text-mono-md">COMMENT</span>
+            <span class="font-mono text-mono-md tabular-nums text-light-helper">03 Des 2026</span>
+          </div>
+          <h2 class="font-title text-title-md">Nadia Kusuma • Dokumen</h2>
+          <p class="font-body text-body-sm text-light-on-surface-variant">&#34;Tautan Google Docs diperbarui ke v1.3 dengan checklist audio terbaru.&#34;</p>
+        </article>
+      </section>
+    </main>
+
+    <!-- Floating Pill Bottom Navigation with Elevated Center Kanban Button -->
+    <nav aria-label="Navigasi bawah mobile" class="fixed bottom-3 inset-x-3 z-40 h-16 px-2 rounded-lg bg-light-surface border-2 border-light-outline nb-shadow-md grid grid-cols-5 items-center">
+      <a href="#beranda" class="min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-light-helper"><i data-lucide="home" class="w-4 h-4" aria-hidden="true"></i><span class="font-label text-label-sm">Beranda</span></a>
+      <a href="#tracker" class="min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-light-helper"><i data-lucide="table-2" class="w-4 h-4" aria-hidden="true"></i><span class="font-label text-label-sm">Tracker</span></a>
+      <a href="#dokumen" class="min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-light-helper"><i data-lucide="file-text" class="w-4 h-4" aria-hidden="true"></i><span class="font-label text-label-sm">Dokumen</span></a>
+      <a href="#aktivitas" class="min-h-[44px] py-1 flex flex-col items-center justify-center gap-0.5 rounded-md bg-accent text-on-accent border border-light-outline"><i data-lucide="activity" class="w-4 h-4" aria-hidden="true"></i><span class="font-label text-label-sm">Aktivitas</span></a>
+      <a href="#admin" class="min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-light-helper"><i data-lucide="shield-check" class="w-4 h-4" aria-hidden="true"></i><span class="font-label text-label-sm">Admin</span></a>
+    </nav>
+  </div>
+  <script>document.addEventListener('DOMContentLoaded', () => { if (window.lucide) lucide.createIcons(); });</script>
+
+
+</body></html>

@@ -315,7 +315,7 @@ export const NotionHeroOverview: React.FC<NotionHeroOverviewProps> = ({
           </p>
         </div>
 
-        <div className="flex shrink-0 flex-wrap items-center gap-2.5 sm:gap-3">
+        <div data-tour="dashboard-actions" className="flex shrink-0 flex-wrap items-center gap-2.5 sm:gap-3">
           <button
             type="button"
             onClick={() => onOpenTrackerFilter({})}
@@ -488,7 +488,7 @@ export const NotionHeroOverview: React.FC<NotionHeroOverviewProps> = ({
       </article>
 
       {/* 3. Compact 4-Card Row (Jenis Tugas Shortcuts — 2x2 Mobile, 4-col Desktop) */}
-      <section aria-label="Pintasan 4 Jenis Tugas" className="grid grid-cols-2 items-stretch gap-3.5 sm:gap-4 lg:grid-cols-4">
+      <section data-tour="jenis-cards" aria-label="Pintasan 4 Jenis Tugas" className="grid grid-cols-2 items-stretch gap-3.5 sm:gap-4 lg:grid-cols-4">
         {jenisCards.map((card) => {
           const Icon = card.icon;
           const st = stats.byJenis[card.name] || { total: 0, done: 0, active: 0 };
@@ -522,6 +522,7 @@ export const NotionHeroOverview: React.FC<NotionHeroOverviewProps> = ({
 
       {/* 5. Bottom Secondary Section: Ringkasan Beban Kerja Tim */}
       <section
+        data-tour="workload-summary"
         aria-label="Ringkasan Beban Kerja Tim"
         className="flex flex-col gap-4 rounded-[18px] border-2 border-light-outline bg-light-surface p-5 nb-shadow-sm dark:border-dark-outline dark:bg-dark-surface"
       >
