@@ -1,517 +1,842 @@
 import React, { useMemo, useState } from 'react';
 import {
+  AlertTriangle,
+  ArrowRight,
+  Calendar,
+  CheckCircle2,
+  Clock,
   Download,
+  Film,
+  Filter,
+  FolderTree,
+  Kanban,
+  LayoutGrid,
+  List,
   Plus,
   Search,
-  ChevronLeft,
-  ChevronRight,
-  Film,
-  Clapperboard,
-  Image as ImageIcon,
-  Code2,
-  ArrowRight,
-  BellRing,
-  SlidersHorizontal,
-  AlertTriangle,
   Sparkles,
-  Coffee,
-  Zap
+  Table2,
+  User as UserIcon,
+  Users
 } from 'lucide-react';
 import {
   ENUMS,
   type AllowlistMember,
+  type KanbanColumnId,
+  type ProjectRecord,
   type SessionUser,
-  type TaskRecord
+  type TaskPriority,
+  type TaskRecord,
+  type TaskStatus,
+  type TrackerViewMode
 } from '../types/contract';
 import {
+  computeAutoPriority,
   filterAndSortTrackerTasks,
+  formatDateOnly,
+  getKanbanColumn,
   getSortedPersonelNames,
+  getSubProjectOptions,
   type TrackerSortOption
 } from '../lib/notionFormulas';
 
 export function warnBadgeStyle(w?: string): React.CSSProperties {
-  if (w === 'Done') return { backgroundColor: 'var(--success-soft-bg)', color: 'var(--success-soft-text)', border: '1.5px solid var(--border-subtle)' };
-  if (w === 'Terlambat') return { backgroundColor: 'var(--danger-soft-bg)', color: 'var(--danger-soft-text)', border: '1.5px solid var(--border-subtle)' };
-  if (w === 'Hari Ini!') return { backgroundColor: 'var(--warning-soft-bg)', color: 'var(--warning-soft-text)', border: '1.5px solid var(--border-subtle)' };
-  return { backgroundColor: 'var(--bg-interactive)', color: 'var(--text-primary)', border: '1.5px solid var(--border-subtle)' };
+  if (w === 'Terlambat') {
+    return {
+      backgroundColor: 'var(--danger-soft-bg)',
+      color: 'var(--danger-soft-text)',
+      borderColor: 'var(--danger-solid)'
+    };
+  }
+  if (w === 'Hari Ini!') {
+    return {
+      backgroundColor: 'var(--warning-soft-bg)',
+      color: 'var(--warning-soft-text)',
+      borderColor: 'var(--warning-solid)'
+    };
+  }
+  if (w === 'Done') {
+    return {
+      backgroundColor: 'var(--success-soft-bg)',
+      color: 'var(--success-soft-text)',
+      borderColor: 'var(--success-solid)'
+    };
+  }
+  return {
+    backgroundColor: 'var(--bg-interactive)',
+    color: 'var(--text-primary)',
+    borderColor: 'var(--border-subtle)'
+  };
 }
 
-function getTimeGreeting(): string {
-  const h = new Date().getHours();
-  if (h < 11) return 'Selamat pagi';
-  if (h < 15) return 'Selamat siang';
-  if (h < 18) return 'Selamat sore';
-  return 'Selamat malam';
+export function autoPriorityStyle(priority: TaskPriority): React.CSSProperties {
+  if (priority === 'URGENT') {
+    return {
+      backgroundColor: 'var(--danger-soft-bg)',
+      color: 'var(--danger-soft-text)',
+      borderColor: 'var(--danger-solid)'
+    };
+  }
+  if (priority === 'HIGH') {
+    return {
+      backgroundColor: 'var(--warning-soft-bg)',
+      color: 'var(--warning-soft-text)',
+      borderColor: 'var(--warning-solid)'
+    };
+  }
+  if (priority === 'LOW') {
+    return {
+      backgroundColor: 'var(--success-soft-bg)',
+      color: 'var(--success-soft-text)',
+      borderColor: 'var(--success-solid)'
+    };
+  }
+  return {
+    backgroundColor: 'var(--bg-interactive)',
+    color: 'var(--text-primary)',
+    borderColor: 'var(--border-subtle)'
+  };
 }
+
+function getInitials(name?: string): string {
+  const clean = String(name || '?').trim();
+  const parts = clean.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+  return clean.slice(0, 2).toUpperCase();
+}
+
+function getTimeGreeting(): { label: string; quote: string } {
+  const hour = new Date().getHours();
+  if (hour < 11) {
+    return {
+      label: 'Selamat pagi',
+      quote: 'Mulai dari satu tugas prioritas tinggi — ritme kecil yang konsisten menggerakkan seluruh produksi.'
+    };
+  }
+  if (hour < 15) {
+    return {
+      label: 'Selamat siang',
+      quote: 'Jaga fokus pada tahap aktif hari ini agar tenggat produksi tetap terkendali tanpa menumpuk.'
+    };
+  }
+  if (hour < 18) {
+    return {
+      label: 'Selamat sore',
+      quote: 'Selesaikan sentuhan akhir dan perbarui status tahap sebelum menutup sesi kerja hari ini.'
+    };
+  }
+  return {
+    label: 'Selamat malam',
+    quote: 'Kerja bagus hari ini — pastikan status tugas sudah tercatat rapi untuk memudahkan koordinasi esok hari.'
+  };
+}
+
+const KANBAN_COLUMNS: Array<{
+  id: KanbanColumnId;
+  title: string;
+  subtitle: string;
+  accentColor: string;
+}> = [
+  {
+    id: 'TODO',
+    title: 'TO DO',
+    subtitle: 'Belum dimulai & tugas Hold',
+    accentColor: 'var(--text-helper)'
+  },
+  {
+    id: 'IN_PROGRESS',
+    title: 'IN PROGRESS',
+    subtitle: 'Sedang dikerjakan (aktif)',
+    accentColor: 'var(--accent-text)'
+  },
+  {
+    id: 'IN_REVIEW',
+    title: 'IN REVIEW',
+    subtitle: 'Tahap Finishing & Revisi',
+    accentColor: 'var(--warning-solid)'
+  },
+  {
+    id: 'DONE',
+    title: 'DONE',
+    subtitle: 'Selesai review & revisi',
+    accentColor: 'var(--success-solid)'
+  }
+];
+
+/* ============================================================================
+ * 1. BERANDA HERO OVERVIEW (v1.4 — Focused Production First, No Mood Check-in,
+ *    No "+ Proyek Baru", Workload Moved to Secondary Bottom Section)
+ * ============================================================================ */
 
 interface NotionHeroOverviewProps {
   user: SessionUser;
   tasks: TaskRecord[];
   team: AllowlistMember[];
-  loading: boolean;
-  syncingMore?: boolean;
-  onOpenTracker: (preset?: { jenis?: string; assignee?: string; warn?: string }) => void;
-  onOpenKanban: () => void;
-  onOpenTask: (task: TaskRecord) => void;
+  projects?: ProjectRecord[];
+  onOpenTrackerFilter: (preset: { jenis?: string; assignee?: string; warn?: string }) => void;
+  onSelectTask: (task: TaskRecord) => void;
+  onCreateTaskClick: () => void;
 }
 
 export const NotionHeroOverview: React.FC<NotionHeroOverviewProps> = ({
   user,
   tasks,
   team,
-  loading,
-  syncingMore = false,
-  onOpenTracker,
-  onOpenKanban,
-  onOpenTask
+  projects = [],
+  onOpenTrackerFilter,
+  onSelectTask,
+  onCreateTaskClick
 }) => {
-  const [dailyMood, setDailyMood] = useState<'ready' | 'deep' | 'calm'>('ready');
-  const moodTips: Record<'ready' | 'deep' | 'calm', { title: string; note: string }> = {
-    ready: {
-      title: 'Mode Eksekusi Cepat',
-      note: 'Tuntaskan 1 tugas paling dekat tenggatnya dulu — momentum kecil di awal mempermudah langkah berikutnya.'
-    },
-    deep: {
-      title: 'Mode Fokus Mendalam',
-      note: 'Sembunyikan sidebar (⌘B), pilih 1 tugas Animasi/Coding utama, dan bekerja dalam blok 25 menit tanpa distraksi.'
-    },
-    calm: {
-      title: 'Ritme Tenang & Terukur',
-      note: 'Ambil napas sejenak. Mulai dari merapikan catatan SOP atau berdiskusi singkat dengan Lead bila ada hambatan.'
-    }
-  };
+  const [focusScope, setFocusScope] = useState<'mine' | 'team'>('mine');
+
+  const greeting = useMemo(() => getTimeGreeting(), []);
+  const firstName = user.full_name.trim().split(/\s+/)[0] || user.full_name;
+  const todayLabel = useMemo(() => formatDateOnly(new Date().toISOString().slice(0, 10)), []);
 
   const stats = useMemo(() => {
     const total = tasks.length;
-    const done = tasks.filter((t) => Number(t.progress_pct ?? (t.status === 'DONE' ? 100 : 0)) === 100).length;
-    const active = tasks.filter((t) => Number(t.progress_pct ?? (t.status === 'DONE' ? 100 : 0)) < 100);
-    const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+    let done = 0;
+    let overdue = 0;
+    let dueToday = 0;
+    let inReview = 0;
+    let myActiveCount = 0;
+    let myUrgentCount = 0;
 
-    const myTasks = tasks.filter(
-      (t) =>
-        t.assignee_name.toLowerCase() === user.full_name.toLowerCase() ||
-        t.assignee_email.toLowerCase() === user.email.toLowerCase()
+    const myNameLower = user.full_name.trim().toLowerCase();
+    const myEmailLower = user.email.trim().toLowerCase();
+
+    const byJenis: Record<string, { total: number; done: number; active: number; urgent: number }> = {};
+    for (const j of ENUMS.JENIS_TUGAS) {
+      byJenis[j] = { total: 0, done: 0, active: 0, urgent: 0 };
+    }
+
+    const byPerson = new Map<
+      string,
+      { name: string; total: number; done: number; active: number; urgent: number }
+    >();
+    for (const m of team) {
+      if (m.status === 'ACTIVE') {
+        byPerson.set(m.full_name.toLowerCase(), {
+          name: m.full_name,
+          total: 0,
+          done: 0,
+          active: 0,
+          urgent: 0
+        });
+      }
+    }
+
+    const activeQueue: TaskRecord[] = [];
+    const myQueue: TaskRecord[] = [];
+
+    for (const t of tasks) {
+      const pct = Number(t.progress_pct ?? (t.status === 'DONE' ? 100 : 0));
+      const isDone = pct >= 100 || t.status === 'DONE';
+      const autoPrio = computeAutoPriority(t);
+      const col = getKanbanColumn(t);
+
+      if (isDone) {
+        done += 1;
+      } else {
+        activeQueue.push(t);
+        if (t.peringatan_deadline === 'Terlambat') overdue += 1;
+        if (t.peringatan_deadline === 'Hari Ini!') dueToday += 1;
+        if (col === 'IN_REVIEW') inReview += 1;
+      }
+
+      const isMine =
+        String(t.assignee_email || '').trim().toLowerCase() === myEmailLower ||
+        String(t.assignee_name || '').trim().toLowerCase() === myNameLower;
+
+      if (isMine && !isDone) {
+        myActiveCount += 1;
+        if (autoPrio === 'URGENT') myUrgentCount += 1;
+        myQueue.push(t);
+      }
+
+      const jKey = String(t.jenis_tugas || '').trim();
+      if (byJenis[jKey]) {
+        byJenis[jKey].total += 1;
+        if (isDone) byJenis[jKey].done += 1;
+        else {
+          byJenis[jKey].active += 1;
+          if (autoPrio === 'URGENT') byJenis[jKey].urgent += 1;
+        }
+      }
+
+      const pName = String(t.assignee_name || t.assignee_email || 'Belum Ditentukan').trim();
+      const pKey = pName.toLowerCase();
+      if (!byPerson.has(pKey)) {
+        byPerson.set(pKey, { name: pName, total: 0, done: 0, active: 0, urgent: 0 });
+      }
+      const pStat = byPerson.get(pKey)!;
+      pStat.total += 1;
+      if (isDone) pStat.done += 1;
+      else {
+        pStat.active += 1;
+        if (autoPrio === 'URGENT') pStat.urgent += 1;
+      }
+    }
+
+    const prioWeight: Record<TaskPriority, number> = { URGENT: 0, HIGH: 1, MEDIUM: 2, LOW: 3 };
+    const sortQueue = (list: TaskRecord[]) =>
+      [...list].sort((a, b) => {
+        const pa = prioWeight[computeAutoPriority(a)];
+        const pb = prioWeight[computeAutoPriority(b)];
+        if (pa !== pb) return pa - pb;
+        return String(a.due_date || '9999-12-31').localeCompare(String(b.due_date || '9999-12-31'));
+      });
+
+    const pctAll = total > 0 ? Math.round((done / total) * 100) : 0;
+    const workloadList = Array.from(byPerson.values()).sort((a, b) =>
+      a.name.localeCompare(b.name, 'id', { sensitivity: 'base' })
     );
-    const myActive = myTasks.filter((t) => Number(t.progress_pct ?? (t.status === 'DONE' ? 100 : 0)) < 100);
-    const myUrgent = myActive.filter((t) => t.peringatan_deadline === 'Terlambat' || t.peringatan_deadline === 'Hari Ini!');
-    const teamLate = active.filter((t) => t.peringatan_deadline === 'Terlambat');
-    return { total, done, active, pct, myActive, myUrgent, teamLate };
-  }, [tasks, user]);
+
+    return {
+      total,
+      done,
+      active: total - done,
+      overdue,
+      dueToday,
+      inReview,
+      myActiveCount,
+      myUrgentCount,
+      pctAll,
+      byJenis,
+      workloadList,
+      myQueue: sortQueue(myQueue),
+      teamQueue: sortQueue(activeQueue)
+    };
+  }, [tasks, team, user.email, user.full_name]);
+
+  const activeList = focusScope === 'mine' && stats.myQueue.length > 0 ? stats.myQueue : stats.teamQueue;
+  const showingPersonal = focusScope === 'mine' && stats.myQueue.length > 0;
+
+  // SVG Ring metrics
+  const ringRadius = 46;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCircumference - (stats.pctAll / 100) * ringCircumference;
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <span
-            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold"
-            style={{ backgroundColor: 'var(--forest-solid)', color: '#D4F33D' }}
-          >
-            <Clapperboard className="h-3 w-3" />
-            Multimedia &amp; Teknologi • {user.role}
-            {syncingMore ? ' • Menyinkronkan sisa data...' : ''}
-          </span>
-          <h1 className="mt-2.5 text-3xl font-extrabold tracking-tight sm:text-4xl" style={{ color: 'var(--text-primary)' }}>
-            {getTimeGreeting()},{' '}
-            <span
-              className="inline-block rounded-[8px] px-2.5 py-0.5"
-              style={{ backgroundColor: 'var(--accent-solid)', color: 'var(--accent-text-on-solid)' }}
-            >
-              {user.full_name}
-            </span>
-            .
-          </h1>
-          <p className="mt-1.5 text-sm font-medium" style={{ color: 'var(--text-helper)' }}>
-            <span className="tabular-nums font-bold">{loading ? '-' : `${stats.done} dari ${stats.total}`}</span> tugas tim selesai ({stats.pct}%), dengan{' '}
-            <span className="tabular-nums font-bold">{stats.myActive.length} tugas aktif</span> atas nama Anda.
-          </p>
-        </div>
-      </div>
-
-      {/* Daily Energy & Motivation Check-In (Mental & Focus Support) */}
-      <div
-        className="flex flex-wrap items-center justify-between gap-3 border p-4 shadow-sm"
-        style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+      {/* Top Personal Greeting & Primary Actions Banner */}
+      <section
+        className="nb-stagger-item overflow-hidden rounded-[20px] border-2 p-5 shadow-md sm:p-6"
+        style={{
+          backgroundColor: 'var(--forest-solid)',
+          borderColor: 'var(--border-subtle)',
+          color: '#F4F7F3'
+        }}
       >
-        <div className="flex items-start gap-3">
-          <span
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border-2"
-            style={{ backgroundColor: 'var(--accent-soft-bg)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
-          >
-            <Sparkles className="h-4 w-4" />
-          </span>
-          <div className="text-xs">
-            <p className="font-extrabold" style={{ color: 'var(--text-primary)' }}>
-              {moodTips[dailyMood].title}
-            </p>
-            <p className="mt-0.5 italic" style={{ color: 'var(--text-secondary)' }}>
-              “{moodTips[dailyMood].note}”
+        <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+          <div className="max-w-2xl space-y-2">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-[#D4F33D]">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#D4F33D]/40 bg-[#D4F33D]/15 px-3 py-0.5">
+                <Calendar className="h-3.5 w-3.5" />
+                {todayLabel}
+              </span>
+              <span className="text-[#A3B8AE]">•</span>
+              <span className="text-[#D6E2DC]">
+                {user.department || 'Tim Multimedia & Teknologi'} ({user.role})
+              </span>
+            </div>
+            <h1 className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+              {greeting.label}, {firstName}!
+            </h1>
+            <p className="text-xs leading-relaxed text-[#D6E2DC] sm:text-sm">
+              {greeting.quote}
             </p>
           </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => onOpenTrackerFilter({})}
+              className="nb-chip-toggle inline-flex min-h-[42px] items-center gap-2 rounded-full border-2 border-[#D4F33D]/60 bg-white/10 px-4 text-xs font-extrabold text-white hover:bg-white/15"
+            >
+              <Table2 className="h-4 w-4 text-[#D4F33D]" />
+              Buka Task Tracker
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={onCreateTaskClick}
+              className="inline-flex min-h-[42px] items-center gap-1.5 px-5 text-xs font-extrabold"
+              style={{
+                backgroundColor: 'var(--accent-solid)',
+                color: 'var(--accent-text-on-solid)'
+              }}
+            >
+              <Plus className="h-4 w-4" />
+              Tambah Tugas
+            </button>
+          </div>
         </div>
-        <div className="flex flex-wrap gap-1.5">
-          {(
-            [
-              ['ready', 'Siap Eksekusi', Zap],
-              ['deep', 'Fokus Mendalam', Sparkles],
-              ['calm', 'Ritme Tenang', Coffee]
-            ] as const
-          ).map(([id, label, Icon]) => {
-            const active = dailyMood === id;
+
+        {/* 4 Clean KPI Micro-Pills */}
+        <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+          <button
+            type="button"
+            onClick={() => onOpenTrackerFilter({ assignee: user.full_name })}
+            className="rounded-[14px] border border-white/15 bg-white/5 p-3 text-left transition-colors hover:bg-white/10"
+          >
+            <p className="text-[11px] font-semibold text-[#A3B8AE]">Tugas Aktif Saya</p>
+            <p className="tabular-nums mt-1 text-xl font-extrabold text-white">
+              {stats.myActiveCount}
+              {stats.myUrgentCount > 0 && (
+                <span className="ml-2 rounded-full bg-rose-500/25 px-2 py-0.5 text-[10px] font-bold text-rose-200">
+                  {stats.myUrgentCount} Urgent
+                </span>
+              )}
+            </p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onOpenTrackerFilter({ warn: 'Terlambat' })}
+            className="rounded-[14px] border border-white/15 bg-white/5 p-3 text-left transition-colors hover:bg-white/10"
+          >
+            <p className="text-[11px] font-semibold text-[#A3B8AE]">Perlu Perhatian (Terlambat)</p>
+            <p className="tabular-nums mt-1 text-xl font-extrabold text-[#FDA4AF]">
+              {stats.overdue}
+              {stats.dueToday > 0 && (
+                <span className="ml-2 text-[11px] font-semibold text-[#FDE68A]">
+                  +{stats.dueToday} hari ini
+                </span>
+              )}
+            </p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onOpenTrackerFilter({})}
+            className="rounded-[14px] border border-white/15 bg-white/5 p-3 text-left transition-colors hover:bg-white/10"
+          >
+            <p className="text-[11px] font-semibold text-[#A3B8AE]">Tahap In Review</p>
+            <p className="tabular-nums mt-1 text-xl font-extrabold text-[#FDE68A]">
+              {stats.inReview}
+            </p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onOpenTrackerFilter({ warn: 'Done' })}
+            className="rounded-[14px] border border-white/15 bg-white/5 p-3 text-left transition-colors hover:bg-white/10"
+          >
+            <p className="text-[11px] font-semibold text-[#A3B8AE]">Total Selesai</p>
+            <p className="tabular-nums mt-1 text-xl font-extrabold text-[#D4F33D]">
+              {stats.done}{' '}
+              <span className="text-xs font-semibold text-[#A3B8AE]">/ {stats.total}</span>
+            </p>
+          </button>
+        </div>
+      </section>
+
+      {/* FULL-WIDTH 12-COL: Fokus Produksi Saat Ini + Animated SVG Progress Ring */}
+      <section
+        className="nb-stagger-item rounded-[20px] border-2 p-5 shadow-md sm:p-6"
+        style={{
+          backgroundColor: 'var(--bg-surface)',
+          borderColor: 'var(--border-subtle)'
+        }}
+      >
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
+          {/* Left: Progress Ring Summary */}
+          <div className="flex items-center gap-4 lg:w-72 lg:shrink-0">
+            <div className="relative flex h-28 w-28 shrink-0 items-center justify-center">
+              <svg className="h-28 w-28 -rotate-90" viewBox="0 0 112 112" aria-hidden="true">
+                <circle
+                  cx="56"
+                  cy="56"
+                  r={ringRadius}
+                  fill="none"
+                  stroke="var(--bg-interactive)"
+                  strokeWidth="10"
+                />
+                <circle
+                  cx="56"
+                  cy="56"
+                  r={ringRadius}
+                  fill="none"
+                  stroke="var(--accent-solid)"
+                  strokeWidth="10"
+                  strokeLinecap="round"
+                  strokeDasharray={ringCircumference}
+                  strokeDashoffset={ringOffset}
+                  className="nb-ring-progress"
+                />
+              </svg>
+              <div className="absolute inset-0 flex flex-col items-center justify-center">
+                <span className="tabular-nums text-2xl font-extrabold" style={{ color: 'var(--text-primary)' }}>
+                  {stats.pctAll}%
+                </span>
+                <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-helper)' }}>
+                  Selesai
+                </span>
+              </div>
+            </div>
+
+            <div className="min-w-0 space-y-1">
+              <p className="text-xs font-extrabold uppercase tracking-wider" style={{ color: 'var(--accent-text)' }}>
+                Fokus Produksi Saat Ini
+              </p>
+              <h2 className="text-lg font-extrabold tracking-tight" style={{ color: 'var(--text-primary)' }}>
+                {stats.active} Tugas Aktif
+              </h2>
+              <p className="text-xs leading-relaxed" style={{ color: 'var(--text-helper)' }}>
+                Klik salah satu tugas di samping untuk membuka Detail Tugas langsung tanpa berpindah halaman.
+              </p>
+            </div>
+          </div>
+
+          {/* Right: Actionable Priority Queue */}
+          <div className="min-w-0 flex-1 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div
+                className="inline-flex rounded-full border-2 p-0.5"
+                style={{ backgroundColor: 'var(--bg-base)', borderColor: 'var(--border-subtle)' }}
+              >
+                <button
+                  type="button"
+                  onClick={() => setFocusScope('mine')}
+                  className="rounded-full px-3.5 py-1 text-xs font-extrabold transition-colors"
+                  style={
+                    focusScope === 'mine'
+                      ? { backgroundColor: 'var(--forest-solid)', color: '#D4F33D' }
+                      : { color: 'var(--text-secondary)' }
+                  }
+                >
+                  Tugas Saya ({stats.myQueue.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFocusScope('team')}
+                  className="rounded-full px-3.5 py-1 text-xs font-extrabold transition-colors"
+                  style={
+                    focusScope === 'team'
+                      ? { backgroundColor: 'var(--forest-solid)', color: '#D4F33D' }
+                      : { color: 'var(--text-secondary)' }
+                  }
+                >
+                  Semua Tim ({stats.teamQueue.length})
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => onOpenTrackerFilter(showingPersonal ? { assignee: user.full_name } : {})}
+                className="inline-flex items-center gap-1 text-xs font-extrabold hover:underline"
+                style={{ color: 'var(--accent-text)' }}
+              >
+                Lihat seluruh daftar di Task Tracker
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+
+            {activeList.length === 0 ? (
+              <div
+                className="flex items-center gap-3 rounded-[14px] border-2 border-dashed p-5 text-xs"
+                style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-helper)' }}
+              >
+                <CheckCircle2 className="h-5 w-5 shrink-0" style={{ color: 'var(--success-solid)' }} />
+                <span>Semua tugas pada tampilan ini sudah selesai. Klik &ldquo;Tambah Tugas&rdquo; untuk memulai produksi baru.</span>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+                {activeList.slice(0, 6).map((item) => {
+                  const autoPrio = computeAutoPriority(item);
+                  const pct = Number(item.progress_pct ?? 0);
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => onSelectTask(item)}
+                      className="nb-interactive-card flex flex-col justify-between gap-2.5 rounded-[14px] border-2 p-3.5 text-left"
+                      style={{
+                        backgroundColor: 'var(--bg-base)',
+                        borderColor: 'var(--border-subtle)'
+                      }}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <span
+                            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-[10px] font-extrabold"
+                            style={{
+                              backgroundColor: 'var(--forest-solid)',
+                              color: '#D4F33D',
+                              borderColor: 'var(--border-subtle)'
+                            }}
+                          >
+                            {getInitials(item.assignee_name || item.assignee_email)}
+                          </span>
+                          <span className="truncate text-xs font-bold" style={{ color: 'var(--text-primary)' }}>
+                            {item.assignee_name || item.assignee_email || 'Belum ditentukan'}
+                          </span>
+                        </div>
+                        <span
+                          className="shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-extrabold"
+                          style={autoPriorityStyle(autoPrio)}
+                        >
+                          {autoPrio}
+                        </span>
+                      </div>
+
+                      <div className="space-y-1">
+                        <p className="line-clamp-2 text-sm font-extrabold leading-snug" style={{ color: 'var(--text-primary)' }}>
+                          {item.title}
+                        </p>
+                        <p className="text-[11px] font-medium" style={{ color: 'var(--text-helper)' }}>
+                          {item.jenis_tugas || 'Produksi'}
+                          {item.sub_project ? ` · ${item.sub_project}` : ''} • Berikutnya:{' '}
+                          <strong style={{ color: 'var(--text-secondary)' }}>
+                            {item.tahap_berikutnya || 'Mulai'}
+                          </strong>
+                        </p>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 pt-1">
+                        <div className="flex items-center gap-2">
+                          <div
+                            className="h-1.5 w-20 overflow-hidden rounded-full"
+                            style={{ backgroundColor: 'var(--bg-interactive)' }}
+                          >
+                            <div
+                              className="nb-progress-fill h-full rounded-full"
+                              style={{
+                                width: `${pct}%`,
+                                backgroundColor: pct >= 75 ? 'var(--success-solid)' : 'var(--accent-solid)'
+                              }}
+                            />
+                          </div>
+                          <span className="tabular-nums text-[11px] font-bold" style={{ color: 'var(--text-secondary)' }}>
+                            {pct}%
+                          </span>
+                        </div>
+
+                        <span
+                          className="tabular-nums inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold"
+                          style={warnBadgeStyle(item.peringatan_deadline)}
+                        >
+                          <Calendar className="h-3 w-3" />
+                          {formatDateOnly(item.due_date)}
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* 4 Official Production Pillars */}
+      <section className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-extrabold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
+            4 Pilar Produksi Hikmahku
+          </h2>
+          <span className="text-xs font-medium" style={{ color: 'var(--text-helper)' }}>
+            Klik pilar untuk memfilter Task Tracker
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {ENUMS.JENIS_TUGAS.map((jenis) => {
+            const st = stats.byJenis[jenis] || { total: 0, done: 0, active: 0, urgent: 0 };
+            const pct = st.total > 0 ? Math.round((st.done / st.total) * 100) : 0;
+            const projMatch = projects.find((p) =>
+              p.name.toLowerCase().includes(jenis.split(' ')[0].toLowerCase())
+            );
+            const subCount = getSubProjectOptions(jenis, projMatch?.sub_projects, tasks).length;
+
             return (
               <button
-                key={id}
+                key={jenis}
                 type="button"
-                onClick={() => setDailyMood(id)}
-                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border-2 px-3 text-[11px] font-bold transition-transform active:scale-95"
-                style={
-                  active
-                    ? { backgroundColor: 'var(--forest-solid)', color: '#D4F33D', borderColor: 'var(--forest-solid)' }
-                    : { backgroundColor: 'var(--bg-base)', color: 'var(--text-secondary)', borderColor: 'var(--border-subtle)' }
-                }
+                onClick={() => onOpenTrackerFilter({ jenis })}
+                className="nb-interactive-card flex flex-col justify-between gap-3 rounded-[16px] border-2 p-4 text-left shadow-sm"
+                style={{
+                  backgroundColor: 'var(--bg-surface)',
+                  borderColor: 'var(--border-subtle)'
+                }}
               >
-                <Icon className="h-3.5 w-3.5" />
-                {label}
+                <div className="flex items-start justify-between gap-2">
+                  <span
+                    className="flex h-9 w-9 items-center justify-center rounded-[10px] border-2"
+                    style={{
+                      backgroundColor: 'var(--accent-soft-bg)',
+                      borderColor: 'var(--border-subtle)',
+                      color: 'var(--text-primary)'
+                    }}
+                  >
+                    <Film className="h-4 w-4" />
+                  </span>
+                  {st.urgent > 0 && (
+                    <span
+                      className="rounded-full border px-2 py-0.5 text-[10px] font-extrabold"
+                      style={autoPriorityStyle('URGENT')}
+                    >
+                      {st.urgent} Urgent
+                    </span>
+                  )}
+                </div>
+
+                <div>
+                  <p className="text-sm font-extrabold" style={{ color: 'var(--text-primary)' }}>
+                    {jenis}
+                  </p>
+                  <p className="mt-0.5 text-[11px]" style={{ color: 'var(--text-helper)' }}>
+                    {st.active} aktif · {st.done} selesai · {subCount} sub project
+                  </p>
+                </div>
+
+                <div className="space-y-1">
+                  <div
+                    className="h-2 w-full overflow-hidden rounded-full border"
+                    style={{ backgroundColor: 'var(--bg-base)', borderColor: 'var(--border-subtle)' }}
+                  >
+                    <div
+                      className="nb-progress-fill h-full rounded-full"
+                      style={{ width: `${pct}%`, backgroundColor: 'var(--accent-solid)' }}
+                    />
+                  </div>
+                  <div className="flex justify-between text-[11px] font-bold" style={{ color: 'var(--text-secondary)' }}>
+                    <span className="tabular-nums">{pct}% rampung</span>
+                    <span className="tabular-nums">{st.total} tugas</span>
+                  </div>
+                </div>
               </button>
             );
           })}
         </div>
-      </div>
+      </section>
 
-      {/* Personal Interactive Reminder Banner */}
-      <div
-        className="flex flex-wrap items-center justify-between gap-3 border p-4 shadow-sm"
+      {/* SECONDARY BOTTOM SECTION: Beban Kerja Tim Hikmahku (dipindah ke bawah sesuai review) */}
+      <section
+        className="rounded-[18px] border-2 p-5"
         style={{
-          backgroundColor: stats.myUrgent.length > 0 ? 'var(--warning-soft-bg)' : 'var(--accent-soft-bg)',
+          backgroundColor: 'var(--bg-surface)',
           borderColor: 'var(--border-subtle)'
         }}
       >
-        <div className="flex items-start gap-3">
-          <span
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border-2"
-            style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
-          >
-            {stats.myUrgent.length > 0 ? <AlertTriangle className="h-5 w-5" /> : <BellRing className="h-5 w-5" />}
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Users className="h-4 w-4" style={{ color: 'var(--accent-text)' }} />
+            <h2 className="text-sm font-extrabold" style={{ color: 'var(--text-primary)' }}>
+              Ringkasan Beban Kerja Tim Hikmahku
+            </h2>
+          </div>
+          <span className="text-[11px] font-medium" style={{ color: 'var(--text-helper)' }}>
+            Informasi pendukung • Klik nama personel untuk melihat daftar tugasnya
           </span>
-          <div className="text-xs">
-            <p className="text-sm font-extrabold" style={{ color: 'var(--text-primary)' }}>
-              {stats.myUrgent.length > 0
-                ? `Pengingat untuk ${user.full_name}: ${stats.myUrgent.length} tugas Anda butuh perhatian segera!`
-                : stats.myActive.length > 0
-                ? `Anda memiliki ${stats.myActive.length} tugas aktif yang sedang berjalan — tahap berikutnya: ${stats.myActive[0]?.tahap_berikutnya || 'Lanjutkan pengerjaan'}.`
-                : `Semua tugas Anda saat ini sudah 100% tuntas.`}
-            </p>
-            {(user.role === 'ADMIN' || user.role === 'LEAD') && stats.teamLate.length > 0 && (
-              <p className="mt-0.5 font-medium" style={{ color: 'var(--text-secondary)' }}>
-                Info {user.role}: terdapat {stats.teamLate.length} tugas lintas tim berstatus Terlambat.
-              </p>
-            )}
-          </div>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => onOpenTracker({ assignee: user.full_name })}
-            className="inline-flex min-h-[38px] items-center gap-1.5 px-4 text-xs font-extrabold"
-            style={{ backgroundColor: 'var(--accent-solid)', color: 'var(--accent-text-on-solid)' }}
-          >
-            Fokus Tugas Saya
-            <ArrowRight className="h-3.5 w-3.5" />
-          </button>
-          {stats.teamLate.length > 0 && (
-            <button
-              type="button"
-              onClick={() => onOpenTracker({ warn: 'Terlambat' })}
-              className="inline-flex min-h-[38px] items-center gap-1 rounded-full border-2 px-3.5 text-xs font-bold"
-              style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
-            >
-              Cek Terlambat ({stats.teamLate.length})
-            </button>
-          )}
-        </div>
-      </div>
 
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
-        <div className="space-y-5 xl:col-span-8">
-          {/* Featured Split Dot-Grid Progress Card */}
-          <div
-            className="grid grid-cols-1 overflow-hidden border shadow-sm md:grid-cols-12"
-            style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
-          >
-            <div
-              className="relative flex min-h-[210px] flex-col items-center justify-center border-b-2 p-6 md:col-span-5 md:border-b-0 md:border-r-2"
-              style={{
-                backgroundColor: 'var(--bg-interactive)',
-                backgroundImage: 'radial-gradient(rgba(14,42,30,0.14) 1.5px, transparent 1.5px)',
-                backgroundSize: '14px 14px',
-                borderColor: 'var(--border-subtle)'
-              }}
-            >
-              <span
-                className="absolute left-4 top-4 -rotate-2 rounded-full border-2 px-3 py-0.5 text-[11px] font-extrabold"
-                style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+          {stats.workloadList.map((member) => {
+            const pct = member.total > 0 ? Math.round((member.done / member.total) * 100) : 0;
+            return (
+              <button
+                key={member.name}
+                type="button"
+                onClick={() => onOpenTrackerFilter({ assignee: member.name })}
+                className="flex items-center justify-between gap-3 rounded-[12px] border px-3.5 py-2.5 text-left transition-colors hover:bg-[var(--bg-base)]"
+                style={{ borderColor: 'var(--border-subtle)' }}
               >
-                Total Selesai
-              </span>
-              <div
-                className="relative flex h-36 w-36 flex-col items-center justify-center rounded-full border-2"
-                style={{
-                  backgroundColor: 'var(--bg-surface)',
-                  borderColor: 'var(--border-subtle)',
-                  boxShadow: 'var(--nb-shadow-sm)'
-                }}
-              >
-                <svg
-                  className="pointer-events-none absolute inset-0 h-full w-full -rotate-90"
-                  viewBox="0 0 144 144"
-                  aria-hidden="true"
-                >
-                  <circle
-                    cx="72"
-                    cy="72"
-                    r="58"
-                    fill="none"
-                    stroke="var(--bg-interactive)"
-                    strokeWidth="9"
-                  />
-                  <circle
-                    cx="72"
-                    cy="72"
-                    r="58"
-                    fill="none"
-                    stroke="var(--accent-solid)"
-                    strokeWidth="9"
-                    strokeLinecap="round"
-                    strokeDasharray={364.42}
-                    strokeDashoffset={364.42 - (364.42 * stats.pct) / 100}
-                    className="nb-ring-progress"
-                  />
-                </svg>
-                <span className="tabular-nums relative font-mono text-2xl font-extrabold" style={{ color: 'var(--text-primary)' }}>
-                  {stats.done}/{stats.total}
-                </span>
-                <span className="tabular-nums relative text-xs font-extrabold" style={{ color: 'var(--success-solid)' }}>
-                  {stats.pct}%
-                </span>
-              </div>
-            </div>
-
-            <div className="flex flex-col justify-between p-5 md:col-span-7">
-              <div>
-                <p className="text-xs font-bold" style={{ color: 'var(--success-solid)' }}>
-                  Perlu Ditindaklanjuti ({stats.active.length} Tugas Aktif)
-                </p>
-                <h2 className="mt-0.5 text-lg font-extrabold" style={{ color: 'var(--text-primary)' }}>
-                  Fokus Produksi Saat Ini
-                </h2>
-                <div className="mt-3 space-y-2">
-                  {stats.active.slice(0, 4).map((item, idx) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => onOpenTask(item)}
-                      className="nb-stagger-item nb-interactive-card flex w-full items-center justify-between gap-2 rounded-[12px] border px-3 py-2 text-left text-xs font-bold"
-                      style={{
-                        ...(idx === 0
-                          ? { backgroundColor: 'var(--accent-soft-bg)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }
-                          : { backgroundColor: 'var(--bg-base)', borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }),
-                        ['--stagger-index' as string]: idx
-                      }}
-                    >
-                      <div className="min-w-0">
-                        <p className="truncate font-extrabold">{item.title}</p>
-                        <p className="text-[10px]" style={{ color: 'var(--text-helper)' }}>
-                          {item.assignee_name || item.assignee_email} • {item.jenis_tugas || item.task_key} • Next: {item.tahap_berikutnya || item.status}
-                        </p>
-                      </div>
-                      <span
-                        className="tabular-nums shrink-0 rounded-full px-2 py-0.5 text-[10px] font-extrabold"
-                        style={warnBadgeStyle(item.peringatan_deadline)}
-                      >
-                        {item.progress_pct ?? 0}%
-                      </span>
-                    </button>
-                  ))}
-                  {stats.active.length === 0 && (
-                    <p className="py-4 text-xs" style={{ color: 'var(--text-helper)' }}>
-                      Seluruh tugas tercatat telah selesai.
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              <div className="mt-4 flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => onOpenTracker()}
-                  className="inline-flex min-h-[40px] items-center gap-2 px-5 text-xs font-extrabold"
-                  style={{ backgroundColor: 'var(--accent-solid)', color: 'var(--accent-text-on-solid)' }}
-                >
-                  Buka Task Tracker ({stats.total})
-                  <ArrowRight className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={onOpenKanban}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border-2 px-4 text-xs font-bold"
-                  style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
-                >
-                  Papan Kanban
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {/* 4 Official Jenis Tugas Cards */}
-          <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-4">
-            {[
-              { type: 'Animasi', icon: Film, bg: '#D4F33D' },
-              { type: 'Footage', icon: Clapperboard, bg: '#BAE6FD' },
-              { type: 'Gambar', icon: ImageIcon, bg: '#FED7AA' },
-              { type: 'Simulasi Interaktif', icon: Code2, bg: '#E9D5FF' }
-            ].map((cfg, idx) => {
-              const Icon = cfg.icon;
-              const count = tasks.filter((x) => x.jenis_tugas === cfg.type).length;
-              return (
-                <button
-                  key={cfg.type}
-                  type="button"
-                  onClick={() => onOpenTracker({ jenis: cfg.type })}
-                  className="nb-stagger-item nb-interactive-card border p-4 text-left shadow-sm"
-                  style={{
-                    backgroundColor: 'var(--bg-surface)',
-                    borderColor: 'var(--border-subtle)',
-                    ['--stagger-index' as string]: idx
-                  }}
-                >
+                <div className="flex min-w-0 items-center gap-2.5">
                   <span
-                    className="flex h-8 w-8 items-center justify-center rounded-[8px]"
-                    style={{ backgroundColor: cfg.bg, color: '#0E2A1E', border: '1.5px solid #0E2A1E' }}
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-xs font-extrabold"
+                    style={{
+                      backgroundColor: 'var(--bg-interactive)',
+                      borderColor: 'var(--border-subtle)',
+                      color: 'var(--text-primary)'
+                    }}
                   >
-                    <Icon className="h-4 w-4" />
+                    {getInitials(member.name)}
                   </span>
-                  <p className="tabular-nums mt-2.5 font-mono text-2xl font-extrabold" style={{ color: 'var(--text-primary)' }}>
-                    {count}
-                  </p>
-                  <p className="truncate text-xs font-bold" style={{ color: 'var(--text-helper)' }}>
-                    {cfg.type}
-                  </p>
-                </button>
-              );
-            })}
-          </div>
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-extrabold" style={{ color: 'var(--text-primary)' }}>
+                      {member.name}
+                    </p>
+                    <p className="tabular-nums text-[11px]" style={{ color: 'var(--text-helper)' }}>
+                      {member.active} aktif · {member.done}/{member.total} selesai ({pct}%)
+                    </p>
+                  </div>
+                </div>
+                {member.urgent > 0 && (
+                  <span
+                    className="shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-extrabold"
+                    style={autoPriorityStyle('URGENT')}
+                  >
+                    {member.urgent} Urgent
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
-
-        {/* Right Rail: Team Workload */}
-        <div className="xl:col-span-4">
-          <div
-            className="border p-5 shadow-sm"
-            style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
-          >
-            <div className="flex items-center justify-between">
-              <p className="text-xs font-extrabold" style={{ color: 'var(--success-solid)' }}>
-                Beban Kerja Tim Hikmahku
-              </p>
-              <span className="font-mono text-xs font-bold" style={{ color: 'var(--text-helper)' }}>
-                {team.length} personel
-              </span>
-            </div>
-            <div className="mt-3 space-y-2.5">
-              {team.map((m, idx) => {
-                const mTasks = tasks.filter(
-                  (t) =>
-                    t.assignee_name.toLowerCase() === m.full_name.toLowerCase() ||
-                    t.assignee_email.toLowerCase() === m.email.toLowerCase()
-                );
-                const mDone = mTasks.filter((t) => Number(t.progress_pct ?? (t.status === 'DONE' ? 100 : 0)) === 100).length;
-                return (
-                    <button
-                      key={m.id}
-                      type="button"
-                      onClick={() => onOpenTracker({ assignee: m.full_name })}
-                      className="nb-interactive-card flex w-full items-center justify-between gap-2 rounded-[12px] border p-2 text-left"
-                      style={{ backgroundColor: 'var(--bg-base)', borderColor: 'var(--border-subtle)' }}
-                    >
-                    <div className="flex min-w-0 items-center gap-2.5">
-                      <span
-                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-extrabold"
-                        style={{
-                          backgroundColor: idx < 2 ? 'var(--accent-solid)' : 'var(--bg-interactive)',
-                          color: '#0E2A1E',
-                          border: '1.5px solid #0E2A1E'
-                        }}
-                      >
-                        0{idx + 1}
-                      </span>
-                      <div className="min-w-0">
-                        <p className="truncate text-xs font-extrabold" style={{ color: 'var(--text-primary)' }}>
-                          {m.full_name}
-                        </p>
-                        <p className="truncate text-[10px]" style={{ color: 'var(--text-helper)' }}>
-                          {m.department || m.role}
-                        </p>
-                      </div>
-                    </div>
-                    <span className="tabular-nums shrink-0 font-mono text-xs font-extrabold" style={{ color: 'var(--text-primary)' }}>
-                      {mDone}/{mTasks.length}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      </div>
+      </section>
     </div>
   );
 };
+
+/* ============================================================================
+ * 2. UNIFIED TASK TRACKER (v1.4 — Tabel [default] | Kanban View Mode,
+ *    Personel FIRST, Auto-Priority, Date-Only, Hidden Ticket Codes, In-Place Drawer)
+ * ============================================================================ */
 
 interface NotionTrackerViewProps {
   user: SessionUser;
   tasks: TaskRecord[];
   team: AllowlistMember[];
+  projects?: ProjectRecord[];
   initialJenis?: string;
   initialAssignee?: string;
   initialWarn?: string;
+  initialViewMode?: TrackerViewMode;
   onSelectTask: (task: TaskRecord) => void;
   onCreateTaskClick: () => void;
+  onMoveTaskStatus?: (task: TaskRecord, targetStatus: TaskStatus) => Promise<void> | void;
 }
 
 export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
   user,
   tasks,
   team,
+  projects = [],
   initialJenis = '',
   initialAssignee = '',
   initialWarn = '',
+  initialViewMode = 'table',
   onSelectTask,
-  onCreateTaskClick
+  onCreateTaskClick,
+  onMoveTaskStatus
 }) => {
+  const [viewMode, setViewMode] = useState<TrackerViewMode>(initialViewMode);
+  const [kanbanDensity, setKanbanDensity] = useState<'compact' | 'detail'>('compact');
+  const [movingTaskId, setMovingTaskId] = useState<string | null>(null);
+
   const [search, setSearch] = useState('');
+  const [onlyActive, setOnlyActive] = useState(initialWarn !== 'Done');
   const [filterJenis, setFilterJenis] = useState(initialJenis);
+  const [filterSubProject, setFilterSubProject] = useState('');
   const [filterAssignee, setFilterAssignee] = useState(initialAssignee);
   const [filterPriority, setFilterPriority] = useState('');
   const [filterModul, setFilterModul] = useState('');
   const [filterWarn, setFilterWarn] = useState(initialWarn);
-  const [filterStartDateFrom, setFilterStartDateFrom] = useState('');
+  const [filterStartFrom, setFilterStartFrom] = useState('');
+  const [filterStartTo, setFilterStartTo] = useState('');
   const [sortBy, setSortBy] = useState<TrackerSortOption>('start_desc');
-  const [onlyActive, setOnlyActive] = useState(false);
-  const [showColMenu, setShowColMenu] = useState(false);
-  const [cols, setCols] = useState({
-    jenis: true,
-    personel: true,
-    mulai: true,
-    progress: true,
-    tahap: true,
-    tenggat: true,
-    deadline: true
-  });
-  const [page, setPage] = useState(1);
-  const PAGE_SIZE = 25;
 
-  const sortedPersonelNames = useMemo(
+  const personelOptions = useMemo(
     () => getSortedPersonelNames(team.map((m) => m.full_name), tasks),
     [team, tasks]
   );
+
+  const subProjectOptions = useMemo(() => {
+    const projectSubs = projects.flatMap((p) => (p.sub_projects ? [p.sub_projects] : [])).join(',');
+    return getSubProjectOptions(filterJenis, projectSubs, tasks);
+  }, [filterJenis, projects, tasks]);
 
   const filtered = useMemo(
     () =>
@@ -519,511 +844,971 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
         search,
         onlyActive,
         filterJenis,
+        filterSubProject,
         filterAssignee,
         filterPriority,
         filterModul,
         filterWarn,
-        filterStartDateFrom,
+        filterStartDateFrom: filterStartFrom,
+        filterStartDateTo: filterStartTo,
         sortBy
       }),
-    [tasks, search, onlyActive, filterJenis, filterAssignee, filterPriority, filterModul, filterWarn, filterStartDateFrom, sortBy]
+    [
+      tasks,
+      search,
+      onlyActive,
+      filterJenis,
+      filterSubProject,
+      filterAssignee,
+      filterPriority,
+      filterModul,
+      filterWarn,
+      filterStartFrom,
+      filterStartTo,
+      sortBy
+    ]
   );
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const paged = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  // Group filtered tasks into 4 canonical Kanban columns
+  const kanbanBuckets = useMemo(() => {
+    const buckets: Record<KanbanColumnId, TaskRecord[]> = {
+      TODO: [],
+      IN_PROGRESS: [],
+      IN_REVIEW: [],
+      DONE: []
+    };
 
-  function resetFilters() {
+    // For Kanban view, if user wants DONE column populated even when onlyActive is on,
+    // we also gather matching DONE tasks respecting all other filters!
+    const sourceForKanban = onlyActive
+      ? filterAndSortTrackerTasks(tasks, {
+          search,
+          onlyActive: false,
+          filterJenis,
+          filterSubProject,
+          filterAssignee,
+          filterPriority,
+          filterModul,
+          filterWarn,
+          filterStartDateFrom: filterStartFrom,
+          filterStartDateTo: filterStartTo,
+          sortBy
+        })
+      : filtered;
+
+    for (const t of sourceForKanban) {
+      const col = getKanbanColumn(t);
+      buckets[col].push(t);
+    }
+
+    // Pin overdue / URGENT tasks at the top of IN_PROGRESS
+    buckets.IN_PROGRESS.sort((a, b) => {
+      const aOver = a.peringatan_deadline === 'Terlambat' || computeAutoPriority(a) === 'URGENT' ? 0 : 1;
+      const bOver = b.peringatan_deadline === 'Terlambat' || computeAutoPriority(b) === 'URGENT' ? 0 : 1;
+      if (aOver !== bOver) return aOver - bOver;
+      return String(a.due_date || '9999-12-31').localeCompare(String(b.due_date || '9999-12-31'));
+    });
+
+    return buckets;
+  }, [
+    filtered,
+    onlyActive,
+    tasks,
+    search,
+    filterJenis,
+    filterSubProject,
+    filterAssignee,
+    filterPriority,
+    filterModul,
+    filterWarn,
+    filterStartFrom,
+    filterStartTo,
+    sortBy
+  ]);
+
+  const activeFilterCount = [
+    search,
+    filterJenis,
+    filterSubProject,
+    filterAssignee,
+    filterPriority,
+    filterModul,
+    filterWarn,
+    filterStartFrom,
+    filterStartTo
+  ].filter(Boolean).length;
+
+  const resetFilters = () => {
     setSearch('');
     setFilterJenis('');
+    setFilterSubProject('');
     setFilterAssignee('');
     setFilterPriority('');
     setFilterModul('');
     setFilterWarn('');
-    setFilterStartDateFrom('');
+    setFilterStartFrom('');
+    setFilterStartTo('');
+    setOnlyActive(true);
     setSortBy('start_desc');
-    setOnlyActive(false);
-    setPage(1);
-  }
+  };
 
-  function handleExportCsv() {
-    const header = [
-      'id',
-      'task_key',
-      'title',
-      'jenis_tugas',
-      'priority',
-      'assignee_name',
-      'tanggal_mulai',
-      'durasi_pengerjaan',
-      'durasi_revisi',
-      'hold_hari_kerja',
-      'modul',
-      'progress_pct',
-      'tahap_berikutnya',
-      'due_date',
-      'peringatan_deadline'
+  const handleExportCsv = () => {
+    const headers = [
+      'Personel',
+      'Nama Tugas',
+      'Jenis Tugas',
+      'Sub Project',
+      'Progress (%)',
+      'Tahap Berikutnya',
+      'Tanggal Mulai',
+      'Tenggat',
+      'Prioritas Otomatis',
+      'Status Deadline',
+      'Modul'
     ];
-    const rows = filtered.map((x) =>
-      [
-        x.id,
-        x.task_key,
-        x.title,
-        x.jenis_tugas || '',
-        x.priority,
-        x.assignee_name,
-        x.tanggal_mulai || x.created_at?.slice(0, 10) || '',
-        x.durasi_pengerjaan ?? '',
-        x.durasi_revisi ?? 0,
-        x.hold_hari_kerja ?? 0,
-        x.modul ? 'Ya' : 'Tidak',
-        `${x.progress_pct ?? 0}%`,
-        x.tahap_berikutnya || '',
-        x.due_date,
-        x.peringatan_deadline || ''
-      ]
-        .map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`)
-        .join(',')
-    );
-    const blob = new Blob([[header.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const escapeCell = (val: unknown) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+    const rows = filtered.map((x) => [
+      x.assignee_name || x.assignee_email,
+      x.title,
+      x.jenis_tugas || '',
+      x.sub_project || '',
+      Number(x.progress_pct ?? (x.status === 'DONE' ? 100 : 0)),
+      x.tahap_berikutnya || '',
+      formatDateOnly(x.tanggal_mulai || x.created_at),
+      formatDateOnly(x.due_date),
+      computeAutoPriority(x),
+      x.peringatan_deadline || '',
+      x.modul ? 'Ya' : 'Tidak'
+    ]);
+    const csv = [headers.map(escapeCell).join(','), ...rows.map((r) => r.map(escapeCell).join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'hikmahku-task-tracker.csv';
+    a.download = `hikmahku-task-tracker-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-  }
+  };
+
+  const handleQuickMove = async (task: TaskRecord, target: TaskStatus) => {
+    if (!onMoveTaskStatus) return;
+    setMovingTaskId(task.id);
+    try {
+      await onMoveTaskStatus(task, target);
+    } finally {
+      setMovingTaskId(null);
+    }
+  };
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      {/* Header Bar with Unified View Mode Toggle (Tabel [default] | Kanban) */}
+      <div
+        className="flex flex-col justify-between gap-3 rounded-[18px] border-2 p-4 shadow-sm sm:flex-row sm:items-center"
+        style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+      >
         <div>
-          <h1 className="text-2xl font-extrabold" style={{ color: 'var(--text-primary)' }}>
-            Task Tracker ({filtered.length} tugas)
-          </h1>
-          <p className="text-xs font-medium" style={{ color: 'var(--text-helper)' }}>
-            Filter presisi, urutan Personel (A–Z) &amp; Tanggal Dimulai (Terbaru–Lama), serta pemilih kolom
+          <div className="flex items-center gap-2">
+            <h1 className="text-xl font-extrabold tracking-tight" style={{ color: 'var(--text-primary)' }}>
+              Task Tracker
+            </h1>
+            <span
+              className="tabular-nums rounded-full border px-2.5 py-0.5 text-[11px] font-extrabold"
+              style={{
+                backgroundColor: 'var(--accent-soft-bg)',
+                borderColor: 'var(--border-subtle)',
+                color: 'var(--accent-soft-text)'
+              }}
+            >
+              {filtered.length} tugas
+            </span>
+          </div>
+          <p className="mt-0.5 text-xs" style={{ color: 'var(--text-helper)' }}>
+            Prioritas dihitung otomatis dari tenggat &amp; tahap pengerjaan • Klik tugas untuk membuka detail langsung di sini.
           </p>
         </div>
+
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setShowColMenu((v) => !v)}
-            className="nb-chip-toggle inline-flex min-h-[40px] items-center gap-1.5 rounded-full border-2 px-3.5 text-xs font-bold"
-            style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+          {/* Segmented View Mode Switcher */}
+          <div
+            role="tablist"
+            aria-label="Mode tampilan Task Tracker"
+            className="inline-flex rounded-full border-2 p-0.5"
+            style={{ backgroundColor: 'var(--bg-base)', borderColor: 'var(--border-subtle)' }}
           >
-            <SlidersHorizontal className="h-3.5 w-3.5" />
-            Kolom
-          </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewMode === 'table'}
+              onClick={() => setViewMode('table')}
+              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full px-3.5 text-xs font-extrabold transition-colors"
+              style={
+                viewMode === 'table'
+                  ? { backgroundColor: 'var(--forest-solid)', color: '#D4F33D' }
+                  : { color: 'var(--text-secondary)' }
+              }
+            >
+              <Table2 className="h-3.5 w-3.5" />
+              Tabel
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewMode === 'kanban'}
+              onClick={() => setViewMode('kanban')}
+              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full px-3.5 text-xs font-extrabold transition-colors"
+              style={
+                viewMode === 'kanban'
+                  ? { backgroundColor: 'var(--forest-solid)', color: '#D4F33D' }
+                  : { color: 'var(--text-secondary)' }
+              }
+            >
+              <Kanban className="h-3.5 w-3.5" />
+              Kanban
+            </button>
+          </div>
+
+          {viewMode === 'kanban' && (
+            <div
+              className="inline-flex rounded-full border-2 p-0.5"
+              style={{ backgroundColor: 'var(--bg-base)', borderColor: 'var(--border-subtle)' }}
+            >
+              <button
+                type="button"
+                onClick={() => setKanbanDensity('compact')}
+                className="inline-flex min-h-[34px] items-center gap-1 rounded-full px-2.5 text-[11px] font-bold"
+                style={
+                  kanbanDensity === 'compact'
+                    ? { backgroundColor: 'var(--accent-soft-bg)', color: 'var(--accent-soft-text)' }
+                    : { color: 'var(--text-helper)' }
+                }
+              >
+                <List className="h-3.5 w-3.5" />
+                Ringkas
+              </button>
+              <button
+                type="button"
+                onClick={() => setKanbanDensity('detail')}
+                className="inline-flex min-h-[34px] items-center gap-1 rounded-full px-2.5 text-[11px] font-bold"
+                style={
+                  kanbanDensity === 'detail'
+                    ? { backgroundColor: 'var(--accent-soft-bg)', color: 'var(--accent-soft-text)' }
+                    : { color: 'var(--text-helper)' }
+                }
+              >
+                <LayoutGrid className="h-3.5 w-3.5" />
+                Detail
+              </button>
+            </div>
+          )}
+
           <button
             type="button"
             onClick={handleExportCsv}
-            className="nb-chip-toggle inline-flex min-h-[40px] items-center gap-1.5 rounded-full border-2 px-3.5 text-xs font-bold"
-            style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border-2 px-3.5 text-xs font-bold"
+            style={{
+              backgroundColor: 'var(--bg-base)',
+              borderColor: 'var(--border-subtle)',
+              color: 'var(--text-primary)'
+            }}
           >
             <Download className="h-3.5 w-3.5" />
             CSV
           </button>
+
           <button
             type="button"
             onClick={onCreateTaskClick}
-            className="inline-flex min-h-[40px] items-center gap-1.5 px-4 text-xs font-extrabold"
-            style={{ backgroundColor: 'var(--accent-solid)', color: 'var(--accent-text-on-solid)' }}
+            className="inline-flex min-h-[38px] items-center gap-1.5 px-4 text-xs font-extrabold"
+            style={{
+              backgroundColor: 'var(--accent-solid)',
+              color: 'var(--accent-text-on-solid)'
+            }}
           >
             <Plus className="h-4 w-4" />
-            Tugas Baru
+            Tambah Tugas
           </button>
         </div>
       </div>
 
-      {/* Quick Preset Chips */}
-      <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={() => {
-            resetFilters();
-            setFilterAssignee(user.full_name);
-          }}
-          className="nb-chip-toggle min-h-[34px] rounded-full border-2 px-3.5 text-xs font-bold"
-          style={
-            filterAssignee.toLowerCase() === user.full_name.toLowerCase()
-              ? { backgroundColor: 'var(--forest-solid)', color: '#D4F33D', borderColor: 'var(--forest-solid)' }
-              : { backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)', borderColor: 'var(--border-subtle)' }
-          }
-        >
-          Tugas Saya
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            resetFilters();
-            setFilterPriority('URGENT');
-          }}
-          className="nb-chip-toggle min-h-[34px] rounded-full border-2 px-3.5 text-xs font-bold"
-          style={
-            filterPriority === 'URGENT'
-              ? { backgroundColor: 'var(--danger-soft-bg)', color: 'var(--danger-soft-text)', borderColor: 'var(--border-subtle)' }
-              : { backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)', borderColor: 'var(--border-subtle)' }
-          }
-        >
-          Urgent
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            resetFilters();
-            setOnlyActive(true);
-          }}
-          className="nb-chip-toggle min-h-[34px] rounded-full border-2 px-3.5 text-xs font-bold"
-          style={
-            onlyActive
-              ? { backgroundColor: 'var(--accent-soft-bg)', color: 'var(--text-primary)', borderColor: 'var(--border-subtle)' }
-              : { backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)', borderColor: 'var(--border-subtle)' }
-          }
-        >
-          Sedang Berjalan
-        </button>
-        <button
-          type="button"
-          onClick={resetFilters}
-          className="nb-chip-toggle min-h-[34px] rounded-full border-2 px-3.5 text-xs font-bold"
-          style={{ backgroundColor: 'var(--bg-surface)', color: 'var(--text-helper)', borderColor: 'var(--border-subtle)' }}
-        >
-          Semua ({tasks.length})
-        </button>
-      </div>
+      {/* Shared Filter Bar */}
+      <div
+        className="space-y-3 rounded-[16px] border-2 p-4 shadow-sm"
+        style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative min-w-[210px] flex-1">
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2"
+              style={{ color: 'var(--text-helper)' }}
+            />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Cari nama tugas, personel, atau sub project..."
+              className="min-h-[38px] w-full border pl-9 pr-3 text-xs font-medium"
+              style={{
+                backgroundColor: 'var(--bg-base)',
+                borderColor: 'var(--border-subtle)',
+                color: 'var(--text-primary)'
+              }}
+            />
+          </div>
 
-      {/* Column Visibility Picker */}
-      {showColMenu && (
-        <div
-          className="nb-view-enter flex flex-wrap items-center gap-3 border p-3 text-xs font-bold shadow-sm"
-          style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
-        >
-          <span style={{ color: 'var(--text-helper)' }}>Tampilkan Kolom:</span>
-          {(
-            [
-              ['jenis', 'Jenis'],
-              ['personel', 'Personel'],
-              ['mulai', 'Tanggal Mulai'],
-              ['progress', 'Progress'],
-              ['tahap', 'Tahap Berikutnya'],
-              ['tenggat', 'Tenggat'],
-              ['deadline', 'Deadline']
-            ] as const
-          ).map(([key, label]) => (
-            <label key={key} className="inline-flex cursor-pointer items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setFilterAssignee(filterAssignee === user.full_name ? '' : user.full_name)}
+            className="nb-chip-toggle inline-flex min-h-[38px] items-center gap-1.5 rounded-full border-2 px-3.5 text-xs font-extrabold"
+            style={
+              filterAssignee === user.full_name
+                ? { backgroundColor: 'var(--forest-solid)', color: '#D4F33D', borderColor: 'var(--forest-solid)' }
+                : { backgroundColor: 'var(--bg-base)', color: 'var(--text-primary)', borderColor: 'var(--border-subtle)' }
+            }
+          >
+            <UserIcon className="h-3.5 w-3.5" />
+            Tugas Saya
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setFilterPriority(filterPriority === 'URGENT' ? '' : 'URGENT')}
+            className="nb-chip-toggle inline-flex min-h-[38px] items-center gap-1.5 rounded-full border-2 px-3.5 text-xs font-extrabold"
+            style={
+              filterPriority === 'URGENT'
+                ? autoPriorityStyle('URGENT')
+                : { backgroundColor: 'var(--bg-base)', color: 'var(--text-primary)', borderColor: 'var(--border-subtle)' }
+            }
+          >
+            <AlertTriangle className="h-3.5 w-3.5" />
+            Urgent
+          </button>
+
+          {viewMode === 'table' && (
+            <label
+              className="inline-flex min-h-[38px] cursor-pointer items-center gap-2 rounded-full border-2 px-3.5 text-xs font-bold"
+              style={{
+                backgroundColor: onlyActive ? 'var(--accent-soft-bg)' : 'var(--bg-base)',
+                borderColor: 'var(--border-subtle)',
+                color: 'var(--text-primary)'
+              }}
+            >
               <input
                 type="checkbox"
-                checked={cols[key]}
-                onChange={() => setCols((prev) => ({ ...prev, [key]: !prev[key] }))}
+                checked={onlyActive}
+                onChange={(e) => setOnlyActive(e.target.checked)}
+                className="h-3.5 w-3.5 accent-[#0E2A1E]"
               />
-              {label}
+              Aktif saja
             </label>
-          ))}
+          )}
+
+          {activeFilterCount > 0 && (
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="inline-flex min-h-[38px] items-center gap-1 rounded-full border-2 px-3 text-xs font-bold"
+              style={{
+                borderColor: 'var(--danger-solid)',
+                color: 'var(--danger-soft-text)',
+                backgroundColor: 'var(--danger-soft-bg)'
+              }}
+            >
+              Reset ({activeFilterCount})
+            </button>
+          )}
+        </div>
+
+        {/* Secondary Structured Filter Row */}
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+          <select
+            aria-label="Filter Personel"
+            value={filterAssignee}
+            onChange={(e) => setFilterAssignee(e.target.value)}
+            className="min-h-[36px] border px-2.5 text-xs font-semibold"
+            style={{ backgroundColor: 'var(--bg-base)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+          >
+            <option value="">Semua Personel (A–Z)</option>
+            {personelOptions.map((p) => (
+              <option key={p} value={p}>
+                {p}
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Filter Jenis Tugas"
+            value={filterJenis}
+            onChange={(e) => {
+              setFilterJenis(e.target.value);
+              setFilterSubProject('');
+            }}
+            className="min-h-[36px] border px-2.5 text-xs font-semibold"
+            style={{ backgroundColor: 'var(--bg-base)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+          >
+            <option value="">Semua Jenis</option>
+            {ENUMS.JENIS_TUGAS.map((j) => (
+              <option key={j} value={j}>
+                {j}
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Filter Sub Project"
+            value={filterSubProject}
+            onChange={(e) => setFilterSubProject(e.target.value)}
+            className="min-h-[36px] border px-2.5 text-xs font-semibold"
+            style={{ backgroundColor: 'var(--bg-base)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+          >
+            <option value="">Semua Sub Project</option>
+            {subProjectOptions.map((sp) => (
+              <option key={sp} value={sp}>
+                {sp}
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Filter Prioritas Otomatis"
+            value={filterPriority}
+            onChange={(e) => setFilterPriority(e.target.value)}
+            className="min-h-[36px] border px-2.5 text-xs font-semibold"
+            style={{ backgroundColor: 'var(--bg-base)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+          >
+            <option value="">Semua Prioritas</option>
+            {ENUMS.TASK_PRIORITY.map((p) => (
+              <option key={p} value={p}>
+                {p}
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Filter Status Deadline"
+            value={filterWarn}
+            onChange={(e) => {
+              setFilterWarn(e.target.value);
+              if (e.target.value === 'Done') setOnlyActive(false);
+            }}
+            className="min-h-[36px] border px-2.5 text-xs font-semibold"
+            style={{ backgroundColor: 'var(--bg-base)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+          >
+            <option value="">Semua Tenggat</option>
+            <option value="Terlambat">Terlambat</option>
+            <option value="Hari Ini!">Hari Ini!</option>
+            <option value="On Progress">On Progress</option>
+            <option value="Done">Done</option>
+          </select>
+
+          <select
+            aria-label="Urutkan Daftar"
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as TrackerSortOption)}
+            className="min-h-[36px] border px-2.5 text-xs font-semibold"
+            style={{ backgroundColor: 'var(--bg-base)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+          >
+            <option value="start_desc">Terbaru</option>
+            <option value="due_asc">Tenggat Terdekat</option>
+            <option value="assignee_asc">Personel (A–Z)</option>
+            <option value="assignee_desc">Personel (Z–A)</option>
+            <option value="start_asc">Terlama</option>
+          </select>
+        </div>
+
+        {/* Optional Date Range + Modul row */}
+        <div className="flex flex-wrap items-center gap-2 text-[11px]" style={{ color: 'var(--text-helper)' }}>
+          <span className="inline-flex items-center gap-1 font-bold">
+            <Filter className="h-3 w-3" />
+            Tanggal Mulai:
+          </span>
+          <input
+            type="date"
+            aria-label="Tanggal mulai dari"
+            value={filterStartFrom}
+            onChange={(e) => setFilterStartFrom(e.target.value)}
+            className="min-h-[30px] border px-2 text-xs"
+            style={{ backgroundColor: 'var(--bg-base)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+          />
+          <span>s/d</span>
+          <input
+            type="date"
+            aria-label="Tanggal mulai sampai"
+            value={filterStartTo}
+            onChange={(e) => setFilterStartTo(e.target.value)}
+            className="min-h-[30px] border px-2 text-xs"
+            style={{ backgroundColor: 'var(--bg-base)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+          />
+          <select
+            aria-label="Filter Modul"
+            value={filterModul}
+            onChange={(e) => setFilterModul(e.target.value)}
+            className="ml-auto min-h-[30px] border px-2 text-xs font-semibold"
+            style={{ backgroundColor: 'var(--bg-base)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+          >
+            <option value="">Modul: Semua</option>
+            <option value="Ya">Modul: Ya</option>
+            <option value="Tidak">Modul: Tidak</option>
+          </select>
+        </div>
+      </div>
+
+      {/* ====================================================================
+       * MODE A: TABEL VIEW (Default) — PERSONEL FIRST, NO TICKET CODE, DATE-ONLY
+       * ==================================================================== */}
+      {viewMode === 'table' && (
+        <div
+          className="overflow-hidden rounded-[18px] border-2 shadow-sm"
+          style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+        >
+          {filtered.length === 0 ? (
+            <div className="p-10 text-center">
+              <p className="text-sm font-extrabold" style={{ color: 'var(--text-primary)' }}>
+                Tidak ada tugas yang cocok dengan filter saat ini
+              </p>
+              <p className="mt-1 text-xs" style={{ color: 'var(--text-helper)' }}>
+                Coba ubah filter atau nonaktifkan &ldquo;Aktif saja&rdquo; untuk melihat tugas selesai.
+              </p>
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="mt-4 rounded-full border-2 px-4 py-2 text-xs font-extrabold"
+                style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+              >
+                Reset Filter
+              </button>
+            </div>
+          ) : (
+            <>
+              {/* Desktop Table */}
+              <div className="hidden overflow-x-auto md:block">
+                <table className="w-full border-collapse text-left text-xs">
+                  <thead>
+                    <tr
+                      className="border-b-2 text-[11px] font-extrabold uppercase tracking-wider"
+                      style={{
+                        backgroundColor: 'var(--bg-base)',
+                        borderColor: 'var(--border-subtle)',
+                        color: 'var(--text-secondary)'
+                      }}
+                    >
+                      <th className="px-4 py-3">Personel</th>
+                      <th className="px-4 py-3">Nama Tugas</th>
+                      <th className="px-3 py-3">Jenis</th>
+                      <th className="px-3 py-3">Progress</th>
+                      <th className="px-3 py-3">Tahap Berikutnya</th>
+                      <th className="px-3 py-3">Tenggat</th>
+                      <th className="px-4 py-3 text-right">Prioritas</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y" style={{ borderColor: 'var(--border-subtle)' }}>
+                    {filtered.map((x) => {
+                      const pct = Number(x.progress_pct ?? (x.status === 'DONE' ? 100 : 0));
+                      const autoPrio = computeAutoPriority(x);
+                      return (
+                        <tr
+                          key={x.id}
+                          onClick={() => onSelectTask(x)}
+                          className="nb-row-hover cursor-pointer hover:bg-[var(--bg-base)]"
+                        >
+                          {/* 1. PERSONEL FIRST */}
+                          <td className="whitespace-nowrap px-4 py-3">
+                            <div className="flex items-center gap-2.5">
+                              <span
+                                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-[10px] font-extrabold"
+                                style={{
+                                  backgroundColor: 'var(--forest-solid)',
+                                  color: '#D4F33D',
+                                  borderColor: 'var(--border-subtle)'
+                                }}
+                              >
+                                {getInitials(x.assignee_name || x.assignee_email)}
+                              </span>
+                              <span className="font-extrabold" style={{ color: 'var(--text-primary)' }}>
+                                {x.assignee_name || x.assignee_email || 'Belum ditentukan'}
+                              </span>
+                            </div>
+                          </td>
+
+                          {/* 2. NAMA TUGAS (No ticket code!) */}
+                          <td className="max-w-xs px-4 py-3">
+                            <p className="font-bold leading-snug" style={{ color: 'var(--text-primary)' }}>
+                              {x.title}
+                            </p>
+                            <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px]" style={{ color: 'var(--text-helper)' }}>
+                              {x.sub_project && (
+                                <span className="inline-flex items-center gap-1 font-semibold">
+                                  <FolderTree className="h-3 w-3" />
+                                  {x.sub_project}
+                                </span>
+                              )}
+                              {x.modul && (
+                                <span
+                                  className="rounded-full border px-1.5 py-0.2 text-[10px] font-bold"
+                                  style={{
+                                    backgroundColor: 'var(--accent-soft-bg)',
+                                    borderColor: 'var(--border-subtle)',
+                                    color: 'var(--accent-soft-text)'
+                                  }}
+                                >
+                                  Modul
+                                </span>
+                              )}
+                            </div>
+                          </td>
+
+                          {/* 3. JENIS */}
+                          <td className="whitespace-nowrap px-3 py-3 font-semibold" style={{ color: 'var(--text-secondary)' }}>
+                            {x.jenis_tugas || '—'}
+                          </td>
+
+                          {/* 4. PROGRESS */}
+                          <td className="whitespace-nowrap px-3 py-3">
+                            <div className="flex items-center gap-2">
+                              <div
+                                className="h-2 w-16 overflow-hidden rounded-full border"
+                                style={{ backgroundColor: 'var(--bg-base)', borderColor: 'var(--border-subtle)' }}
+                              >
+                                <div
+                                  className="nb-progress-fill h-full rounded-full"
+                                  style={{
+                                    width: `${pct}%`,
+                                    backgroundColor: pct >= 100 ? 'var(--success-solid)' : 'var(--accent-solid)'
+                                  }}
+                                />
+                              </div>
+                              <span className="tabular-nums font-extrabold" style={{ color: 'var(--text-primary)' }}>
+                                {pct}%
+                              </span>
+                            </div>
+                          </td>
+
+                          {/* 5. TAHAP BERIKUTNYA */}
+                          <td className="whitespace-nowrap px-3 py-3 font-medium" style={{ color: 'var(--text-secondary)' }}>
+                            {x.tahap_berikutnya || (pct >= 100 ? 'Selesai' : '—')}
+                          </td>
+
+                          {/* 6. TENGGAT (DATE-ONLY!) */}
+                          <td className="whitespace-nowrap px-3 py-3">
+                            <span
+                              className="tabular-nums inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-bold"
+                              style={warnBadgeStyle(x.peringatan_deadline)}
+                            >
+                              <Calendar className="h-3 w-3" />
+                              {formatDateOnly(x.due_date)}
+                            </span>
+                          </td>
+
+                          {/* 7. PRIORITAS OTOMATIS */}
+                          <td className="whitespace-nowrap px-4 py-3 text-right">
+                            <span
+                              title="Prioritas dihitung otomatis: URGENT (terlambat/hari ini), HIGH (H-1..H-2/Revisi), MEDIUM (aktif >= H+3), LOW (Selesai/Hold)"
+                              className="inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-extrabold"
+                              style={autoPriorityStyle(autoPrio)}
+                            >
+                              {autoPrio}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Mobile Card List (Personel first, no ticket code, date-only) */}
+              <div className="divide-y md:hidden" style={{ borderColor: 'var(--border-subtle)' }}>
+                {filtered.map((x) => {
+                  const pct = Number(x.progress_pct ?? (x.status === 'DONE' ? 100 : 0));
+                  const autoPrio = computeAutoPriority(x);
+                  return (
+                    <button
+                      key={x.id}
+                      type="button"
+                      onClick={() => onSelectTask(x)}
+                      className="block w-full space-y-2 p-4 text-left transition-colors active:bg-[var(--bg-base)]"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <span
+                            className="flex h-6 w-6 items-center justify-center rounded-full border text-[10px] font-extrabold"
+                            style={{ backgroundColor: 'var(--forest-solid)', color: '#D4F33D', borderColor: 'var(--border-subtle)' }}
+                          >
+                            {getInitials(x.assignee_name || x.assignee_email)}
+                          </span>
+                          <span className="text-xs font-extrabold" style={{ color: 'var(--text-primary)' }}>
+                            {x.assignee_name || x.assignee_email || 'Belum ditentukan'}
+                          </span>
+                        </div>
+                        <span
+                          className="rounded-full border px-2 py-0.5 text-[10px] font-extrabold"
+                          style={autoPriorityStyle(autoPrio)}
+                        >
+                          {autoPrio}
+                        </span>
+                      </div>
+
+                      <p className="text-sm font-extrabold leading-snug" style={{ color: 'var(--text-primary)' }}>
+                        {x.title}
+                      </p>
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                        <span style={{ color: 'var(--text-helper)' }}>
+                          {x.jenis_tugas || 'Produksi'}
+                          {x.sub_project ? ` · ${x.sub_project}` : ''} • {pct}%
+                        </span>
+                        <span
+                          className="tabular-nums inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-bold"
+                          style={warnBadgeStyle(x.peringatan_deadline)}
+                        >
+                          {formatDateOnly(x.due_date)}
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          )}
         </div>
       )}
 
-      {/* Multi-Filter & Sort Bar */}
-      <div
-        className="flex flex-wrap items-center gap-2 border p-3 shadow-sm"
-        style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
-      >
-        <div className="relative min-w-[180px] flex-1">
-          <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4" style={{ color: 'var(--text-helper)' }} />
-          <input
-            type="search"
-            aria-label="Cari tugas tracker"
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setPage(1);
-            }}
-            placeholder="Cari nama tugas, kode, personel..."
-            className="min-h-[38px] w-full border pl-9 pr-3 text-xs"
-            style={{ backgroundColor: 'var(--bg-base)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
-          />
-        </div>
-        <select
-          aria-label="Urutkan tugas"
-          value={sortBy}
-          onChange={(e) => {
-            setSortBy(e.target.value as TrackerSortOption);
-            setPage(1);
-          }}
-          className="min-h-[38px] border px-3 text-xs font-bold"
-          style={{ backgroundColor: 'var(--accent-soft-bg)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
-        >
-          <option value="start_desc">Urut: Tanggal Mulai (Terbaru → Lama)</option>
-          <option value="start_asc">Urut: Tanggal Mulai (Lama → Terbaru)</option>
-          <option value="assignee_asc">Urut: Nama Personel (A → Z)</option>
-          <option value="assignee_desc">Urut: Nama Personel (Z → A)</option>
-          <option value="due_asc">Urut: Tenggat Terdekat</option>
-        </select>
-        <select
-          aria-label="Filter Personel (A-Z)"
-          value={filterAssignee}
-          onChange={(e) => {
-            setFilterAssignee(e.target.value);
-            setPage(1);
-          }}
-          className="min-h-[38px] border px-3 text-xs font-bold"
-          style={{ backgroundColor: 'var(--bg-base)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
-        >
-          <option value="">Semua Personel (A–Z)</option>
-          {sortedPersonelNames.map((name) => (
-            <option key={name} value={name}>{name}</option>
-          ))}
-        </select>
-        <div className="flex items-center gap-1.5">
-          <label htmlFor="tracker-start-from" className="text-[11px] font-bold" style={{ color: 'var(--text-helper)' }}>
-            Mulai ≥
-          </label>
-          <input
-            id="tracker-start-from"
-            type="date"
-            aria-label="Filter tanggal mulai dari"
-            value={filterStartDateFrom}
-            onChange={(e) => {
-              setFilterStartDateFrom(e.target.value);
-              setPage(1);
-            }}
-            className="tabular-nums min-h-[38px] border px-2 font-mono text-xs"
-            style={{ backgroundColor: 'var(--bg-base)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
-          />
-        </div>
-        <select
-          aria-label="Filter Jenis Tugas"
-          value={filterJenis}
-          onChange={(e) => {
-            setFilterJenis(e.target.value);
-            setPage(1);
-          }}
-          className="min-h-[38px] border px-3 text-xs font-bold"
-          style={{ backgroundColor: 'var(--bg-base)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
-        >
-          <option value="">Semua Jenis</option>
-          {ENUMS.JENIS_TUGAS.map((j) => (
-            <option key={j} value={j}>{j}</option>
-          ))}
-        </select>
-        <select
-          aria-label="Filter Prioritas"
-          value={filterPriority}
-          onChange={(e) => {
-            setFilterPriority(e.target.value);
-            setPage(1);
-          }}
-          className="min-h-[38px] border px-3 text-xs font-bold"
-          style={{ backgroundColor: 'var(--bg-base)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
-        >
-          <option value="">Semua Prioritas</option>
-          {ENUMS.TASK_PRIORITY.map((p) => (
-            <option key={p} value={p}>{p}</option>
-          ))}
-        </select>
-        <select
-          aria-label="Filter Modul"
-          value={filterModul}
-          onChange={(e) => {
-            setFilterModul(e.target.value);
-            setPage(1);
-          }}
-          className="min-h-[38px] border px-3 text-xs font-bold"
-          style={{ backgroundColor: 'var(--bg-base)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
-        >
-          <option value="">Modul: Semua</option>
-          <option value="Ya">Modul: Ya</option>
-          <option value="Tidak">Modul: Tidak</option>
-        </select>
-        <select
-          aria-label="Filter Peringatan Deadline"
-          value={filterWarn}
-          onChange={(e) => {
-            setFilterWarn(e.target.value);
-            setPage(1);
-          }}
-          className="min-h-[38px] border px-3 text-xs font-bold"
-          style={{ backgroundColor: 'var(--bg-base)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
-        >
-          <option value="">Semua Deadline</option>
-          <option value="Terlambat">Terlambat</option>
-          <option value="Hari Ini!">Hari Ini!</option>
-          <option value="On Progress">On Progress</option>
-          <option value="Done">Done</option>
-        </select>
-      </div>
+      {/* ====================================================================
+       * MODE B: KANBAN VIEW (4 Columns, Fixed Height Scroll, In-Place Detail Drawer)
+       * ==================================================================== */}
+      {viewMode === 'kanban' && (
+        <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 xl:grid-cols-4">
+          {KANBAN_COLUMNS.map((col) => {
+            const colTasks = kanbanBuckets[col.id];
+            const isDoneCol = col.id === 'DONE';
+            const visibleCards = isDoneCol ? colTasks.slice(0, 8) : colTasks;
+            const hiddenDoneCount = isDoneCol ? Math.max(0, colTasks.length - 8) : 0;
 
-      <div
-        className="overflow-hidden border shadow-sm"
-        style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
-      >
-        <div className="hidden overflow-x-auto md:block">
-          <table className="w-full text-left text-xs">
-            <thead>
-              <tr className="border-b-2" style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-helper)' }}>
-                <th className="px-3.5 py-2.5 font-extrabold">Nama Tugas</th>
-                {cols.jenis && <th className="px-3 py-2.5 font-extrabold">Jenis</th>}
-                {cols.personel && (
-                  <th className="px-3 py-2.5 font-extrabold">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSortBy((prev) => (prev === 'assignee_asc' ? 'assignee_desc' : 'assignee_asc'));
-                        setPage(1);
-                      }}
-                      className="inline-flex items-center gap-1 hover:underline"
-                    >
-                      Personel
-                      <span className="text-[10px]">
-                        {sortBy === 'assignee_asc' ? '↑ A-Z' : sortBy === 'assignee_desc' ? '↓ Z-A' : '↕'}
-                      </span>
-                    </button>
-                  </th>
-                )}
-                {cols.mulai && (
-                  <th className="px-3 py-2.5 font-extrabold">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSortBy((prev) => (prev === 'start_desc' ? 'start_asc' : 'start_desc'));
-                        setPage(1);
-                      }}
-                      className="inline-flex items-center gap-1 hover:underline"
-                    >
-                      Tanggal Mulai
-                      <span className="text-[10px]">
-                        {sortBy === 'start_desc' ? '↓ Baru' : sortBy === 'start_asc' ? '↑ Lama' : '↕'}
-                      </span>
-                    </button>
-                  </th>
-                )}
-                {cols.progress && <th className="px-3 py-2.5 font-extrabold">Progress</th>}
-                {cols.tahap && <th className="px-3 py-2.5 font-extrabold">Tahap Berikutnya</th>}
-                {cols.tenggat && <th className="px-3 py-2.5 font-extrabold">Tenggat</th>}
-                {cols.deadline && <th className="px-3 py-2.5 font-extrabold">Deadline</th>}
-              </tr>
-            </thead>
-            <tbody>
-              {paged.map((x) => {
-                const pct = Number(x.progress_pct ?? (x.status === 'DONE' ? 100 : 0));
-                const startDate = x.tanggal_mulai || x.created_at?.slice(0, 10) || '-';
-                const holdDays = Number(x.hold_hari_kerja || 0);
-                const revisiDays = Number(x.durasi_revisi || 0);
-                return (
-                  <tr
-                    key={x.id}
-                    onClick={() => onSelectTask(x)}
-                    className="nb-row-hover cursor-pointer border-b hover:bg-[var(--bg-base)]"
-                    style={{ borderColor: 'var(--bg-interactive)' }}
-                  >
-                    <td className="max-w-[270px] px-3.5 py-2.5">
-                      <p className="truncate font-bold" style={{ color: 'var(--text-primary)' }}>{x.title}</p>
-                      <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px]" style={{ color: 'var(--text-helper)' }}>
-                        <span>{x.task_key} • {x.priority} • Modul: {x.modul ? 'Ya' : 'Tidak'}</span>
-                        {holdDays > 0 && (
-                          <span
-                            className="tabular-nums rounded-full px-1.5 py-0.5 text-[9px] font-extrabold"
-                            style={{ backgroundColor: 'var(--warning-soft-bg)', color: 'var(--warning-soft-text)' }}
-                          >
-                            Hold {holdDays}h
-                          </span>
-                        )}
-                        {revisiDays > 0 && (
-                          <span
-                            className="tabular-nums rounded-full px-1.5 py-0.5 text-[9px] font-extrabold"
-                            style={{ backgroundColor: 'var(--danger-soft-bg)', color: 'var(--danger-soft-text)' }}
-                          >
-                            Revisi +{revisiDays}h
-                          </span>
-                        )}
-                      </div>
-                    </td>
-                    {cols.jenis && <td className="px-3 py-2.5 font-semibold">{x.jenis_tugas || '-'}</td>}
-                    {cols.personel && <td className="px-3 py-2.5 font-medium">{x.assignee_name || x.assignee_email}</td>}
-                    {cols.mulai && <td className="tabular-nums px-3 py-2.5 font-mono text-[11px]">{startDate}</td>}
-                    {cols.progress && (
-                      <td className="px-3 py-2.5">
-                        <div className="flex items-center gap-2">
-                          <div className="h-2 w-16 overflow-hidden rounded-full border" style={{ backgroundColor: 'var(--bg-interactive)', borderColor: 'var(--border-subtle)' }}>
-                            <div className="nb-progress-fill h-full" style={{ width: `${pct}%`, backgroundColor: pct === 100 ? 'var(--success-solid)' : 'var(--accent-solid)' }} />
-                          </div>
-                          <span className="tabular-nums font-mono font-bold">{pct}%</span>
-                        </div>
-                      </td>
-                    )}
-                    {cols.tahap && <td className="px-3 py-2.5 font-medium">{x.tahap_berikutnya || x.status}</td>}
-                    {cols.tenggat && <td className="tabular-nums px-3 py-2.5 font-mono">{x.due_date || '-'}</td>}
-                    {cols.deadline && (
-                      <td className="px-3 py-2.5">
-                        <span className="inline-block rounded-full px-2 py-0.5 text-[10px] font-extrabold" style={warnBadgeStyle(x.peringatan_deadline)}>
-                          {x.peringatan_deadline || 'On Progress'}
-                        </span>
-                      </td>
-                    )}
-                  </tr>
-                );
-              })}
-              {paged.length === 0 && (
-                <tr>
-                  <td colSpan={8} className="px-4 py-8 text-center text-xs" style={{ color: 'var(--text-helper)' }}>
-                    Tidak ada tugas yang cocok dengan kombinasi filter saat ini.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Mobile Stacked Cards */}
-        <div className="divide-y md:hidden" style={{ borderColor: 'var(--bg-interactive)' }}>
-          {paged.map((x) => {
-            const startDate = x.tanggal_mulai || x.created_at?.slice(0, 10) || '-';
             return (
-              <button key={x.id} type="button" onClick={() => onSelectTask(x)} className="block w-full space-y-1.5 p-3.5 text-left transition-colors active:bg-[var(--bg-base)]">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-[11px] font-bold" style={{ color: 'var(--text-helper)' }}>
-                    {x.task_key} • {x.jenis_tugas || '-'}
-                  </span>
-                  <span className="rounded-full px-2 py-0.5 text-[10px] font-extrabold" style={warnBadgeStyle(x.peringatan_deadline)}>
-                    {x.peringatan_deadline || 'On Progress'}
+              <div
+                key={col.id}
+                className="flex flex-col overflow-hidden rounded-[18px] border-2 shadow-sm"
+                style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+              >
+                {/* Column Header */}
+                <div
+                  className="flex items-center justify-between gap-2 border-b-2 px-3.5 py-3"
+                  style={{ backgroundColor: 'var(--bg-base)', borderColor: 'var(--border-subtle)' }}
+                >
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span
+                        className="h-2.5 w-2.5 rounded-full"
+                        style={{ backgroundColor: col.accentColor }}
+                      />
+                      <h2 className="text-xs font-extrabold tracking-wider" style={{ color: 'var(--text-primary)' }}>
+                        {col.title}
+                      </h2>
+                    </div>
+                    <p className="mt-0.5 text-[10px] font-medium" style={{ color: 'var(--text-helper)' }}>
+                      {col.subtitle}
+                    </p>
+                  </div>
+                  <span
+                    className="tabular-nums rounded-full border px-2.5 py-0.5 text-xs font-extrabold"
+                    style={{
+                      backgroundColor: 'var(--bg-surface)',
+                      borderColor: 'var(--border-subtle)',
+                      color: 'var(--text-primary)'
+                    }}
+                  >
+                    {colTasks.length}
                   </span>
                 </div>
-                <p className="text-sm font-extrabold" style={{ color: 'var(--text-primary)' }}>{x.title}</p>
-                <div className="tabular-nums flex flex-wrap items-center justify-between gap-1 text-xs" style={{ color: 'var(--text-helper)' }}>
-                  <span>{x.assignee_name || x.assignee_email}</span>
-                  <span>Mulai: {startDate} • {x.progress_pct ?? 0}%</span>
+
+                {/* Fixed-Height Internal Scroll List */}
+                <div className="max-h-[560px] flex-1 space-y-2.5 overflow-y-auto p-3">
+                  {visibleCards.length === 0 ? (
+                    <div
+                      className="rounded-[12px] border-2 border-dashed p-5 text-center text-[11px]"
+                      style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-helper)' }}
+                    >
+                      Belum ada tugas di kolom {col.title}.
+                    </div>
+                  ) : (
+                    visibleCards.map((t) => {
+                      const autoPrio = computeAutoPriority(t);
+                      const pct = Number(t.progress_pct ?? (t.status === 'DONE' ? 100 : 0));
+                      const isOverdueActive =
+                        col.id === 'IN_PROGRESS' && t.peringatan_deadline === 'Terlambat';
+
+                      return (
+                        <div
+                          key={t.id}
+                          onClick={() => onSelectTask(t)}
+                          role="button"
+                          tabIndex={0}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              onSelectTask(t);
+                            }
+                          }}
+                          className="nb-interactive-card cursor-pointer space-y-2 rounded-[14px] border-2 p-3"
+                          style={{
+                            backgroundColor: 'var(--bg-base)',
+                            borderColor: isOverdueActive ? 'var(--danger-solid)' : 'var(--border-subtle)'
+                          }}
+                        >
+                          {/* Top Row: Personel + Auto-Priority */}
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex min-w-0 items-center gap-1.5">
+                              <span
+                                className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[9px] font-extrabold"
+                                style={{
+                                  backgroundColor: 'var(--forest-solid)',
+                                  color: '#D4F33D',
+                                  borderColor: 'var(--border-subtle)'
+                                }}
+                              >
+                                {getInitials(t.assignee_name || t.assignee_email)}
+                              </span>
+                              <span className="truncate text-[11px] font-extrabold" style={{ color: 'var(--text-primary)' }}>
+                                {t.assignee_name || t.assignee_email || 'Belum ditentukan'}
+                              </span>
+                            </div>
+
+                            <span
+                              className="shrink-0 rounded-full border px-2 py-0.5 text-[9px] font-extrabold"
+                              style={autoPriorityStyle(autoPrio)}
+                            >
+                              {isOverdueActive ? 'URGENT • Terlambat' : autoPrio}
+                            </span>
+                          </div>
+
+                          {/* Title */}
+                          <p
+                            className={`text-xs font-extrabold leading-snug ${
+                              kanbanDensity === 'compact' ? 'line-clamp-2' : ''
+                            }`}
+                            style={{ color: 'var(--text-primary)' }}
+                          >
+                            {t.title}
+                          </p>
+
+                          {/* Jenis + Sub Project (NO ticket code!) */}
+                          <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-semibold" style={{ color: 'var(--text-helper)' }}>
+                            <span>{t.jenis_tugas || 'Produksi'}</span>
+                            {t.sub_project && (
+                              <>
+                                <span>•</span>
+                                <span className="truncate">{t.sub_project}</span>
+                              </>
+                            )}
+                          </div>
+
+                          {/* Extra detail row when density === 'detail' */}
+                          {kanbanDensity === 'detail' && (
+                            <div className="space-y-1.5 pt-1">
+                              <div className="flex items-center gap-2">
+                                <div
+                                  className="h-1.5 flex-1 overflow-hidden rounded-full"
+                                  style={{ backgroundColor: 'var(--bg-interactive)' }}
+                                >
+                                  <div
+                                    className="nb-progress-fill h-full rounded-full"
+                                    style={{
+                                      width: `${pct}%`,
+                                      backgroundColor: pct >= 100 ? 'var(--success-solid)' : 'var(--accent-solid)'
+                                    }}
+                                  />
+                                </div>
+                                <span className="tabular-nums text-[10px] font-extrabold" style={{ color: 'var(--text-secondary)' }}>
+                                  {pct}%
+                                </span>
+                              </div>
+                              <p className="text-[10px]" style={{ color: 'var(--text-helper)' }}>
+                                Berikutnya: <strong style={{ color: 'var(--text-secondary)' }}>{t.tahap_berikutnya || '—'}</strong>
+                              </p>
+                            </div>
+                          )}
+
+                          {/* Bottom Row: Date-Only Due + Quick Move */}
+                          <div
+                            className="flex items-center justify-between gap-2 border-t pt-2"
+                            style={{ borderColor: 'var(--border-subtle)' }}
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <span
+                              className="tabular-nums inline-flex items-center gap-1 text-[10px] font-bold"
+                              style={{ color: isOverdueActive ? 'var(--danger-soft-text)' : 'var(--text-helper)' }}
+                            >
+                              <Clock className="h-3 w-3" />
+                              {formatDateOnly(t.due_date)}
+                            </span>
+
+                            {onMoveTaskStatus && (
+                              <select
+                                aria-label={`Pindahkan kolom untuk ${t.title}`}
+                                disabled={movingTaskId === t.id}
+                                value={col.id}
+                                onChange={(e) => handleQuickMove(t, e.target.value as TaskStatus)}
+                                className="max-w-[115px] rounded-md border px-1.5 py-0.5 text-[10px] font-bold"
+                                style={{
+                                  backgroundColor: 'var(--bg-surface)',
+                                  borderColor: 'var(--border-subtle)',
+                                  color: 'var(--text-primary)'
+                                }}
+                              >
+                                <option value="TODO">TO DO</option>
+                                <option value="IN_PROGRESS">IN PROGRESS</option>
+                                <option value="IN_REVIEW">IN REVIEW</option>
+                                <option value="DONE">DONE</option>
+                              </select>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+
+                  {hiddenDoneCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOnlyActive(false);
+                        setFilterWarn('Done');
+                        setViewMode('table');
+                      }}
+                      className="w-full rounded-[10px] border-2 border-dashed py-2 text-center text-[11px] font-extrabold transition-colors hover:bg-[var(--bg-base)]"
+                      style={{ borderColor: 'var(--border-subtle)', color: 'var(--accent-text)' }}
+                    >
+                      +{hiddenDoneCount} tugas selesai lainnya — lihat di mode Tabel
+                    </button>
+                  )}
                 </div>
-              </button>
+              </div>
             );
           })}
         </div>
+      )}
 
-        <div className="flex items-center justify-between border-t-2 px-4 py-2.5 text-xs font-bold" style={{ borderColor: 'var(--border-subtle)' }}>
-          <span className="tabular-nums" style={{ color: 'var(--text-helper)' }}>
-            Halaman {page} dari {totalPages} ({filtered.length} tugas)
-          </span>
-          <div className="flex gap-1.5">
-            <button
-              type="button"
-              disabled={page <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              aria-label="Halaman sebelumnya"
-              className="nb-chip-toggle inline-flex h-9 w-9 items-center justify-center rounded-full border-2 disabled:opacity-40"
-              style={{ borderColor: 'var(--border-subtle)' }}
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              disabled={page >= totalPages}
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              aria-label="Halaman berikutnya"
-              className="nb-chip-toggle inline-flex h-9 w-9 items-center justify-center rounded-full border-2 disabled:opacity-40"
-              style={{ borderColor: 'var(--border-subtle)' }}
-            >
-              <ChevronRight className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
+      {/* Subtle Priority Legend Footer */}
+      <div
+        className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-[12px] border px-4 py-2.5 text-[11px]"
+        style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-helper)' }}
+      >
+        <span className="inline-flex items-center gap-1 font-extrabold" style={{ color: 'var(--text-primary)' }}>
+          <Sparkles className="h-3.5 w-3.5" style={{ color: 'var(--accent-text)' }} />
+          Aturan Prioritas Otomatis:
+        </span>
+        <span>
+          <strong style={{ color: 'var(--danger-soft-text)' }}>URGENT</strong> = Terlambat / Hari Ini (H-0)
+        </span>
+        <span>
+          <strong style={{ color: 'var(--warning-soft-text)' }}>HIGH</strong> = H-1..H-2 / Tahap Revisi
+        </span>
+        <span>
+          <strong style={{ color: 'var(--text-primary)' }}>MEDIUM</strong> = Aktif &ge; H+3
+        </span>
+        <span>
+          <strong style={{ color: 'var(--success-soft-text)' }}>LOW</strong> = Selesai (100%) / Hold
+        </span>
       </div>
     </div>
   );

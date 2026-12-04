@@ -24,6 +24,7 @@ import {
   setSimulationExecUrl
 } from '../lib/gasClient';
 import type { SessionUser } from '../types/contract';
+import { BrandLogo } from './BrandLogo';
 
 interface LoginViewProps {
   onAuthenticated: (user: SessionUser) => void;

@@ -1,7 +1,9 @@
 import {
   ENUMS,
   type JenisTugas,
+  type KanbanColumnId,
   type PeringatanDeadline,
+  type TaskPriority,
   type TaskRecord,
   type TaskStatus
 } from '../types/contract';
@@ -99,6 +101,117 @@ export function computeHoldWorkdays(
   if (!start) return 0;
   const end = String(selesaiHold || '').trim() || todayIso || new Date().toISOString().slice(0, 10);
   return countWorkdaysInclusive(start, end);
+}
+
+
+const ID_MONTHS_SHORT = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+  'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'
+];
+
+/**
+ * Formats YYYY-MM-DD or ISO timestamp into clean date-only Indonesian format (e.g. "04 Des 2026").
+ * Strictly removes hours/minutes/seconds per Hikmahku Hub v1.4 team review.
+ */
+export function formatDateOnly(dateStr?: string | null): string {
+  const raw = String(dateStr || '').trim();
+  if (!raw) return '—';
+  const isoPart = raw.slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(isoPart)) return raw.split('T')[0] || '—';
+  const [y, m, d] = isoPart.split('-').map(Number);
+  const monthLabel = ID_MONTHS_SHORT[m - 1] || String(m).padStart(2, '0');
+  return `${String(d).padStart(2, '0')} ${monthLabel} ${y}`;
+}
+
+/**
+ * Maps official Jenis Tugas to its canonical Hikmahku Hub Project ID
+ * so task keys and project groupings never mismatch (e.g. Gambar -> PRJ-NOTION-GMBR).
+ */
+export function getOfficialProjectIdForJenis(jenis?: JenisTugas | string | null): string {
+  const map: Record<string, string> = {
+    Animasi: 'PRJ-NOTION-ANIM',
+    Footage: 'PRJ-NOTION-FOOT',
+    Gambar: 'PRJ-NOTION-GMBR',
+    'Simulasi Interaktif': 'PRJ-NOTION-SIMUL'
+  };
+  return map[String(jenis || '').trim()] || '';
+}
+
+function addCalendarDaysIso(isoDateStr: string, days: number): string {
+  const dt = parseIsoDate(isoDateStr);
+  if (!dt) return '';
+  dt.setUTCDate(dt.getUTCDate() + days);
+  return formatIsoDate(dt);
+}
+
+/**
+ * Computes automatic task priority from stage & deadline proximity:
+ * - LOW: DONE (100%) or Hold
+ * - URGENT: Active task overdue or due today (H-0)
+ * - HIGH: Active task due within H-1..H-2 or in Revisi
+ * - MEDIUM: Active task with due date >= H+3 (or no due date yet)
+ */
+export function computeAutoPriority(
+  task: Pick<
+    TaskRecord,
+    'status' | 'progress_pct' | 'due_date' | 'status_stages' | 'mulai_hold' | 'selesai_hold' | 'durasi_revisi'
+  >,
+  todayIso?: string
+): TaskPriority {
+  const today = todayIso || new Date().toISOString().slice(0, 10);
+  const pct = Number(task.progress_pct ?? (task.status === 'DONE' ? 100 : 0));
+  const stages = String(task.status_stages || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const hasHold =
+    stages.includes('Hold') || (Boolean(String(task.mulai_hold || '').trim()) && !String(task.selesai_hold || '').trim());
+  const hasRevisi = stages.includes('Revisi') || Number(task.durasi_revisi || 0) > 0;
+
+  if (pct >= 100 || task.status === 'DONE' || hasHold) {
+    return 'LOW';
+  }
+
+  const due = String(task.due_date || '').trim().slice(0, 10);
+  if (due && due <= today) {
+    return 'URGENT';
+  }
+  const plus2 = addCalendarDaysIso(today, 2);
+  if ((due && plus2 && due <= plus2) || hasRevisi) {
+    return 'HIGH';
+  }
+  return 'MEDIUM';
+}
+
+/**
+ * Maps any task into the canonical 4-column Hikmahku Hub Kanban board:
+ * - DONE: 100% or status DONE
+ * - IN_REVIEW: status IN_REVIEW, or Finishing / Revisi stage
+ * - TODO: Hold, or 0% with no active progress (or BACKLOG/TODO)
+ * - IN_PROGRESS: Ongoing production (including overdue active tasks)
+ */
+export function getKanbanColumn(
+  task: Pick<
+    TaskRecord,
+    'status' | 'progress_pct' | 'status_stages' | 'mulai_hold' | 'selesai_hold' | 'durasi_revisi'
+  >
+): KanbanColumnId {
+  const pct = Number(task.progress_pct ?? (task.status === 'DONE' ? 100 : 0));
+  const stages = String(task.status_stages || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const hasHold =
+    stages.includes('Hold') || (Boolean(String(task.mulai_hold || '').trim()) && !String(task.selesai_hold || '').trim());
+  const hasRevisi = stages.includes('Revisi') || Number(task.durasi_revisi || 0) > 0;
+
+  if (pct >= 100 || task.status === 'DONE') return 'DONE';
+  if (task.status === 'IN_REVIEW' || stages.includes('Finishing') || hasRevisi) return 'IN_REVIEW';
+  if (hasHold || task.status === 'BACKLOG' || (task.status === 'TODO' && pct === 0 && stages.length === 0)) {
+    return 'TODO';
+  }
+  if (pct === 0 && stages.length === 0) return 'TODO';
+  return 'IN_PROGRESS';
 }
 
 export function getDefaultDurationForJenis(jenis?: JenisTugas | string): number {
@@ -355,7 +468,7 @@ export function filterAndSortTrackerTasks(
     ) {
       return false;
     }
-    if (opts.filterPriority && x.priority !== opts.filterPriority) return false;
+    if (opts.filterPriority && computeAutoPriority(x) !== opts.filterPriority) return false;
     if (opts.filterModul === 'Ya' && !x.modul) return false;
     if (opts.filterModul === 'Tidak' && x.modul) return false;
     if (opts.filterWarn && String(x.peringatan_deadline || '') !== opts.filterWarn) return false;

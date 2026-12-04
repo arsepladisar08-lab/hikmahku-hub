@@ -20,7 +20,10 @@ import {
 } from 'lucide-react';
 import { callGas, isEnvelopeOk } from '../lib/gasClient';
 import {
+  computeAutoPriority,
   computeNotionTaskMetrics,
+  formatDateOnly,
+  getOfficialProjectIdForJenis,
   getDefaultDurationForJenis,
   getPipelineForJenis,
   getSubProjectOptions,
@@ -1144,6 +1147,7 @@ interface KanbanBoardViewProps extends SharedWorkspaceProps {
   onConsumeAutoOpenCreate?: () => void;
   initialActiveTaskId?: string | null;
   onConsumeInitialActiveTask?: () => void;
+  drawersOnly?: boolean;
 }
 
 export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
@@ -1661,7 +1665,10 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
   }
 
   return (
-    <div className="space-y-4">
+    <div className={drawersOnly ? '' : 'space-y-4'}>
+      {!drawersOnly && (
+        <>
+
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-lg font-bold" style={{ color: 'var(--text-primary)' }}>
@@ -1866,6 +1873,8 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
         })}
       </div>
 
+        </>
+      )}
       {/* Create Task Drawer (Wide — Synced with Notion Production Flow) */}
       <SlideOverDrawer
         open={createOpen}
@@ -2027,8 +2036,8 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
       <SlideOverDrawer
         open={Boolean(activeTask)}
         wide
-        title={activeTask ? `${activeTask.task_key} — Detail Tugas` : ''}
-        subtitle={activeTask ? `Versi terakhir: ${activeTask.updated_at}` : ''}
+        title={activeTask ? activeTask.title : ''}
+        subtitle={activeTask ? `${activeTask.jenis_tugas || 'Produksi'}${activeTask.sub_project ? ' · ' + activeTask.sub_project : ''} • Diperbarui ${formatDateOnly(activeTask.updated_at)}` : ''}
         onClose={() => setActiveTaskId(null)}
       >
         {activeTask && (

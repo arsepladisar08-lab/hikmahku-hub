@@ -15,17 +15,18 @@ import {
   Table2,
   X
 } from 'lucide-react';
-import { ENUMS, type JenisTugas, type NavTab, type SessionUser } from '../types/contract';
+import { ENUMS, type JenisTugas, type NavTab, type SessionUser, type TrackerViewMode } from '../types/contract';
+import { BrandLogo } from './BrandLogo';
 
 interface OnboardingModalProps {
   open: boolean;
   user: SessionUser;
   theme: 'light' | 'dark';
   onToggleTheme: (origin?: { x: number; y: number }) => void;
-  onComplete: (targetTab?: NavTab) => void;
+  onComplete: (targetTab?: NavTab, viewMode?: TrackerViewMode) => void;
 }
 
-type FocusGoal = 'overview' | 'tracker' | 'kanban' | 'docs';
+type FocusGoal = 'overview' | 'tracker' | 'tracker_kanban' | 'docs';
 
 const FOCUS_OPTIONS: Array<{
   id: FocusGoal;
@@ -36,7 +37,7 @@ const FOCUS_OPTIONS: Array<{
   {
     id: 'overview',
     title: 'Mulai dari Beranda & Fokus Harian',
-    desc: 'Lihat progres tim, check-in ritme kerja, dan prioritas hari ini.',
+    desc: 'Lihat fokus produksi hari ini, progres tim, dan tugas prioritas.',
     icon: Layers
   },
   {
@@ -46,9 +47,9 @@ const FOCUS_OPTIONS: Array<{
     icon: Table2
   },
   {
-    id: 'kanban',
-    title: 'Eksekusi di Papan Kanban',
-    desc: 'Geser status tugas dan hitung rumus Hold/Revisi otomatis.',
+    id: 'tracker_kanban',
+    title: 'Mode Kanban di Task Tracker',
+    desc: 'Pantau 4 kolom (TO DO, IN PROGRESS, IN REVIEW, DONE) dengan detail in-place.',
     icon: Kanban
   },
   {
@@ -119,7 +120,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
               className="flex h-8 w-8 items-center justify-center rounded-[10px] border-2"
               style={{ backgroundColor: '#D4F33D', color: '#0E2A1E', borderColor: '#0E2A1E' }}
             >
-              <Layers className="h-4 w-4" aria-hidden="true" />
+              <BrandLogo className="h-4 w-4" color="#0E2A1E" />
             </span>
             <div>
               <p className="text-sm font-extrabold tracking-tight text-white">Panduan Cepat Hikmahku Hub</p>
@@ -401,7 +402,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                           style={
                             modeOption === 'light'
                               ? { backgroundColor: '#F4F7F3', color: '#0E2A1E', borderColor: '#0E2A1E' }
-                              : { backgroundColor: '#0B1712', color: '#D4F33D', borderColor: '#2B4C3C' }
+                              : { backgroundColor: '#1C2A24', color: '#D4F33D', borderColor: '#425E51' }
                           }
                         >
                           {modeOption === 'light' ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
@@ -470,7 +471,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
           ) : (
             <button
               type="button"
-              onClick={() => onComplete(selectedGoal)}
+              onClick={() => onComplete(selectedGoal === 'tracker_kanban' ? 'tracker' : selectedGoal, selectedGoal === 'tracker_kanban' ? 'kanban' : 'table')}
               className="inline-flex min-h-[40px] items-center gap-1.5 px-5 text-xs font-extrabold"
               style={{ backgroundColor: 'var(--accent-solid)', color: 'var(--accent-text-on-solid)' }}
             >

@@ -3,7 +3,7 @@ import {
   Layers,
   LayoutDashboard,
   Table2,
-  Kanban,
+  Plus,
   FileText,
   History,
   Settings,
@@ -12,7 +12,6 @@ import {
   Moon,
   RefreshCw,
   Film,
-  ArrowRight,
   PanelLeftOpen,
   PanelLeftClose,
   X,
@@ -36,7 +35,9 @@ import type {
   SessionUser,
   StepUpAction,
   TaskRecord,
-  ToastItem
+  TaskStatus,
+  ToastItem,
+  TrackerViewMode
 } from './types/contract';
 import { LoginView } from './components/LoginView';
 import { OverviewView, KanbanBoardView } from './components/OverviewAndKanban';
@@ -46,10 +47,12 @@ import { StepUpPinModal } from './components/StepUpPinModal';
 import { ConflictRecoveryModal } from './components/ConflictRecoveryModal';
 import { ToastContainer } from './components/ToastContainer';
 import { OnboardingModal } from './components/OnboardingModal';
+import { BrandLogo } from './components/BrandLogo';
 
 export default function App() {
   const [user, setUser] = useState<SessionUser | null>(() => getSessionUser());
   const [activeTab, setActiveTab] = useState<NavTab>('overview');
+  const [trackerViewMode, setTrackerViewMode] = useState<TrackerViewMode>('table');
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(false);
@@ -267,7 +270,7 @@ export default function App() {
         }
       });
     }
-    if ((activeTab === 'activity' || activeTab === 'overview' || activeTab === 'kanban' || activeTab === 'docs') && !activityLoaded) {
+    if ((activeTab === 'activity' || activeTab === 'overview' || activeTab === 'tracker' || activeTab === 'docs') && !activityLoaded) {
       void callGas<{ items: ActivityCommentRecord[] }>('activity.list', { limit: 60 }).then((res) => {
         if (isEnvelopeOk(res)) {
           setActivity(res.data.items || []);
@@ -308,6 +311,22 @@ export default function App() {
     setActivity([]);
   }
 
+  async function handleMoveTaskStatus(task: TaskRecord, targetStatus: TaskStatus) {
+    const res = await callGas<{ task: TaskRecord }>('tasks.moveStatus', {
+      id: task.id,
+      status: targetStatus,
+      expected_updated_at: task.updated_at
+    });
+    if (isEnvelopeOk(res)) {
+      notify({ variant: 'success', title: `Status diperbarui ke ${targetStatus.replace('_', ' ')}` });
+      await refreshAll();
+    } else if (res.code === 'CONFLICT') {
+      handleConflict(task.title, res.message, (res.data as { latest_updated_at?: string } | null)?.latest_updated_at);
+    } else {
+      notify({ variant: 'error', title: 'Gagal memindahkan tugas', description: res.message });
+    }
+  }
+
   function handleRequestStepUp(action: StepUpAction, label: string, callback: (token: string) => Promise<void>) {
     setStepUpState({ open: true, action, label, callback });
   }
@@ -340,7 +359,6 @@ export default function App() {
   }> = [
     { id: 'overview', label: 'Beranda', icon: LayoutDashboard, chipBg: '#D4F33D' },
     { id: 'tracker', label: 'Task Tracker', icon: Table2, chipBg: '#BAE6FD' },
-    { id: 'kanban', label: 'Kanban', icon: Kanban, chipBg: '#FED7AA' },
     { id: 'docs', label: 'Dokumen', icon: FileText, chipBg: '#E9D5FF' },
     { id: 'activity', label: 'Aktivitas', icon: History, chipBg: '#FDE68A' },
     { id: 'admin', label: 'Admin', icon: Settings, chipBg: '#BBF7D0', adminOnly: true }
@@ -372,12 +390,25 @@ export default function App() {
               ⌘B
             </kbd>
           </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('overview')}
+            className="inline-flex items-center gap-2 rounded-full px-2 py-0.5 text-xs font-extrabold text-white transition-opacity hover:opacity-90"
+          >
+            <span
+              className="flex h-6 w-6 items-center justify-center rounded-[7px] border"
+              style={{ backgroundColor: '#D4F33D', borderColor: '#0E2A1E', color: '#0E2A1E' }}
+            >
+              <BrandLogo className="h-4 w-4" color="#0E2A1E" />
+            </span>
+            <span className="hidden tracking-tight sm:inline">Hikmahku Hub</span>
+          </button>
           <span
-            className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider"
+            className="hidden items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider md:inline-flex"
             style={{ backgroundColor: 'rgba(212,243,61,0.14)', color: '#D4F33D', border: '1px solid rgba(212,243,61,0.45)' }}
           >
             <Film className="h-3 w-3" />
-            Multimedia &amp; Teknologi • {tasks.length} Tugas
+            {tasks.length} Tugas
           </span>
           {isSimulationMode() && (
             <span className="rounded-full bg-amber-300 px-2 py-0.5 text-[10px] font-extrabold text-slate-900">
@@ -388,12 +419,25 @@ export default function App() {
         <div className="flex items-center gap-1.5">
           <button
             type="button"
-            onClick={() => setActiveTab('kanban')}
+            onClick={() => {
+              setTrackerPreset({});
+              setTrackerViewMode('table');
+              setActiveTab('tracker');
+            }}
+            className="inline-flex min-h-[30px] items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3 text-[11px] font-extrabold text-white transition-colors hover:bg-white/20"
+            style={activeTab === 'tracker' ? { borderColor: '#D4F33D', color: '#D4F33D' } : undefined}
+          >
+            <Table2 className="h-3.5 w-3.5 text-[#D4F33D]" />
+            Task Tracker
+          </button>
+          <button
+            type="button"
+            onClick={() => setAutoOpenCreateTask(true)}
             className="inline-flex min-h-[30px] items-center gap-1 rounded-full px-3 text-[11px] font-extrabold"
             style={{ backgroundColor: '#D4F33D', color: '#0E2A1E' }}
           >
-            Papan Kanban
-            <ArrowRight className="h-3 w-3" />
+            <Plus className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Tambah Tugas</span>
           </button>
           <button
             type="button"
@@ -538,18 +582,17 @@ export default function App() {
                   user={user}
                   tasks={tasks}
                   team={team}
-                  loading={loading}
-                  syncingMore={syncingMore}
-                  onOpenTracker={(preset) => {
+                  projects={projects}
+                  onOpenTrackerFilter={(preset) => {
                     setTrackerPreset(preset || {});
+                    setTrackerViewMode('table');
                     setActiveTab('tracker');
                   }}
-                  onOpenKanban={() => setActiveTab('kanban')}
-                  onOpenTask={(t) => {
+                  onSelectTask={(t) => {
                     setSelectedProjectId(t.project_id);
                     setPendingTaskId(t.id);
-                    setActiveTab('kanban');
                   }}
+                  onCreateTaskClick={() => setAutoOpenCreateTask(true)}
                 />
                 <OverviewView
                   user={user}
@@ -561,7 +604,18 @@ export default function App() {
                   onRefreshAll={refreshAll}
                   onOpenProjectBoard={(pid) => {
                     setSelectedProjectId(pid);
-                    setActiveTab('kanban');
+                    const matched = projects.find((p) => p.id === pid);
+                    const jenisGuess = matched?.name.includes('Animasi')
+                      ? 'Animasi'
+                      : matched?.name.includes('Footage')
+                        ? 'Footage'
+                        : matched?.name.includes('Gambar')
+                          ? 'Gambar'
+                          : matched?.name.includes('Simulasi')
+                            ? 'Simulasi Interaktif'
+                            : '';
+                    setTrackerPreset(jenisGuess ? { jenis: jenisGuess } : {});
+                    setActiveTab('tracker');
                   }}
                   onNotify={notify}
                   onConflict={handleConflict}
@@ -573,46 +627,23 @@ export default function App() {
             {activeTab === 'tracker' && (
               <div className="mx-auto max-w-6xl">
                 <NotionTrackerView
-                  key={`${trackerPreset.jenis || ''}-${trackerPreset.assignee || ''}-${trackerPreset.warn || ''}`}
+                  key={`${trackerPreset.jenis || ''}-${trackerPreset.assignee || ''}-${trackerPreset.warn || ''}-${trackerViewMode}`}
                   user={user}
                   tasks={tasks}
                   team={team}
+                  projects={projects}
                   initialJenis={trackerPreset.jenis}
                   initialAssignee={trackerPreset.assignee}
                   initialWarn={trackerPreset.warn}
+                  initialViewMode={trackerViewMode}
                   onSelectTask={(t) => {
                     setSelectedProjectId(t.project_id);
                     setPendingTaskId(t.id);
-                    setActiveTab('kanban');
                   }}
-                  onCreateTaskClick={() => {
-                    setAutoOpenCreateTask(true);
-                    setActiveTab('kanban');
-                  }}
+                  onCreateTaskClick={() => setAutoOpenCreateTask(true)}
+                  onMoveTaskStatus={handleMoveTaskStatus}
                 />
               </div>
-            )}
-
-            {activeTab === 'kanban' && (
-              <KanbanBoardView
-                user={user}
-                projects={projects}
-                tasks={tasks}
-                activity={activity}
-                team={team}
-                loading={loading}
-                selectedProjectId={selectedProjectId}
-                onSelectProject={setSelectedProjectId}
-                autoOpenCreate={autoOpenCreateTask}
-                onConsumeAutoOpenCreate={() => setAutoOpenCreateTask(false)}
-                initialActiveTaskId={pendingTaskId}
-                onConsumeInitialActiveTask={() => setPendingTaskId(null)}
-                onRefreshAll={refreshAll}
-                onOpenProjectBoard={setSelectedProjectId}
-                onNotify={notify}
-                onConflict={handleConflict}
-                onRequestStepUp={handleRequestStepUp}
-              />
             )}
 
             {activeTab === 'docs' && (
@@ -669,6 +700,28 @@ export default function App() {
         })}
       </nav>
 
+      {/* Global In-Place Task Detail & Create Task Drawers (Never Jumps Tabs!) */}
+      <KanbanBoardView
+        drawersOnly
+        user={user}
+        projects={projects}
+        tasks={tasks}
+        activity={activity}
+        team={team}
+        loading={loading}
+        selectedProjectId={selectedProjectId}
+        onSelectProject={setSelectedProjectId}
+        autoOpenCreate={autoOpenCreateTask}
+        onConsumeAutoOpenCreate={() => setAutoOpenCreateTask(false)}
+        initialActiveTaskId={pendingTaskId}
+        onConsumeInitialActiveTask={() => setPendingTaskId(null)}
+        onRefreshAll={refreshAll}
+        onOpenProjectBoard={setSelectedProjectId}
+        onNotify={notify}
+        onConflict={handleConflict}
+        onRequestStepUp={handleRequestStepUp}
+      />
+
       <StepUpPinModal
         open={stepUpState.open}
         targetAction={stepUpState.action}
@@ -699,8 +752,9 @@ export default function App() {
         user={user}
         theme={theme}
         onToggleTheme={() => handleToggleTheme()}
-        onComplete={(targetTab) => {
+        onComplete={(targetTab, viewMode) => {
           setShowOnboarding(false);
+          if (viewMode) setTrackerViewMode(viewMode);
           if (targetTab) setActiveTab(targetTab);
         }}
       />
