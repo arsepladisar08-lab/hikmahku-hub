@@ -12,6 +12,7 @@ import {
   Link2,
   Loader2,
   ShieldCheck,
+  Sparkles,
   SunMoon,
   Video
 } from 'lucide-react';
@@ -26,9 +27,11 @@ import {
 } from '../lib/gasClient';
 import type { SessionUser } from '../types/contract';
 import { BrandLogo } from './BrandLogo';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface LoginViewProps {
   onAuthenticated: (user: SessionUser) => void;
+  onEnterGuestPreview?: () => void;
   theme?: 'light' | 'dark';
   onToggleTheme?: (e?: React.MouseEvent<HTMLButtonElement>) => void;
 }
@@ -46,7 +49,11 @@ declare global {
   }
 }
 
-export const LoginView: React.FC<LoginViewProps> = ({ onAuthenticated, onToggleTheme }) => {
+export const LoginView: React.FC<LoginViewProps> = ({
+  onAuthenticated,
+  onEnterGuestPreview,
+  onToggleTheme
+}) => {
   const [email, setEmail] = useState('');
   const [passphrase, setPassphrase] = useState('');
   const [showPass, setShowPass] = useState(false);
@@ -196,14 +203,16 @@ export const LoginView: React.FC<LoginViewProps> = ({ onAuthenticated, onToggleT
     <div className="min-h-screen bg-light-background text-light-on-background dark:bg-dark-background dark:text-dark-on-background">
       {/* Mobile Centered Brand Bar (< lg, Exact Stitch code_ed075326.html) */}
       <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b-2 border-light-outline bg-light-surface px-4 dark:border-dark-outline dark:bg-dark-surface lg:hidden">
-        <div className="w-9" />
+        <div className="flex items-center">
+          <PWAInstallButton variant="header-light" />
+        </div>
         <div className="flex items-center gap-2">
           <span className="flex h-8 w-8 items-center justify-center rounded-[8px] border-2 border-light-outline bg-white text-blue-700 nb-shadow-sm dark:border-dark-outline">
             <BrandLogo className="h-5 w-5" color="#1D4ED8" />
           </span>
           <span className="font-display text-base font-bold tracking-tight">Hikmahku Hub</span>
         </div>
-        <div className="flex w-9 justify-end">
+        <div className="flex justify-end">
           {onToggleTheme && (
             <button
               type="button"
@@ -234,16 +243,19 @@ export const LoginView: React.FC<LoginViewProps> = ({ onAuthenticated, onToggleT
                 <span className="text-xs font-semibold text-[#D6E2DC]">Creative &amp; Technology Workspace</span>
               </div>
             </div>
-            {onToggleTheme && (
-              <button
-                type="button"
-                onClick={(e) => onToggleTheme(e)}
-                aria-label="Ubah tema terang atau gelap"
-                className="flex h-9 w-9 items-center justify-center rounded-[8px] border border-white/20 bg-white/10 text-accent transition-colors hover:bg-white/20"
-              >
-                <SunMoon className="h-4 w-4" />
-              </button>
-            )}
+            <div className="flex items-center gap-2">
+              <PWAInstallButton variant="header-dark" />
+              {onToggleTheme && (
+                <button
+                  type="button"
+                  onClick={(e) => onToggleTheme(e)}
+                  aria-label="Ubah tema terang atau gelap"
+                  className="flex h-8 w-8 items-center justify-center rounded-[8px] border border-white/20 bg-white/10 text-accent transition-colors hover:bg-white/20"
+                >
+                  <SunMoon className="h-4 w-4" />
+                </button>
+              )}
+            </div>
           </header>
 
           {/* Editorial Headline + Minimalist SVG Pipeline Card */}
@@ -613,6 +625,32 @@ export const LoginView: React.FC<LoginViewProps> = ({ onAuthenticated, onToggleT
                     Pakai email lain? Konfirmasi Nama &amp; PIN
                   </button>
                 </div>
+
+                {onEnterGuestPreview && (
+                  <div className="flex flex-col gap-2.5 rounded-[14px] border-2 border-light-outline bg-light-accent-soft/70 p-3.5 dark:border-dark-outline dark:bg-dark-accent-soft/60">
+                    <div className="flex items-start gap-2.5">
+                      <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] border border-light-outline bg-light-primary text-accent dark:bg-dark-forest">
+                        <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-xs font-bold text-light-on-surface dark:text-dark-on-surface">
+                          Ingin mengenal aplikasi terlebih dahulu?
+                        </div>
+                        <p className="text-[11px] font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                          Masuk sebagai tamu dengan data contoh sederhana untuk mencoba seluruh alur kerja.
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={onEnterGuestPreview}
+                      className="nb-press inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-full border-2 border-light-outline bg-light-surface px-4 py-2 text-xs font-bold text-light-on-surface nb-shadow-sm hover:bg-white dark:border-dark-outline dark:bg-dark-surface dark:text-dark-on-surface dark:hover:bg-dark-surface-variant"
+                    >
+                      <Sparkles className="h-3.5 w-3.5 text-emerald-700 dark:text-accent" aria-hidden="true" />
+                      <span>Coba Mode Preview Tamu</span>
+                    </button>
+                  </div>
+                )}
 
                 {simMode && (
                   <div className="space-y-2 rounded-[12px] border-2 border-dashed border-light-outline bg-light-surface-variant p-3 dark:border-dark-outline dark:bg-dark-surface-variant">

@@ -8,6 +8,7 @@ import {
   LogOut,
   SunMoon,
   RefreshCw,
+  Sparkles,
   X,
   HelpCircle
 } from 'lucide-react';
@@ -17,9 +18,19 @@ import {
   getSessionToken,
   getSessionUser,
   isEnvelopeOk,
+  isGuestPreviewSession,
   isSimulationMode,
-  onSessionChange
+  onSessionChange,
+  setSession,
+  startGuestPreviewSession
 } from './lib/gasClient';
+import {
+  clearVaultSession,
+  loadVaultSession,
+  loadVaultWorkspaceCache,
+  saveVaultSession,
+  saveVaultWorkspaceCache
+} from './lib/pwaSessionVault';
 import type {
   ActivityCommentRecord,
   AllowlistMember,
@@ -39,6 +50,7 @@ import { StepUpPinModal } from './components/StepUpPinModal';
 import { ConflictRecoveryModal } from './components/ConflictRecoveryModal';
 import { ToastContainer } from './components/ToastContainer';
 import { BrandLogo } from './components/BrandLogo';
+import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallButton';
 
 const KanbanBoardView = lazy(() =>
   import('./components/OverviewAndKanban').then((m) => ({ default: m.KanbanBoardView }))
@@ -83,6 +95,7 @@ function applyThemeToDocument(nextTheme: 'light' | 'dark') {
 
 export default function App() {
   const [user, setUser] = useState<SessionUser | null>(() => getSessionUser());
+  const [vaultReady, setVaultReady] = useState<boolean>(() => Boolean(getSessionToken() && getSessionUser()));
   const [activeTab, setActiveTab] = useState<NavTab>('overview');
   const [trackerViewMode, setTrackerViewMode] = useState<TrackerViewMode>('table');
   const [theme, setTheme] = useState<'light' | 'dark'>(getInitialTheme);
@@ -203,8 +216,47 @@ export default function App() {
 
   useEffect(() => {
     return onSessionChange(() => {
-      setUser(getSessionUser());
+      const nextUser = getSessionUser();
+      setUser(nextUser);
+      if (!getSessionToken()) {
+        void clearVaultSession();
+      }
     });
+  }, []);
+
+  // PWA Device Session Hydration (IndexedDB — zero localStorage for session token)
+  useEffect(() => {
+    let active = true;
+    if (getSessionToken() && getSessionUser()) {
+      setVaultReady(true);
+      return;
+    }
+    void (async () => {
+      try {
+        const [savedSession, savedCache] = await Promise.all([
+          loadVaultSession(),
+          loadVaultWorkspaceCache()
+        ]);
+        if (!active) return;
+        if (savedCache) {
+          if (savedCache.projects?.length) {
+            setProjects(savedCache.projects);
+            setSelectedProjectId((prev) => prev || savedCache.projects[0]?.id || '');
+          }
+          if (savedCache.tasks?.length) setTasks(savedCache.tasks);
+          if (savedCache.team?.length) setTeam(savedCache.team);
+        }
+        if (savedSession?.token && savedSession?.user) {
+          setSession(savedSession.token, savedSession.user);
+          setUser(savedSession.user);
+        }
+      } finally {
+        if (active) setVaultReady(true);
+      }
+    })();
+    return () => {
+      active = false;
+    };
   }, []);
 
   // Layer 1: Restore instant cache from sessionStorage on mount
@@ -289,16 +341,36 @@ export default function App() {
       const existing = existingRaw
         ? (JSON.parse(existingRaw) as { projects?: ProjectRecord[]; tasks?: TaskRecord[]; team?: AllowlistMember[] })
         : {};
+      const finalProjects = nextProjects ?? existing.projects ?? [];
+      const finalTasks = accumulatedTasks.length ? accumulatedTasks : existing.tasks ?? [];
+      const finalTeam = nextTeam ?? existing.team ?? [];
       window.sessionStorage.setItem(
         'hikmahku_data_cache_v1',
         JSON.stringify({
-          projects: nextProjects ?? existing.projects ?? [],
-          tasks: accumulatedTasks.length ? accumulatedTasks : existing.tasks ?? [],
-          team: nextTeam ?? existing.team ?? []
+          projects: finalProjects,
+          tasks: finalTasks,
+          team: finalTeam
         })
       );
+      if (!isGuestPreviewSession()) {
+        void saveVaultWorkspaceCache({
+          projects: finalProjects,
+          tasks: finalTasks,
+          team: finalTeam
+        });
+      }
     } catch {
       // Ignore storage quota
+    }
+  }, []);
+
+  const refreshActivityOnly = useCallback(async () => {
+    if (!getSessionToken()) return;
+    const res = await callGas<{ items: ActivityCommentRecord[] }>('activity.list', { limit: 80 });
+    if (isEnvelopeOk(res)) {
+      setActivity(res.data.items || []);
+      activityLoadedRef.current = true;
+      setActivityLoaded(true);
     }
   }, []);
 
@@ -334,6 +406,10 @@ export default function App() {
       const meRes = await callGas<{ user: SessionUser }>('auth.me', {});
       if (isEnvelopeOk(meRes) && meRes.data?.user) {
         setUser(meRes.data.user);
+        const tok = getSessionToken();
+        if (tok && !isGuestPreviewSession()) {
+          void saveVaultSession(tok, meRes.data.user);
+        }
         await refreshAll();
       }
     })();
@@ -349,7 +425,10 @@ export default function App() {
   }, [user]);
 
   async function handleLogout() {
-    await callGas('auth.logout', {});
+    if (!isGuestPreviewSession()) {
+      await callGas('auth.logout', {});
+    }
+    await clearVaultSession();
     clearSession();
     try {
       window.sessionStorage.removeItem('hikmahku_data_cache_v1');
@@ -397,6 +476,22 @@ export default function App() {
     setConflictState({ open: true, entityLabel, message, latestUpdatedAt });
   }
 
+  if (!vaultReady) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-light-background text-light-on-background dark:bg-dark-background dark:text-dark-on-background">
+        <span className="flex h-12 w-12 items-center justify-center rounded-[14px] border-2 border-light-outline bg-white text-blue-700 nb-shadow-sm dark:border-dark-outline">
+          <BrandLogo className="h-7 w-7" color="#1D4ED8" />
+        </span>
+        <div className="text-center">
+          <p className="font-display text-sm font-bold">Hikmahku Hub</p>
+          <p className="text-xs font-medium text-light-helper dark:text-dark-helper">
+            Memulihkan sesi perangkat...
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   if (!user || !getSessionToken()) {
     return (
       <>
@@ -404,17 +499,36 @@ export default function App() {
           theme={theme}
           onToggleTheme={handleToggleTheme}
           onAuthenticated={(u) => {
+            const tok = getSessionToken();
+            if (tok) void saveVaultSession(tok, u);
             setUser(u);
             if (!isTourCompleted()) {
               window.setTimeout(() => setShowTour(true), 550);
             }
-            notify({ variant: 'success', title: `Selamat datang, ${u.full_name}` });
+            notify({
+              variant: 'success',
+              title: `Selamat datang, ${u.full_name}`,
+              description: 'Sesi disimpan di perangkat agar Anda langsung masuk ke dashboard.'
+            });
+          }}
+          onEnterGuestPreview={() => {
+            const guest = startGuestPreviewSession();
+            setUser(guest);
+            setActiveTab('overview');
+            notify({
+              variant: 'info',
+              title: 'Mode Preview Tamu aktif',
+              description: 'Menjelajahi fitur Hikmahku Hub dengan data contoh sederhana.'
+            });
           }}
         />
+        <OfflineIndicator />
         <ToastContainer toasts={toasts} onDismiss={(id) => setToasts((p) => p.filter((x) => x.id !== id))} />
       </>
     );
   }
+
+  const isGuestMode = isGuestPreviewSession();
 
   const allNavItems: Array<{
     id: NavTab;
@@ -491,14 +605,26 @@ export default function App() {
             <kbd className="rounded bg-black/35 px-1.5 py-0.5 font-mono text-[10px] text-accent">⌘B</kbd>
           </button>
 
-          {isSimulationMode() && (
-            <span className="inline-flex h-6 items-center rounded-full border border-light-outline bg-chip-aktivitas px-2 text-[10px] font-bold text-light-on-surface">
-              Simulasi Lokal
+          {isGuestMode ? (
+            <span className="inline-flex h-6 items-center gap-1 rounded-full border border-light-outline bg-accent px-2.5 text-[10px] font-bold text-on-accent">
+              <Sparkles className="h-3 w-3" aria-hidden="true" />
+              Preview Tamu
             </span>
+          ) : (
+            isSimulationMode() && (
+              <span className="inline-flex h-6 items-center rounded-full border border-light-outline bg-chip-aktivitas px-2 text-[10px] font-bold text-light-on-surface">
+                Simulasi Lokal
+              </span>
+            )
           )}
         </div>
 
         <div className="flex items-center gap-2">
+          <PWAInstallButton
+            variant="header-dark"
+            onInstalledToast={(msg) => notify({ variant: 'success', title: msg })}
+          />
+
           {activeTab === 'overview' && (
             <button
               type="button"
@@ -536,7 +662,12 @@ export default function App() {
 
       {/* ==================== UNIFIED MOBILE & TABLET TOP BAR (lg:hidden, Exact Dokumen & Aktivitas Style) ==================== */}
       <header className="sticky top-0 z-30 grid h-14 w-full grid-cols-[1fr_auto_1fr] items-center border-b-2 border-light-outline bg-light-surface px-4 dark:border-dark-outline dark:bg-dark-surface lg:hidden">
-        <div className="flex items-center" aria-hidden="true" />
+        <div className="flex items-center">
+          <PWAInstallButton
+            variant="header-light"
+            onInstalledToast={(msg) => notify({ variant: 'success', title: msg })}
+          />
+        </div>
 
         <button
           type="button"
@@ -571,6 +702,34 @@ export default function App() {
           </button>
         </div>
       </header>
+
+      {/* ==================== GUEST PREVIEW MODE BANNER ==================== */}
+      {isGuestMode && (
+        <div
+          role="status"
+          className="border-b-2 border-light-outline bg-light-accent-soft px-4 py-2 text-light-on-surface dark:border-dark-outline dark:bg-dark-accent-soft dark:text-dark-on-surface"
+        >
+          <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold">
+              <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-light-outline bg-light-primary px-2.5 py-0.5 font-mono text-[11px] font-bold text-accent dark:bg-dark-forest">
+                <Sparkles className="h-3 w-3 shrink-0" aria-hidden="true" />
+                Mode Preview Tamu
+              </span>
+              <span className="leading-snug">
+                Menjelajahi aplikasi dengan data contoh sederhana (khusus sesi preview).
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => void handleLogout()}
+              className="nb-press inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border-2 border-light-outline bg-light-surface px-3 py-1 text-xs font-bold text-light-on-surface nb-shadow-sm hover:bg-white dark:border-dark-outline dark:bg-dark-surface dark:text-dark-on-surface"
+            >
+              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Keluar ke Login</span>
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* ==================== DEFAULT-HIDDEN SLIDE-IN SIDEBAR (Desktop Only — hidden on mobile & tablet) ==================== */}
       {sidebarOpen && (
@@ -641,16 +800,20 @@ export default function App() {
               <div className="mb-2.5 rounded-[12px] border-2 border-light-outline bg-light-surface-variant p-2.5 dark:border-dark-outline dark:bg-dark-surface-variant">
                 <div className="truncate text-xs font-bold">{user.full_name}</div>
                 <div className="truncate font-mono text-[11px] text-light-helper dark:text-dark-helper">
-                  {user.role} • P4
+                  {isGuestMode ? 'PREVIEW TAMU • MOCK DATA' : `${user.role} • P4`}
                 </div>
               </div>
+              <PWAInstallButton
+                variant="sidebar"
+                onInstalledToast={(msg) => notify({ variant: 'success', title: msg })}
+              />
               <button
                 type="button"
                 onClick={() => void handleLogout()}
                 className="flex w-full items-center justify-center gap-2 rounded-full border-2 border-light-outline bg-light-danger-soft py-2 text-xs font-bold text-light-on-danger-soft nb-shadow-sm transition-transform hover:-translate-y-0.5 dark:border-dark-outline dark:bg-dark-danger-soft dark:text-dark-on-danger-soft"
               >
                 <LogOut className="h-3.5 w-3.5" />
-                <span>Keluar</span>
+                <span>{isGuestMode ? 'Keluar Preview' : 'Keluar'}</span>
               </button>
             </div>
           </aside>
@@ -667,6 +830,7 @@ export default function App() {
                 tasks={tasks}
                 team={team}
                 projects={projects}
+                activity={activity}
                 onOpenTrackerFilter={(preset) => {
                   setTrackerPreset(preset || {});
                   setTrackerViewMode('table');
@@ -677,6 +841,8 @@ export default function App() {
                   setPendingTaskId(t.id);
                 }}
                 onCreateTaskClick={() => setAutoOpenCreateTask(true)}
+                onRefreshActivity={refreshActivityOnly}
+                onNotify={notify}
                 onOpenSidebar={() => setSidebarOpen(true)}
                 onStartTour={() => setShowTour(true)}
               />
@@ -850,6 +1016,7 @@ export default function App() {
         }}
       />
 
+      <OfflineIndicator />
       <ToastContainer toasts={toasts} onDismiss={(id) => setToasts((p) => p.filter((x) => x.id !== id))} />
     </div>
   );

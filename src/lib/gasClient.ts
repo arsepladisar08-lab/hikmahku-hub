@@ -160,6 +160,23 @@ export function getGoogleClientId(): string {
   return resolveGoogleClientId(import.meta.env.VITE_GOOGLE_CLIENT_ID);
 }
 
+export const GUEST_PREVIEW_TOKEN = 'guest-preview-session-v1';
+
+export function isGuestPreviewSession(): boolean {
+  return getSessionToken() === GUEST_PREVIEW_TOKEN;
+}
+
+export function startGuestPreviewSession(): SessionUser {
+  const guestUser: SessionUser = {
+    email: 'tamu.preview@hikmahku.internal',
+    full_name: 'Tamu Preview',
+    role: 'LEAD',
+    department: 'Pengenalan Workspace'
+  };
+  setSession(GUEST_PREVIEW_TOKEN, guestUser);
+  return guestUser;
+}
+
 export function setSession(token: string, user: SessionUser): void {
   memoryToken = token;
   memoryUser = user;
@@ -233,8 +250,8 @@ export async function callGas<T = Record<string, unknown>>(
   const idem = requireIdem ? (options?.idem || generateIdemKey()) : null;
   const auth = options?.skipAuth ? null : getSessionToken();
 
-  // Simulation fallback ONLY when no /exec URL is configured
-  if (!execUrl && isSimulationMode()) {
+  // Guest Preview Mode OR Simulation fallback when no /exec URL is configured
+  if (auth === GUEST_PREVIEW_TOKEN || isGuestPreviewSession() || (!execUrl && isSimulationMode())) {
     return runSimulationAction<T>(action, payload, auth);
   }
 
@@ -446,7 +463,8 @@ const simDb: {
       project_id: 'PRJ-20261202-0001',
       task_key: 'HIKOPS-2',
       title: 'Review draf panduan onboarding anggota baru',
-      description: 'Periksa kejelasan langkah akses workspace dan konvensi penamaan tugas.',
+      description:
+        'Periksa kejelasan langkah akses workspace dan konvensi penamaan tugas. Dokumen brief: https://docs.google.com/document/d/1HikmahkuOnboardingDemo/edit',
       status: 'IN_REVIEW',
       priority: 'HIGH',
       assignee_email: 'lead.demo@hikmahku.internal',
@@ -654,6 +672,21 @@ const simDb: {
       actor_email: 'lead.demo@hikmahku.internal',
       actor_name: 'Project Lead (Simulasi)',
       created_at: simNowIso(),
+      is_seed: true
+    },
+    {
+      id: 'ACT-20261202-0002',
+      entity_type: 'PROJECTS',
+      entity_id: 'INSPO_BOARD',
+      project_id: 'PRJ-20261202-0001',
+      entry_type: 'COMMENT',
+      body: '[INSPO_POST]{"id":"inspo-seed-community","category":"Quotes","title":"Saling Bantu, Produksi Jadi Ringan","body":"Kalau lagi mentok di tahap Asetting atau Revisi, kabari saja di komentar tugas—tim siap bantu brainstorming!","subtitle":"Semangat Kolaborasi • Tim Multimedia","badge":"Catatan Rekan","tone":"sky","author_name":"Project Lead (Simulasi)","author_email":"lead.demo@hikmahku.internal","created_at":"2026-04-01T09:00:00.000Z"}',
+      field_changed: '',
+      old_value: '',
+      new_value: '',
+      actor_email: 'lead.demo@hikmahku.internal',
+      actor_name: 'Project Lead (Simulasi)',
+      created_at: '2026-04-01T09:00:00.000Z',
       is_seed: true
     }
   ]

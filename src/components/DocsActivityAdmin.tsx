@@ -21,6 +21,7 @@ import {
   UserPlus
 } from 'lucide-react';
 import { callGas, isEnvelopeOk } from '../lib/gasClient';
+import { formatInspirationActivityLabel } from '../lib/inspirationStore';
 import { formatDateOnly } from '../lib/notionFormulas';
 import {
   ENUMS,
@@ -956,7 +957,7 @@ export const ActivityView: React.FC<ActivityViewProps> = ({ projects, activity, 
               </header>
 
               <p className="text-sm font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                {isComment ? `“${a.body}”` : a.body}
+                {formatInspirationActivityLabel(a.body) ?? (isComment ? `“${a.body}”` : a.body)}
               </p>
 
               {a.field_changed && (

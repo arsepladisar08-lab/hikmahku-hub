@@ -187,9 +187,12 @@ interface NotionHeroOverviewProps {
   tasks: TaskRecord[];
   team: AllowlistMember[];
   projects?: ProjectRecord[];
+  activity?: import('../types/contract').ActivityCommentRecord[];
   onOpenTrackerFilter: (preset: { jenis?: string; assignee?: string; warn?: string }) => void;
   onSelectTask: (task: TaskRecord) => void;
   onCreateTaskClick: () => void;
+  onRefreshActivity?: () => Promise<void>;
+  onNotify?: (toast: Omit<import('../types/contract').ToastItem, 'id'>) => void;
   onOpenSidebar?: () => void;
   onStartTour?: () => void;
 }
@@ -198,9 +201,13 @@ export const NotionHeroOverview: React.FC<NotionHeroOverviewProps> = ({
   user,
   tasks,
   team,
+  projects = [],
+  activity = [],
   onOpenTrackerFilter,
   onSelectTask,
-  onCreateTaskClick
+  onCreateTaskClick,
+  onRefreshActivity,
+  onNotify
 }) => {
   const greetingLabel = useMemo(() => getTimeGreeting(), []);
 
@@ -527,8 +534,14 @@ export const NotionHeroOverview: React.FC<NotionHeroOverviewProps> = ({
         })}
       </section>
 
-      {/* 4. Media Hiburan & Quotes Motivasi (Pinterest / Instagram Style) */}
-      <InspirationBoard />
+      {/* 4. Media Hiburan & Quotes Motivasi (Real-Time Collaborative Board) */}
+      <InspirationBoard
+        user={user}
+        activity={activity}
+        defaultProjectId={projects[0]?.id}
+        onRefreshActivity={onRefreshActivity}
+        onNotify={onNotify}
+      />
 
       {/* 5. Bottom Secondary Section: Ringkasan Beban Kerja Tim */}
       <section
