@@ -25,6 +25,13 @@ export const DEFAULT_DURATION_BY_JENIS: Record<string, number> = {
 
 export const STAGE_MODIFIERS = ['Revisi', 'Hold'] as const;
 
+export const VISIBLE_KANBAN_STATUSES: readonly TaskStatus[] = [
+  'TODO',
+  'IN_PROGRESS',
+  'IN_REVIEW',
+  'DONE'
+] as const;
+
 const ACTIVE_PRODUCTION_STAGES = new Set([
   'Asetting',
   'Asetting & Editing',
@@ -217,12 +224,13 @@ export interface AutoKanbanInput {
 }
 
 /**
- * Computes canonical Kanban column / TaskStatus automatically from stage details:
- * - Hold active (stage 'Hold' or open mulai_hold without selesai_hold) -> BACKLOG
- * - Finishing selected -> DONE if Leader ACC, otherwise IN_REVIEW
- * - Asetting, Asetting & Editing, Editing, Analisis & Desain, Coding, Revisi -> IN_PROGRESS
+ * Computes canonical 4-column Kanban status automatically from stage details (NO Backlog):
+ * - Hold active (stage 'Hold' or open mulai_hold without selesai_hold) -> TODO
+ * - Finishing selected -> DONE if Leader ACC, otherwise IN_REVIEW (including Revisi)
+ * - Revisi on IN_REVIEW (rejected by Leader) -> IN_REVIEW
+ * - Asetting, Asetting & Editing, Editing, Analisis & Desain, Coding -> IN_PROGRESS
  * - Already DONE (and not on Hold) -> DONE
- * - Otherwise -> TODO
+ * - Legacy BACKLOG or empty stages -> TODO
  */
 export function computeAutoKanbanStatus(input: AutoKanbanInput): TaskStatus {
   const stages = Array.isArray(input.status_stages)
@@ -237,7 +245,7 @@ export function computeAutoKanbanStatus(input: AutoKanbanInput): TaskStatus {
     (Boolean(String(input.mulai_hold || '').trim()) && !String(input.selesai_hold || '').trim());
 
   if (hasHold) {
-    return 'BACKLOG';
+    return 'TODO';
   }
 
   const isLeaderApproved =
@@ -245,6 +253,10 @@ export function computeAutoKanbanStatus(input: AutoKanbanInput): TaskStatus {
 
   if (stages.includes('Finishing')) {
     return isLeaderApproved ? 'DONE' : 'IN_REVIEW';
+  }
+
+  if (stages.includes('Revisi') && input.status === 'IN_REVIEW' && !isLeaderApproved) {
+    return 'IN_REVIEW';
   }
 
   if (isLeaderApproved && input.status === 'DONE') {
@@ -259,9 +271,6 @@ export function computeAutoKanbanStatus(input: AutoKanbanInput): TaskStatus {
     return 'IN_PROGRESS';
   }
 
-  if (input.status === 'BACKLOG') {
-    return 'BACKLOG';
-  }
   if (input.status === 'IN_REVIEW') {
     return 'IN_REVIEW';
   }
@@ -273,8 +282,8 @@ export function computeAutoKanbanStatus(input: AutoKanbanInput): TaskStatus {
 }
 
 /**
- * Maps any task into the canonical Hikmahku Hub Kanban column (`TaskStatus`):
- * BACKLOG (Hold), TODO, IN_PROGRESS, IN_REVIEW (Finishing), DONE (Leader ACC).
+ * Maps any task into the canonical 4-column Hikmahku Hub Kanban board (`TaskStatus`):
+ * TODO (termasuk Hold), IN_PROGRESS, IN_REVIEW (Finishing / Revisi), DONE (Leader ACC).
  */
 export function getKanbanColumn(
   task: Pick<
@@ -289,6 +298,90 @@ export function getKanbanColumn(
     selesai_hold: task.selesai_hold,
     leader_approved: task.status === 'DONE'
   });
+}
+
+export interface LeaderRevisionResult {
+  status: 'IN_REVIEW';
+  status_stages: string;
+  durasi_revisi: number;
+  due_date: string;
+  hold_hari_kerja: number;
+  progress_pct: number;
+  tahap_berikutnya: string;
+  validasi_status: string;
+  peringatan_deadline: PeringatanDeadline;
+}
+
+/**
+ * Applies Leader rejection ("Tidak ACC / Revisi") on a task:
+ * - Keeps status in IN_REVIEW
+ * - Ensures 'Finishing' & 'Revisi' detail are present in status_stages
+ * - Automatically adds +1 working day to durasi_revisi (pushing deadline back by +1 workday)
+ */
+export function applyLeaderRevisionRejection(
+  task: Pick<
+    TaskRecord,
+    | 'jenis_tugas'
+    | 'status'
+    | 'status_stages'
+    | 'tanggal_mulai'
+    | 'durasi_pengerjaan'
+    | 'durasi_revisi'
+    | 'mulai_hold'
+    | 'selesai_hold'
+    | 'due_date'
+  >,
+  todayIso?: string
+): LeaderRevisionResult {
+  const existingStages = String(task.status_stages || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .filter((s) => s !== 'Hold');
+
+  const nextStages = [...existingStages];
+  if (!nextStages.includes('Finishing')) nextStages.push('Finishing');
+  if (!nextStages.includes('Revisi')) nextStages.push('Revisi');
+
+  const nextDurasiPengerjaan = Math.max(
+    0,
+    Math.floor(Number(task.durasi_pengerjaan ?? getDefaultDurationForJenis(task.jenis_tugas)))
+  );
+  const nextDurasiRevisi = Math.max(0, Math.floor(Number(task.durasi_revisi || 0))) + 1;
+
+  const metrics = computeNotionTaskMetrics({
+    jenis_tugas: task.jenis_tugas,
+    status: 'IN_REVIEW',
+    status_stages: nextStages,
+    tanggal_mulai: task.tanggal_mulai,
+    durasi_pengerjaan: nextDurasiPengerjaan,
+    durasi_revisi: nextDurasiRevisi,
+    mulai_hold: task.mulai_hold,
+    selesai_hold: task.selesai_hold,
+    manual_due_date: task.due_date,
+    leader_approved: false,
+    todayIso
+  });
+
+  let nextDueDate = metrics.computed_due_date;
+  if (!task.tanggal_mulai && task.due_date) {
+    // Fallback when tanggal_mulai is empty: push existing due_date forward by +1 working day
+    nextDueDate = addWorkdaysInclusive(task.due_date, 2) || task.due_date;
+  } else if (!nextDueDate) {
+    nextDueDate = task.due_date || '';
+  }
+
+  return {
+    status: 'IN_REVIEW',
+    status_stages: nextStages.join(', '),
+    durasi_revisi: nextDurasiRevisi,
+    due_date: nextDueDate,
+    hold_hari_kerja: metrics.hold_hari_kerja,
+    progress_pct: metrics.progress_pct,
+    tahap_berikutnya: 'Revisi (In Review)',
+    validasi_status: metrics.validasi_status,
+    peringatan_deadline: metrics.peringatan_deadline
+  };
 }
 
 export function getDefaultDurationForJenis(jenis?: JenisTugas | string): number {
@@ -404,10 +497,12 @@ export function computeNotionTaskMetrics(input: NotionFormulaInput): NotionFormu
     const completedPipeline = pipeline.filter((st) => stages.includes(st));
     progressPct = Math.min(100, Math.round((completedPipeline.length / pipeline.length) * 100));
     const nextUnfinished = pipeline.find((st) => !stages.includes(st));
-    if (progressPct >= 100) {
-      tahapBerikutnya = 'Selesai';
-    } else if (hasHoldStage) {
+    if (hasHoldStage) {
       tahapBerikutnya = `Hold (${nextUnfinished || pipeline[0]})`;
+    } else if (stages.includes('Finishing') && hasRevisiStage && !input.leader_approved && input.status !== 'DONE') {
+      tahapBerikutnya = 'Revisi (In Review)';
+    } else if (progressPct >= 100) {
+      tahapBerikutnya = input.leader_approved || input.status === 'DONE' ? 'Selesai' : 'Menunggu ACC Leader';
     } else {
       tahapBerikutnya = nextUnfinished || 'Selesai';
     }

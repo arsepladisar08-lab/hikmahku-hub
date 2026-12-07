@@ -135,19 +135,12 @@ function getTimeGreeting(): string {
 }
 
 const KANBAN_COLUMNS: Array<{
-  id: TaskStatus;
+  id: 'TODO' | 'IN_PROGRESS' | 'IN_REVIEW' | 'DONE';
   title: string;
   headerBg: string;
   dotBg: string;
   targetStatus: TaskStatus;
 }> = [
-  {
-    id: 'BACKLOG',
-    title: 'BACKLOG',
-    headerBg: 'bg-light-warning-soft dark:bg-dark-warning-soft',
-    dotBg: 'bg-amber-500',
-    targetStatus: 'BACKLOG'
-  },
   {
     id: 'TODO',
     title: 'TO DO',
@@ -617,6 +610,7 @@ interface NotionTrackerViewProps {
   onOpenTaskComments?: (task: TaskRecord) => void;
   onCreateTaskClick: () => void;
   onMoveTaskStatus?: (task: TaskRecord, targetStatus: TaskStatus) => Promise<void> | void;
+  onLeaderRequestRevision?: (task: TaskRecord) => Promise<void> | void;
 }
 
 type VisibleColumns = {
@@ -641,11 +635,12 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
   onSelectTask,
   onOpenTaskComments,
   onCreateTaskClick,
-  onMoveTaskStatus
+  onMoveTaskStatus,
+  onLeaderRequestRevision
 }) => {
   const [viewMode, setViewMode] = useState<TrackerViewMode>(initialViewMode);
   const [kanbanDensity, setKanbanDensity] = useState<'compact' | 'detail'>('compact');
-  const [mobileKanbanCol, setMobileKanbanCol] = useState<TaskStatus>('IN_PROGRESS');
+  const [mobileKanbanCol, setMobileKanbanCol] = useState<'TODO' | 'IN_PROGRESS' | 'IN_REVIEW' | 'DONE'>('IN_PROGRESS');
   const canLeaderApprove = user.role === 'LEAD' || user.role === 'ADMIN';
   const [movingTaskId, setMovingTaskId] = useState<string | null>(null);
   const [colBarOpen, setColBarOpen] = useState(false);
@@ -762,10 +757,9 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
   const showStart = filtered.length === 0 ? 0 : startIdx + 1;
   const showEnd = Math.min(startIdx + PAGE_SIZE, filtered.length);
 
-  // Kanban Buckets (5 Canonical Columns: BACKLOG/Hold, TODO, IN_PROGRESS, IN_REVIEW, DONE)
+  // Kanban Buckets (4 Clean Columns: TO DO [termasuk Hold], IN PROGRESS, IN REVIEW [Finishing / Revisi], DONE)
   const kanbanBuckets = useMemo(() => {
-    const buckets: Record<TaskStatus, TaskRecord[]> = {
-      BACKLOG: [],
+    const buckets: Record<'TODO' | 'IN_PROGRESS' | 'IN_REVIEW' | 'DONE', TaskRecord[]> = {
       TODO: [],
       IN_PROGRESS: [],
       IN_REVIEW: [],
@@ -788,7 +782,9 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
       : filtered;
 
     for (const t of sourceForKanban) {
-      const col = getKanbanColumn(t);
+      const rawCol = getKanbanColumn(t);
+      const col: 'TODO' | 'IN_PROGRESS' | 'IN_REVIEW' | 'DONE' =
+        rawCol === 'IN_PROGRESS' || rawCol === 'IN_REVIEW' || rawCol === 'DONE' ? rawCol : 'TODO';
       buckets[col].push(t);
     }
 
@@ -837,13 +833,33 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
     }
   };
 
-  const renderKanbanCard = (task: TaskRecord, colId: TaskStatus) => {
+  const handleLeaderRejectRevision = async (e: React.MouseEvent, task: TaskRecord) => {
+    e.stopPropagation();
+    if (!onLeaderRequestRevision) return;
+    setMovingTaskId(task.id);
+    try {
+      await onLeaderRequestRevision(task);
+    } finally {
+      setMovingTaskId(null);
+    }
+  };
+
+  const renderKanbanCard = (task: TaskRecord, colId: 'TODO' | 'IN_PROGRESS' | 'IN_REVIEW' | 'DONE') => {
     const autoPrio = computeAutoPriority(task);
     const isOverdueInProgress =
       colId === 'IN_PROGRESS' && (task.peringatan_deadline === 'Terlambat' || autoPrio === 'URGENT');
     const assigneeDisplay = task.assignee_name || task.assignee_email || 'Belum ditentukan';
     const pct = Number(task.progress_pct ?? (task.status === 'DONE' ? 100 : 0));
     const docsUrl = extractGoogleDocsUrl(task.description);
+    const stagesList = String(task.status_stages || '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const isHold =
+      stagesList.includes('Hold') ||
+      (Boolean(String(task.mulai_hold || '').trim()) && !String(task.selesai_hold || '').trim());
+    const hasRevisi = stagesList.includes('Revisi') || Number(task.durasi_revisi || 0) > 0;
+    const revisiDays = Number(task.durasi_revisi || 0);
 
     return (
       <div
@@ -880,6 +896,22 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
           {task.title}
         </p>
 
+        {/* Status detail badges: Hold (in TO DO) and Revisi (in IN REVIEW) */}
+        {(isHold || hasRevisi) && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {isHold && (
+              <span className="inline-flex items-center rounded-full border border-light-outline bg-light-warning-soft px-2 py-0.5 text-[10px] font-extrabold text-light-on-warning-soft dark:border-dark-outline dark:bg-dark-warning-soft dark:text-dark-on-warning-soft">
+                Hold
+              </span>
+            )}
+            {hasRevisi && (
+              <span className="inline-flex items-center rounded-full border border-light-outline bg-light-danger-soft px-2 py-0.5 text-[10px] font-extrabold text-light-on-danger-soft dark:border-dark-outline dark:bg-dark-danger-soft dark:text-dark-on-danger-soft">
+                Revisi{revisiDays > 0 ? ` (+${revisiDays}h)` : ''}
+              </span>
+            )}
+          </div>
+        )}
+
         {kanbanDensity === 'detail' && (
           <div className="flex flex-col gap-1.5 text-xs text-light-helper dark:text-dark-helper">
             {task.sub_project && <span className="font-semibold">{task.sub_project}</span>}
@@ -903,8 +935,13 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
           >
             {task.jenis_tugas || 'Produksi'}
           </span>
-          <span className="tabular-nums font-mono text-[11px] font-semibold text-light-helper dark:text-dark-helper">
-            {formatDateOnly(task.tanggal_digunakan || task.due_date)}
+          <span
+            title={task.due_date ? `Deadline pengerjaan: ${formatDateOnly(task.due_date)}` : undefined}
+            className="tabular-nums font-mono text-[11px] font-semibold text-light-helper dark:text-dark-helper"
+          >
+            {hasRevisi && task.due_date
+              ? `DL: ${formatDateOnly(task.due_date)}`
+              : formatDateOnly(task.due_date || task.tanggal_digunakan)}
           </span>
         </div>
 
@@ -940,15 +977,15 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
           </div>
 
           {onMoveTaskStatus && colId !== 'DONE' && (
-            <div className="flex items-center gap-1">
-              {(colId === 'TODO' || colId === 'BACKLOG') && (
+            <div className="flex flex-wrap items-center gap-1">
+              {colId === 'TODO' && (
                 <button
                   type="button"
                   disabled={movingTaskId === task.id}
                   onClick={(e) => void handleQuickMove(e, task, 'IN_PROGRESS')}
                   className="rounded-full border border-light-outline bg-light-surface px-2 py-0.5 text-[10px] font-bold hover:bg-accent hover:text-on-accent dark:border-dark-outline dark:bg-dark-surface"
                 >
-                  {colId === 'BACKLOG' ? 'Lanjut →' : 'Mulai →'}
+                  {isHold ? 'Lanjut →' : 'Mulai →'}
                 </button>
               )}
               {colId === 'IN_PROGRESS' && (
@@ -962,14 +999,28 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
                 </button>
               )}
               {colId === 'IN_REVIEW' && canLeaderApprove && (
-                <button
-                  type="button"
-                  disabled={movingTaskId === task.id}
-                  onClick={(e) => void handleQuickMove(e, task, 'DONE')}
-                  className="rounded-full border border-light-outline bg-accent px-2 py-0.5 text-[10px] font-bold text-on-accent"
-                >
-                  ACC Done ✓
-                </button>
+                <>
+                  {onLeaderRequestRevision && (
+                    <button
+                      type="button"
+                      disabled={movingTaskId === task.id}
+                      aria-label={`Tidak ACC dan minta revisi +1 hari untuk ${task.title}`}
+                      onClick={(e) => void handleLeaderRejectRevision(e, task)}
+                      className="rounded-full border border-light-outline bg-light-danger-soft px-2 py-0.5 text-[10px] font-bold text-light-on-danger-soft hover:opacity-90 dark:border-dark-outline dark:bg-dark-danger-soft dark:text-dark-on-danger-soft"
+                    >
+                      Revisi (+1h)
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    disabled={movingTaskId === task.id}
+                    aria-label={`ACC Leader selesai untuk ${task.title}`}
+                    onClick={(e) => void handleQuickMove(e, task, 'DONE')}
+                    className="rounded-full border border-light-outline bg-accent px-2 py-0.5 text-[10px] font-bold text-on-accent"
+                  >
+                    ACC Done ✓
+                  </button>
+                </>
               )}
             </div>
           )}
@@ -1607,7 +1658,7 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
 
           <section
             aria-label="Papan Kanban Task Tracker"
-            className="grid grid-cols-1 items-start gap-3 md:grid-cols-2 xl:grid-cols-5"
+            className="grid grid-cols-1 items-start gap-3 md:grid-cols-2 xl:grid-cols-4"
           >
             {KANBAN_COLUMNS.map((col) => {
               const allItems = kanbanBuckets[col.id];

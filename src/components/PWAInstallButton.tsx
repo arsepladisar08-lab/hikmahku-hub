@@ -42,13 +42,13 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
         type="button"
         onClick={() => void handleClick()}
         disabled={installing}
-        aria-label="Install Aplikasi Hikmahku Hub (PWA)"
+        aria-label="Install Aplikasi Hikmahku Hub"
         title="Install Hikmahku Hub sebagai aplikasi di perangkat agar langsung masuk ke dashboard"
         className={buttonClass}
       >
         <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         <span className={variant === 'header-light' ? 'hidden sm:inline' : ''}>
-          {installing ? 'Memasang...' : canNativeInstall ? 'Install App' : 'Install PWA'}
+          {installing ? 'Memasang...' : canNativeInstall ? 'Install App' : 'Install'}
         </span>
       </button>
 

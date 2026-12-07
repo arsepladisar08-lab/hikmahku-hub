@@ -51,6 +51,7 @@ import { ConflictRecoveryModal } from './components/ConflictRecoveryModal';
 import { ToastContainer } from './components/ToastContainer';
 import { BrandLogo } from './components/BrandLogo';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallButton';
+import { applyLeaderRevisionRejection, formatDateOnly } from './lib/notionFormulas';
 
 const KanbanBoardView = lazy(() =>
   import('./components/OverviewAndKanban').then((m) => ({ default: m.KanbanBoardView }))
@@ -468,6 +469,60 @@ export default function App() {
     }
   }
 
+  async function handleLeaderRequestRevision(task: TaskRecord) {
+    const rev = applyLeaderRevisionRejection(task);
+    const res = await callGas<{ item?: TaskRecord; latestRecord?: TaskRecord }>('tasks.update', {
+      id: task.id,
+      expected_updated_at: task.updated_at,
+      title: task.title,
+      description: task.description,
+      priority: task.priority,
+      status: rev.status,
+      assignee_email: task.assignee_email,
+      due_date: rev.due_date,
+      auto_deadline_rule: 'CUSTOM_SLA',
+      jenis_tugas: task.jenis_tugas,
+      sub_project: task.sub_project || '',
+      modul: Boolean(task.modul),
+      status_stages: rev.status_stages,
+      tanggal_mulai: task.tanggal_mulai || '',
+      tanggal_digunakan: task.tanggal_digunakan || '',
+      durasi_pengerjaan: task.durasi_pengerjaan,
+      durasi_revisi: rev.durasi_revisi,
+      mulai_hold: task.mulai_hold || '',
+      selesai_hold: task.selesai_hold || '',
+      hold_hari_kerja: rev.hold_hari_kerja,
+      progress_pct: rev.progress_pct,
+      tahap_berikutnya: rev.tahap_berikutnya,
+      validasi_status: rev.validasi_status,
+      peringatan_deadline: rev.peringatan_deadline
+    });
+    if (isEnvelopeOk(res)) {
+      const updated = res.data?.item;
+      if (updated && updated.status !== 'IN_REVIEW') {
+        await callGas('tasks.moveStatus', {
+          id: task.id,
+          status: 'IN_REVIEW',
+          expected_updated_at: updated.updated_at || task.updated_at
+        });
+      }
+      notify({
+        variant: 'info',
+        title: `Revisi diminta (+1 hari kerja) — tetap di In Review`,
+        description: rev.due_date ? `Deadline mundur ke ${formatDateOnly(rev.due_date)}` : undefined
+      });
+      await refreshAll();
+    } else if (res.code === 'CONFLICT') {
+      handleConflict(
+        task.title,
+        res.message,
+        (res.data as { latestRecord?: TaskRecord } | null)?.latestRecord?.updated_at
+      );
+    } else {
+      notify({ variant: 'error', title: 'Gagal memproses revisi Leader', description: res.message });
+    }
+  }
+
   function handleRequestStepUp(action: StepUpAction, label: string, callback: (token: string) => Promise<void>) {
     setStepUpState({ open: true, action, label, callback });
   }
@@ -752,7 +807,7 @@ export default function App() {
                 </span>
                 <div>
                   <div className="font-display text-sm font-bold leading-tight">Hikmahku Hub</div>
-                  <div className="font-mono text-[10px] text-light-helper dark:text-dark-helper">
+                  <div className="font-mono text-[8px] text-light-helper dark:text-dark-helper">
                     Tekan ⌘B / Ctrl+B
                   </div>
                 </div>
@@ -871,6 +926,7 @@ export default function App() {
                 }}
                 onCreateTaskClick={() => setAutoOpenCreateTask(true)}
                 onMoveTaskStatus={handleMoveTaskStatus}
+                onLeaderRequestRevision={handleLeaderRequestRevision}
               />
             </div>
           )}

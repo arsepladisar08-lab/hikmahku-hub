@@ -27,6 +27,7 @@ import {
   getSubProjectOptions,
   parseSubProjectsList,
   STAGE_MODIFIERS,
+  VISIBLE_KANBAN_STATUSES,
   type NotionFormulaResult
 } from '../lib/notionFormulas';
 import {
@@ -107,6 +108,7 @@ interface NotionWorkflowPanelProps {
   onChangeSelesaiHold: (v: string) => void;
   leaderApproved: boolean;
   onChangeLeaderApproved: (v: boolean) => void;
+  onLeaderRejectRevision?: () => void;
   canLeaderApprove: boolean;
   autoPriority: TaskPriority;
   autoKanbanStatus: TaskStatus;
@@ -136,6 +138,7 @@ const NotionWorkflowPanel: React.FC<NotionWorkflowPanelProps> = ({
   onChangeSelesaiHold,
   leaderApproved,
   onChangeLeaderApproved,
+  onLeaderRejectRevision,
   canLeaderApprove,
   autoPriority,
   autoKanbanStatus,
@@ -154,7 +157,8 @@ const NotionWorkflowPanel: React.FC<NotionWorkflowPanelProps> = ({
   const showHoldFields = stages.includes('Hold') || Boolean(mulaiHold) || Boolean(selesaiHold);
   const showRevisiField = stages.includes('Revisi') || durasiRevisi > 0;
   const showLeaderAccControl =
-    !metrics.has_hold && (stages.includes('Finishing') || metrics.progress_pct >= 100 || leaderApproved);
+    !metrics.has_hold &&
+    (stages.includes('Finishing') || autoKanbanStatus === 'IN_REVIEW' || metrics.progress_pct >= 100 || leaderApproved);
 
   return (
     <div
@@ -351,12 +355,16 @@ const NotionWorkflowPanel: React.FC<NotionWorkflowPanelProps> = ({
           })}
         </div>
 
-        {/* Leader ACC Control when Finishing / ready for review */}
+        {/* Leader ACC / Reject-Revision Control when Finishing / In Review */}
         {showLeaderAccControl && (
           <div
             className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border-2 px-3 py-2 text-xs"
             style={{
-              backgroundColor: leaderApproved ? 'var(--success-soft-bg)' : 'var(--bg-surface)',
+              backgroundColor: leaderApproved
+                ? 'var(--success-soft-bg)'
+                : showRevisiField
+                  ? 'var(--danger-soft-bg)'
+                  : 'var(--bg-surface)',
               borderColor: 'var(--border-subtle)'
             }}
           >
@@ -365,23 +373,45 @@ const NotionWorkflowPanel: React.FC<NotionWorkflowPanelProps> = ({
                 className="h-4 w-4 shrink-0"
                 style={{ color: leaderApproved ? 'var(--success-solid)' : 'var(--text-secondary)' }}
               />
-              <span className="font-bold" style={{ color: 'var(--text-primary)' }}>
-                {leaderApproved ? 'Sudah di-ACC Leader (Done)' : 'Tahap Finishing — Menunggu ACC Leader'}
-              </span>
+              <div className="flex flex-col">
+                <span className="font-bold" style={{ color: 'var(--text-primary)' }}>
+                  {leaderApproved
+                    ? 'Sudah di-ACC Leader (Done)'
+                    : showRevisiField
+                      ? `In Review — Revisi (+${durasiRevisi || 1} hari kerja)`
+                      : 'Tahap Finishing — Menunggu ACC Leader'}
+                </span>
+                {showRevisiField && !leaderApproved && metrics.effective_due_date && (
+                  <span className="font-mono text-[10px] font-semibold" style={{ color: 'var(--text-secondary)' }}>
+                    Deadline otomatis mundur: {formatDateOnly(metrics.effective_due_date)}
+                  </span>
+                )}
+              </div>
             </div>
             {canLeaderApprove ? (
-              <button
-                type="button"
-                onClick={() => onChangeLeaderApproved(!leaderApproved)}
-                className="min-h-[30px] rounded-full border-2 border-light-outline px-3 text-[11px] font-bold transition-colors dark:border-dark-outline"
-                style={
-                  leaderApproved
-                    ? { backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)' }
-                    : { backgroundColor: 'var(--accent-solid)', color: 'var(--accent-text-on-solid)' }
-                }
-              >
-                {leaderApproved ? 'Batalkan ACC' : 'ACC Leader → Done'}
-              </button>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {onLeaderRejectRevision && !leaderApproved && (
+                  <button
+                    type="button"
+                    onClick={onLeaderRejectRevision}
+                    className="min-h-[30px] rounded-full border-2 border-light-outline bg-light-danger-soft px-3 text-[11px] font-bold text-light-on-danger-soft transition-colors hover:opacity-90 dark:border-dark-outline dark:bg-dark-danger-soft dark:text-dark-on-danger-soft"
+                  >
+                    Tidak ACC • Revisi (+1h)
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => onChangeLeaderApproved(!leaderApproved)}
+                  className="min-h-[30px] rounded-full border-2 border-light-outline px-3 text-[11px] font-bold transition-colors dark:border-dark-outline"
+                  style={
+                    leaderApproved
+                      ? { backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)' }
+                      : { backgroundColor: 'var(--accent-solid)', color: 'var(--accent-text-on-solid)' }
+                  }
+                >
+                  {leaderApproved ? 'Batalkan ACC' : 'ACC Leader → Done'}
+                </button>
+              </div>
             ) : (
               <span className="text-[11px] font-semibold" style={{ color: 'var(--text-helper)' }}>
                 Otorisasi Leader/Admin
@@ -827,6 +857,28 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
     }
   }
 
+  function handleLeaderRejectNewRevision() {
+    setNewLeaderApproved(false);
+    setNewStages((prev) => {
+      const cleaned = prev.filter((x) => x !== 'Hold');
+      if (!cleaned.includes('Finishing')) cleaned.push('Finishing');
+      if (!cleaned.includes('Revisi')) cleaned.push('Revisi');
+      return cleaned;
+    });
+    setNewRevisi((prev) => Math.max(0, Number(prev || 0)) + 1);
+  }
+
+  function handleLeaderRejectEditRevision() {
+    setEditLeaderApproved(false);
+    setEditStages((prev) => {
+      const cleaned = prev.filter((x) => x !== 'Hold');
+      if (!cleaned.includes('Finishing')) cleaned.push('Finishing');
+      if (!cleaned.includes('Revisi')) cleaned.push('Revisi');
+      return cleaned;
+    });
+    setEditRevisi((prev) => Math.max(0, Number(prev || 0)) + 1);
+  }
+
   async function handleCreateTask(e: React.FormEvent) {
     e.preventDefault();
     if (!activeProject) return;
@@ -1068,12 +1120,12 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
           </div>
           <select
             aria-label={`Pindah status ${t.task_key}`}
-            value={t.status}
+            value={t.status === 'BACKLOG' ? 'TODO' : t.status}
             onChange={(e) => handleMoveStatus(t, e.target.value as TaskStatus)}
             className="min-h-[32px] rounded-[4px] border px-1.5 text-[11px]"
             style={{ backgroundColor: 'var(--bg-base)', borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
           >
-            {ENUMS.TASK_STATUS.map((st) => (
+            {VISIBLE_KANBAN_STATUSES.map((st) => (
               <option key={st} value={st}>
                 {TASK_STATUS_LABELS[st]}
               </option>
@@ -1219,8 +1271,8 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
       {/* Mobile Status Tabs + Stacked Cards (md:hidden) */}
       <div className="space-y-3 md:hidden">
         <div className="flex gap-1.5 overflow-x-auto pb-1">
-          {ENUMS.TASK_STATUS.map((st) => {
-            const count = filteredTasks.filter((t) => t.status === st).length;
+          {VISIBLE_KANBAN_STATUSES.map((st) => {
+            const count = filteredTasks.filter((t) => (t.status === 'BACKLOG' ? 'TODO' : t.status) === st).length;
             const active = mobileStatusTab === st;
             return (
               <button
@@ -1240,8 +1292,8 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
           })}
         </div>
         <div className="space-y-2.5">
-          {filteredTasks.filter((t) => t.status === mobileStatusTab).map(renderTaskCard)}
-          {filteredTasks.filter((t) => t.status === mobileStatusTab).length === 0 && (
+          {filteredTasks.filter((t) => (t.status === 'BACKLOG' ? 'TODO' : t.status) === mobileStatusTab).map(renderTaskCard)}
+          {filteredTasks.filter((t) => (t.status === 'BACKLOG' ? 'TODO' : t.status) === mobileStatusTab).length === 0 && (
             <p className="rounded-[8px] border p-6 text-center text-xs" style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-helper)' }}>
               Tidak ada tugas di kolom {TASK_STATUS_LABELS[mobileStatusTab]}.
             </p>
@@ -1249,10 +1301,10 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
         </div>
       </div>
 
-      {/* Desktop 5-Column Compact Kanban Board (fixed height internal scroll + DONE capped at 8) */}
-      <div className="hidden gap-3 overflow-x-auto pb-2 md:grid md:grid-cols-5">
-        {ENUMS.TASK_STATUS.map((st) => {
-          const colTasks = filteredTasks.filter((t) => t.status === st);
+      {/* Desktop 4-Column Compact Kanban Board (fixed height internal scroll + DONE capped at 8, NO Backlog) */}
+      <div className="hidden gap-3 overflow-x-auto pb-2 md:grid md:grid-cols-4">
+        {VISIBLE_KANBAN_STATUSES.map((st) => {
+          const colTasks = filteredTasks.filter((t) => (t.status === 'BACKLOG' ? 'TODO' : t.status) === st);
           const visibleTasks = st === 'DONE' ? colTasks.slice(0, 8) : colTasks;
           const hiddenCount = colTasks.length - visibleTasks.length;
           return (
@@ -1410,6 +1462,7 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
             onChangeSelesaiHold={setNewSelesaiHold}
             leaderApproved={newLeaderApproved}
             onChangeLeaderApproved={setNewLeaderApproved}
+            onLeaderRejectRevision={handleLeaderRejectNewRevision}
             canLeaderApprove={canLeaderApprove}
             autoPriority={newAutoPriority}
             autoKanbanStatus={newAutoStatus}
@@ -1517,6 +1570,7 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
                 onChangeSelesaiHold={setEditSelesaiHold}
                 leaderApproved={editLeaderApproved}
                 onChangeLeaderApproved={setEditLeaderApproved}
+                onLeaderRejectRevision={handleLeaderRejectEditRevision}
                 canLeaderApprove={canLeaderApprove}
                 autoPriority={editAutoPriority}
                 autoKanbanStatus={editAutoStatus}

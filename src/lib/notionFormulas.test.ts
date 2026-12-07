@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
   addWorkdaysInclusive,
+  applyLeaderRevisionRejection,
   computeAutoKanbanStatus,
   computeAutoPriority,
   computeHoldWorkdays,
@@ -12,7 +13,8 @@ import {
   filterAndSortTrackerTasks,
   getSortedPersonelNames,
   getSubProjectOptions,
-  parseSubProjectsList
+  parseSubProjectsList,
+  VISIBLE_KANBAN_STATUSES
 } from './notionFormulas';
 import type { TaskRecord } from '../types/contract';
 
@@ -219,7 +221,8 @@ test('computeAutoPriority derives URGENT/HIGH/MEDIUM/LOW from tanggal_digunakan'
   assert.equal(computeAutoPriority({ status: 'DONE', tanggal_digunakan: '2026-12-02' }, today), 'LOW');
 });
 
-test('computeAutoKanbanStatus maps stages, Hold, and Leader ACC to Kanban columns', () => {
+test('computeAutoKanbanStatus maps stages, Hold -> TODO, Revisi -> IN_REVIEW, and Leader ACC -> DONE (no Backlog)', () => {
+  assert.deepEqual([...VISIBLE_KANBAN_STATUSES], ['TODO', 'IN_PROGRESS', 'IN_REVIEW', 'DONE']);
   // Active production stages -> IN_PROGRESS
   assert.equal(computeAutoKanbanStatus({ status_stages: ['Asetting'] }), 'IN_PROGRESS');
   assert.equal(computeAutoKanbanStatus({ status_stages: ['Asetting', 'Asetting & Editing'] }), 'IN_PROGRESS');
@@ -230,27 +233,88 @@ test('computeAutoKanbanStatus maps stages, Hold, and Leader ACC to Kanban column
     computeAutoKanbanStatus({ status_stages: ['Asetting', 'Editing', 'Finishing'], leader_approved: false }),
     'IN_REVIEW'
   );
+  // Finishing + Revisi (ditolak Leader) -> stays IN_REVIEW
+  assert.equal(
+    computeAutoKanbanStatus({ status_stages: ['Asetting', 'Editing', 'Finishing', 'Revisi'], leader_approved: false }),
+    'IN_REVIEW'
+  );
   // Finishing with Leader ACC -> DONE
   assert.equal(
     computeAutoKanbanStatus({ status_stages: ['Asetting', 'Editing', 'Finishing'], leader_approved: true }),
     'DONE'
   );
-  // Hold -> BACKLOG (overrides other stages)
+  // Hold -> TODO (overrides other stages, Backlog removed completely)
   assert.equal(
     computeAutoKanbanStatus({ status_stages: ['Asetting', 'Hold'], mulai_hold: '2026-12-01' }),
-    'BACKLOG'
+    'TODO'
   );
   assert.equal(
     computeAutoKanbanStatus({ status_stages: ['Finishing', 'Hold'], leader_approved: true }),
-    'BACKLOG'
+    'TODO'
   );
-  // Open mulai_hold without selesai_hold -> BACKLOG
+  // Open mulai_hold without selesai_hold -> TODO
   assert.equal(
     computeAutoKanbanStatus({ status_stages: ['Editing'], mulai_hold: '2026-12-01', selesai_hold: '' }),
-    'BACKLOG'
+    'TODO'
   );
-  // Empty stages -> TODO
+  // Legacy BACKLOG status or empty stages -> TODO
+  assert.equal(computeAutoKanbanStatus({ status_stages: [], current_status: 'BACKLOG' }), 'TODO');
   assert.equal(computeAutoKanbanStatus({ status_stages: [] }), 'TODO');
+});
+
+test('applyLeaderRevisionRejection keeps task in IN_REVIEW with Revisi and adds +1 working day to deadline', () => {
+  // Start 2026-12-01 (Tue), durasi 4 -> initial deadline = 2026-12-04 (Fri)
+  const firstReject = applyLeaderRevisionRejection(
+    {
+      jenis_tugas: 'Animasi',
+      status_stages: 'Asetting, Asetting & Editing, Editing, Finishing',
+      tanggal_mulai: '2026-12-01',
+      durasi_pengerjaan: 4,
+      durasi_revisi: 0,
+      due_date: '2026-12-04'
+    },
+    '2026-12-03'
+  );
+  assert.equal(firstReject.status, 'IN_REVIEW');
+  assert.equal(firstReject.durasi_revisi, 1);
+  assert.ok(firstReject.status_stages.includes('Finishing'));
+  assert.ok(firstReject.status_stages.includes('Revisi'));
+  assert.ok(!firstReject.status_stages.includes('Hold'));
+  // Fri 2026-12-04 + 1 working day skips Sat/Sun -> Mon 2026-12-07
+  assert.equal(firstReject.due_date, '2026-12-07');
+  assert.equal(firstReject.tahap_berikutnya, 'Revisi (In Review)');
+
+  // Second rejection increments durasi_revisi to 2 -> Tue 2026-12-08
+  const secondReject = applyLeaderRevisionRejection(
+    {
+      jenis_tugas: 'Animasi',
+      status_stages: firstReject.status_stages,
+      tanggal_mulai: '2026-12-01',
+      durasi_pengerjaan: 4,
+      durasi_revisi: firstReject.durasi_revisi,
+      due_date: firstReject.due_date
+    },
+    '2026-12-03'
+  );
+  assert.equal(secondReject.status, 'IN_REVIEW');
+  assert.equal(secondReject.durasi_revisi, 2);
+  assert.equal(secondReject.due_date, '2026-12-08');
+
+  // Fallback when tanggal_mulai is blank still shifts due_date by +1 working day
+  const noStartReject = applyLeaderRevisionRejection(
+    {
+      jenis_tugas: 'Gambar',
+      status_stages: 'Asetting, Finishing',
+      tanggal_mulai: '',
+      durasi_pengerjaan: 1,
+      durasi_revisi: 0,
+      due_date: '2026-12-04'
+    },
+    '2026-12-03'
+  );
+  assert.equal(noStartReject.status, 'IN_REVIEW');
+  assert.equal(noStartReject.durasi_revisi, 1);
+  assert.equal(noStartReject.due_date, '2026-12-07');
 });
 
 test('extractGoogleDocsUrl finds Google Docs link inside task description notes', () => {
