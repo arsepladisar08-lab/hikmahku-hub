@@ -794,12 +794,12 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
   }
 
   useEffect(() => {
-    if (autoOpenCreate && activeProject) {
+    if (autoOpenCreate) {
       resetCreateForm();
       setCreateOpen(true);
       onConsumeAutoOpenCreate?.();
     }
-  }, [autoOpenCreate, activeProject, onConsumeAutoOpenCreate]);
+  }, [autoOpenCreate, onConsumeAutoOpenCreate]);
 
   useEffect(() => {
     if (!initialActiveTaskId) return;
@@ -881,49 +881,55 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
 
   async function handleCreateTask(e: React.FormEvent) {
     e.preventDefault();
-    if (!activeProject) return;
+    if (saving || !newTitle.trim()) return;
     setSaving(true);
-    const effectiveDue = newTaskMetrics.computed_due_date || undefined;
-    const officialProjectId = getOfficialProjectIdForJenis(newJenisTugas);
-    const targetProjectId = projects.some((p) => p.id === officialProjectId) ? officialProjectId : activeProject.id;
+    try {
+      const effectiveDue = newTaskMetrics.computed_due_date || undefined;
+      const officialProjectId = getOfficialProjectIdForJenis(newJenisTugas);
+      const targetProjectId = projects.some((p) => p.id === officialProjectId)
+        ? officialProjectId
+        : activeProject?.id || officialProjectId;
 
-    const res = await callGas('tasks.create', {
-      project_id: targetProjectId,
-      title: newTitle.trim(),
-      description: newDesc.trim(),
-      priority: newAutoPriority,
-      status: newAutoStatus,
-      assignee_email: newAssignee,
-      due_date: effectiveDue,
-      auto_deadline_rule: 'CUSTOM_SLA',
-      jenis_tugas: newJenisTugas,
-      sub_project: newSubProject.trim(),
-      modul: newModul,
-      status_stages: newStages.join(', '),
-      tanggal_mulai: newTanggalMulai,
-      tanggal_digunakan: newTanggalDigunakan,
-      durasi_pengerjaan: newDurasi,
-      durasi_revisi: newRevisi,
-      mulai_hold: newMulaiHold,
-      selesai_hold: newSelesaiHold,
-      hold_hari_kerja: newTaskMetrics.hold_hari_kerja,
-      progress_pct: newTaskMetrics.progress_pct,
-      tahap_berikutnya: newTaskMetrics.tahap_berikutnya,
-      validasi_status: newTaskMetrics.validasi_status,
-      peringatan_deadline: newTaskMetrics.peringatan_deadline
-    });
-    setSaving(false);
-    if (isEnvelopeOk(res)) {
-      setCreateOpen(false);
-      resetCreateForm();
-      onNotify({
-        variant: 'success',
-        title: 'Tugas baru berhasil disimpan',
-        description: `Prioritas ${newAutoPriority} • Kanban ${TASK_STATUS_LABELS[newAutoStatus]}`
+      const res = await callGas('tasks.create', {
+        project_id: targetProjectId,
+        title: newTitle.trim(),
+        description: newDesc.trim(),
+        priority: newAutoPriority,
+        status: newAutoStatus,
+        assignee_email: newAssignee,
+        due_date: effectiveDue,
+        auto_deadline_rule: 'CUSTOM_SLA',
+        jenis_tugas: newJenisTugas,
+        sub_project: newSubProject.trim(),
+        modul: newModul,
+        status_stages: newStages.join(', '),
+        tanggal_mulai: newTanggalMulai,
+        tanggal_digunakan: newTanggalDigunakan,
+        durasi_pengerjaan: newDurasi,
+        durasi_revisi: newRevisi,
+        mulai_hold: newMulaiHold,
+        selesai_hold: newSelesaiHold,
+        hold_hari_kerja: newTaskMetrics.hold_hari_kerja,
+        progress_pct: newTaskMetrics.progress_pct,
+        tahap_berikutnya: newTaskMetrics.tahap_berikutnya,
+        validasi_status: newTaskMetrics.validasi_status,
+        peringatan_deadline: newTaskMetrics.peringatan_deadline
       });
-      await onRefreshAll();
-    } else {
-      onNotify({ variant: 'error', title: 'Gagal membuat tugas', description: res.message });
+      if (isEnvelopeOk(res)) {
+        setCreateOpen(false);
+        onConsumeAutoOpenCreate?.();
+        resetCreateForm();
+        onNotify({
+          variant: 'success',
+          title: 'Tugas baru berhasil disimpan',
+          description: `Prioritas ${newAutoPriority} • Kanban ${TASK_STATUS_LABELS[newAutoStatus]}`
+        });
+        await onRefreshAll();
+      } else {
+        onNotify({ variant: 'error', title: 'Gagal membuat tugas', description: res.message });
+      }
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -946,59 +952,62 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
 
   async function handleUpdateTask(e: React.FormEvent) {
     e.preventDefault();
-    if (!activeTask) return;
+    if (!activeTask || saving) return;
     setSaving(true);
-    const effectiveDue = editTaskMetrics.computed_due_date || editDueDate;
+    try {
+      const effectiveDue = editTaskMetrics.computed_due_date || editDueDate;
 
-    const res = await callGas<{ item?: TaskRecord; latestRecord?: TaskRecord }>('tasks.update', {
-      id: activeTask.id,
-      expected_updated_at: activeTask.updated_at,
-      title: activeTask.title,
-      description: activeTask.description,
-      priority: editAutoPriority,
-      status: editAutoStatus,
-      assignee_email: activeTask.assignee_email,
-      due_date: effectiveDue,
-      auto_deadline_rule: 'CUSTOM_SLA',
-      jenis_tugas: editJenisTugas,
-      sub_project: editSubProject.trim(),
-      modul: editModul,
-      status_stages: editStages.join(', '),
-      tanggal_mulai: editTanggalMulai,
-      tanggal_digunakan: editTanggalDigunakan,
-      durasi_pengerjaan: editDurasi,
-      durasi_revisi: editRevisi,
-      mulai_hold: editMulaiHold,
-      selesai_hold: editSelesaiHold,
-      hold_hari_kerja: editTaskMetrics.hold_hari_kerja,
-      progress_pct: editTaskMetrics.progress_pct,
-      tahap_berikutnya: editTaskMetrics.tahap_berikutnya,
-      validasi_status: editTaskMetrics.validasi_status,
-      peringatan_deadline: editTaskMetrics.peringatan_deadline
-    });
-
-    if (isEnvelopeOk(res)) {
-      const updatedItem = res.data?.item;
-      if (updatedItem && updatedItem.status !== editAutoStatus) {
-        await callGas('tasks.moveStatus', {
-          id: activeTask.id,
-          expected_updated_at: updatedItem.updated_at || activeTask.updated_at,
-          status: editAutoStatus
-        });
-      }
-      setSaving(false);
-      onNotify({
-        variant: 'success',
-        title: `Alur produksi ${activeTask.task_key} diperbarui`,
-        description: `Prioritas ${editAutoPriority} • Kanban ${TASK_STATUS_LABELS[editAutoStatus]}`
+      const res = await callGas<{ item?: TaskRecord; latestRecord?: TaskRecord }>('tasks.update', {
+        id: activeTask.id,
+        expected_updated_at: activeTask.updated_at,
+        title: activeTask.title,
+        description: activeTask.description,
+        priority: editAutoPriority,
+        status: editAutoStatus,
+        assignee_email: activeTask.assignee_email,
+        due_date: effectiveDue,
+        auto_deadline_rule: 'CUSTOM_SLA',
+        jenis_tugas: editJenisTugas,
+        sub_project: editSubProject.trim(),
+        modul: editModul,
+        status_stages: editStages.join(', '),
+        tanggal_mulai: editTanggalMulai,
+        tanggal_digunakan: editTanggalDigunakan,
+        durasi_pengerjaan: editDurasi,
+        durasi_revisi: editRevisi,
+        mulai_hold: editMulaiHold,
+        selesai_hold: editSelesaiHold,
+        hold_hari_kerja: editTaskMetrics.hold_hari_kerja,
+        progress_pct: editTaskMetrics.progress_pct,
+        tahap_berikutnya: editTaskMetrics.tahap_berikutnya,
+        validasi_status: editTaskMetrics.validasi_status,
+        peringatan_deadline: editTaskMetrics.peringatan_deadline
       });
-      await onRefreshAll();
-    } else if (res.code === 'CONFLICT') {
+
+      if (isEnvelopeOk(res)) {
+        const updatedItem = res.data?.item;
+        if (updatedItem && updatedItem.status !== editAutoStatus) {
+          await callGas('tasks.moveStatus', {
+            id: activeTask.id,
+            expected_updated_at: updatedItem.updated_at || activeTask.updated_at,
+            status: editAutoStatus
+          });
+        }
+        setActiveTaskId(null);
+        onConsumeInitialActiveTask?.();
+        onNotify({
+          variant: 'success',
+          title: `Alur produksi ${activeTask.task_key} diperbarui`,
+          description: `Prioritas ${editAutoPriority} • Kanban ${TASK_STATUS_LABELS[editAutoStatus]}`
+        });
+        await onRefreshAll();
+      } else if (res.code === 'CONFLICT') {
+        onConflict(`Tugas ${activeTask.task_key}`, res.message, (res.data as { latestRecord?: TaskRecord })?.latestRecord?.updated_at);
+      } else {
+        onNotify({ variant: 'error', title: 'Gagal memperbarui tugas', description: res.message });
+      }
+    } finally {
       setSaving(false);
-      onConflict(`Tugas ${activeTask.task_key}`, res.message, (res.data as { latestRecord?: TaskRecord })?.latestRecord?.updated_at);
-    } else {
-      setSaving(false);
-      onNotify({ variant: 'error', title: 'Gagal memperbarui tugas', description: res.message });
     }
   }
 
