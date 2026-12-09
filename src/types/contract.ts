@@ -183,6 +183,7 @@ export interface TaskRecord {
   tahap_berikutnya?: string;
   validasi_status?: string;
   peringatan_deadline?: PeringatanDeadline;
+  gdocs_url?: string;
 }
 
 export interface DocumentRecord {

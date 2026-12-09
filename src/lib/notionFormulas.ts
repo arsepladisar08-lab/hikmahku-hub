@@ -13,8 +13,19 @@ export type TrackerSortOption =
   | 'assignee_asc'
   | 'assignee_desc'
   | 'personel_asc'
+  | 'personel_desc'
+  | 'title_asc'
+  | 'title_desc'
+  | 'jenis_asc'
+  | 'jenis_desc'
+  | 'progress_asc'
+  | 'progress_desc'
+  | 'tahap_asc'
+  | 'tahap_desc'
   | 'due_asc'
-  | 'progress_desc';
+  | 'due_desc'
+  | 'priority_asc'
+  | 'priority_desc';
 
 export const DEFAULT_DURATION_BY_JENIS: Record<string, number> = {
   Animasi: 4,
@@ -46,8 +57,32 @@ const ACTIVE_PRODUCTION_STAGES = new Set([
  */
 export function extractGoogleDocsUrl(text?: string | null): string {
   const raw = String(text || '');
-  const match = raw.match(/https?:\/\/docs\.google\.com\/[^\s<>"')\]]+/i);
+  const match = raw.match(/https?:\/\/(?:docs|drive)\.google\.com\/[^\s<>"')\]]+/i);
   return match ? match[0].replace(/[.,;!?]+$/, '') : '';
+}
+
+/**
+ * Converts a Google Docs, Sheets, Slides, or Google Drive file URL into an embeddable /preview URL.
+ */
+export function toDocumentPreviewUrl(rawUrl?: string | null): string {
+  const u = String(rawUrl || '').trim();
+  if (!u) return '';
+  if (u.startsWith('https://docs.google.com/')) {
+    if (/\/preview(?:\?.*)?$/.test(u)) return u;
+    if (/\/(edit|view|copy)(?:\?.*)?(?:#.*)?$/.test(u)) {
+      return u.replace(/\/(edit|view|copy)(?:\?.*)?(?:#.*)?$/, '/preview');
+    }
+    const docMatch = u.match(/^(https:\/\/docs\.google\.com\/(?:document|spreadsheets|presentation)\/d\/[a-zA-Z0-9_-]+)/);
+    if (docMatch) return `${docMatch[1]}/preview`;
+    return u;
+  }
+  if (u.startsWith('https://drive.google.com/')) {
+    const fileMatch = u.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+    if (fileMatch) return `https://drive.google.com/file/d/${fileMatch[1]}/preview`;
+    const openMatch = u.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+    if (openMatch) return `https://drive.google.com/file/d/${openMatch[1]}/preview`;
+  }
+  return '';
 }
 
 function parseIsoDate(dateStr?: string | null): Date | null {
@@ -153,6 +188,23 @@ export function formatDateOnly(dateStr?: string | null): string {
   const [y, m, d] = isoPart.split('-').map(Number);
   const monthLabel = ID_MONTHS_SHORT[m - 1] || String(m).padStart(2, '0');
   return `${String(d).padStart(2, '0')} ${monthLabel} ${y}`;
+}
+
+/**
+ * Formats ISO timestamp into Indonesian date + time (e.g. "04 Des 2026 • 14:35") for Activity audit logs.
+ */
+export function formatDateTimeId(dateStr?: string | null): string {
+  const raw = String(dateStr || '').trim();
+  if (!raw) return '—';
+  const d = new Date(raw);
+  if (Number.isNaN(d.getTime())) return formatDateOnly(raw);
+  const day = String(d.getDate()).padStart(2, '0');
+  const mon = ID_MONTHS_SHORT[d.getMonth()] || String(d.getMonth() + 1).padStart(2, '0');
+  const year = d.getFullYear();
+  if (!raw.includes('T') && raw.length <= 10) return `${day} ${mon} ${year}`;
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  return `${day} ${mon} ${year} • ${hh}:${mm}`;
 }
 
 /**
@@ -673,26 +725,58 @@ export function filterAndSortTrackerTasks(
 
   const sortBy = opts.sortBy || 'start_desc';
   const getStart = (t: TaskRecord) => String(t.tanggal_mulai || t.created_at?.slice(0, 10) || '');
+  const getDue = (t: TaskRecord) => String(t.tanggal_digunakan || t.due_date || '');
   const getPersonel = (t: TaskRecord) => String(t.assignee_name || t.assignee_email || '').trim();
+  const getProgress = (t: TaskRecord) => Number(t.progress_pct ?? (t.status === 'DONE' ? 100 : 0));
+  const prioRank: Record<TaskPriority, number> = { URGENT: 0, HIGH: 1, MEDIUM: 2, LOW: 3 };
 
   return [...filtered].sort((a, b) => {
     switch (sortBy) {
       case 'personel_asc':
       case 'assignee_asc': {
         const cmp = getPersonel(a).localeCompare(getPersonel(b), 'id', { sensitivity: 'base' });
-        if (cmp !== 0) return cmp;
-        return getStart(b).localeCompare(getStart(a));
+        return cmp !== 0 ? cmp : getStart(b).localeCompare(getStart(a));
       }
+      case 'personel_desc':
       case 'assignee_desc': {
         const cmp = getPersonel(b).localeCompare(getPersonel(a), 'id', { sensitivity: 'base' });
-        if (cmp !== 0) return cmp;
-        return getStart(b).localeCompare(getStart(a));
+        return cmp !== 0 ? cmp : getStart(b).localeCompare(getStart(a));
+      }
+      case 'title_asc':
+        return a.title.localeCompare(b.title, 'id', { sensitivity: 'base' });
+      case 'title_desc':
+        return b.title.localeCompare(a.title, 'id', { sensitivity: 'base' });
+      case 'jenis_asc': {
+        const cmp = String(a.jenis_tugas || '').localeCompare(String(b.jenis_tugas || ''), 'id', { sensitivity: 'base' });
+        return cmp !== 0 ? cmp : a.title.localeCompare(b.title, 'id', { sensitivity: 'base' });
+      }
+      case 'jenis_desc': {
+        const cmp = String(b.jenis_tugas || '').localeCompare(String(a.jenis_tugas || ''), 'id', { sensitivity: 'base' });
+        return cmp !== 0 ? cmp : a.title.localeCompare(b.title, 'id', { sensitivity: 'base' });
+      }
+      case 'progress_asc': {
+        const diff = getProgress(a) - getProgress(b);
+        return diff !== 0 ? diff : a.title.localeCompare(b.title, 'id', { sensitivity: 'base' });
       }
       case 'progress_desc': {
-        const pa = Number(a.progress_pct ?? (a.status === 'DONE' ? 100 : 0));
-        const pb = Number(b.progress_pct ?? (b.status === 'DONE' ? 100 : 0));
-        if (pb !== pa) return pb - pa;
-        return getStart(b).localeCompare(getStart(a));
+        const diff = getProgress(b) - getProgress(a);
+        return diff !== 0 ? diff : getStart(b).localeCompare(getStart(a));
+      }
+      case 'tahap_asc': {
+        const cmp = String(a.tahap_berikutnya || '').localeCompare(String(b.tahap_berikutnya || ''), 'id', { sensitivity: 'base' });
+        return cmp !== 0 ? cmp : a.title.localeCompare(b.title, 'id', { sensitivity: 'base' });
+      }
+      case 'tahap_desc': {
+        const cmp = String(b.tahap_berikutnya || '').localeCompare(String(a.tahap_berikutnya || ''), 'id', { sensitivity: 'base' });
+        return cmp !== 0 ? cmp : a.title.localeCompare(b.title, 'id', { sensitivity: 'base' });
+      }
+      case 'priority_asc': {
+        const diff = prioRank[computeAutoPriority(a)] - prioRank[computeAutoPriority(b)];
+        return diff !== 0 ? diff : getDue(a).localeCompare(getDue(b));
+      }
+      case 'priority_desc': {
+        const diff = prioRank[computeAutoPriority(b)] - prioRank[computeAutoPriority(a)];
+        return diff !== 0 ? diff : getDue(a).localeCompare(getDue(b));
       }
       case 'start_asc': {
         const sa = getStart(a);
@@ -704,12 +788,20 @@ export function filterAndSortTrackerTasks(
         return cmp !== 0 ? cmp : a.title.localeCompare(b.title, 'id');
       }
       case 'due_asc': {
-        const da = String(a.due_date || '');
-        const db = String(b.due_date || '');
+        const da = getDue(a);
+        const db = getDue(b);
         if (!da && !db) return 0;
         if (!da) return 1;
         if (!db) return -1;
         return da.localeCompare(db);
+      }
+      case 'due_desc': {
+        const da = getDue(a);
+        const db = getDue(b);
+        if (!da && !db) return 0;
+        if (!da) return 1;
+        if (!db) return -1;
+        return db.localeCompare(da);
       }
       case 'start_desc':
       default: {

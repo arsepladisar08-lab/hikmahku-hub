@@ -26,6 +26,7 @@ import {
 import {
   addWorkdaysInclusive,
   computeNotionTaskMetrics,
+  extractGoogleDocsUrl,
   getDefaultDurationForJenis
 } from './notionFormulas';
 
@@ -79,14 +80,24 @@ function syncSubProjectEnvelope<T>(
     }
   } else if (action === 'tasks.create' || action === 'tasks.update') {
     const item = data.item as TaskRecord | undefined;
-    if (item?.id && typeof payload.sub_project === 'string') {
-      meta.tasks[item.id] = payload.sub_project;
-      writeSubProjectMeta(meta);
-      if (item.sub_project === undefined) item.sub_project = payload.sub_project;
+    if (item?.id) {
+      let dirty = false;
+      if (typeof payload.sub_project === 'string') {
+        meta.tasks[item.id] = payload.sub_project;
+        if (item.sub_project === undefined) item.sub_project = payload.sub_project;
+        dirty = true;
+      }
+      if (typeof payload.gdocs_url === 'string') {
+        meta.tasks[`doc:${item.id}`] = payload.gdocs_url;
+        if (item.gdocs_url === undefined) item.gdocs_url = payload.gdocs_url;
+        dirty = true;
+      }
+      if (dirty) writeSubProjectMeta(meta);
     }
   } else if (action === 'tasks.list' && Array.isArray(data.items)) {
     for (const t of data.items as TaskRecord[]) {
       if (!t.sub_project && meta.tasks[t.id]) t.sub_project = meta.tasks[t.id];
+      if (!t.gdocs_url && meta.tasks[`doc:${t.id}`]) t.gdocs_url = meta.tasks[`doc:${t.id}`];
     }
   }
   return envelope;
@@ -701,6 +712,51 @@ function syncSimProjectCounts(): void {
   }
 }
 
+function upsertSimDocumentFromTaskLink(task: TaskRecord, rawUrl: string, actor: SessionUser | null): void {
+  const cleanUrl = String(rawUrl || '').trim();
+  if (!cleanUrl.startsWith('https://docs.google.com/') && !cleanUrl.startsWith('https://drive.google.com/')) return;
+  const exists = simDb.documents.some(
+    (d) => !d.is_archived && String(d.gdocs_url || '').trim().toLowerCase() === cleanUrl.toLowerCase()
+  );
+  if (exists) return;
+  const docRec: DocumentRecord = {
+    id: 'DOC-SIM-' + (simDb.documents.length + 1),
+    project_id: task.project_id,
+    parent_doc_id: '',
+    title: task.title || 'Dokumen Tugas',
+    category: task.jenis_tugas || 'Tugas',
+    content_markdown: `Dokumen terhubung otomatis dari tugas ${task.task_key} — ${task.title}`,
+    gdocs_url: cleanUrl,
+    tags: [task.task_key, task.jenis_tugas, task.sub_project].filter(Boolean).join(', '),
+    status: 'PUBLISHED',
+    file_id: '',
+    file_url: '',
+    file_name: '',
+    author_email: actor?.email || '',
+    last_editor_email: actor?.email || '',
+    is_archived: false,
+    created_at: simNowIso(),
+    updated_at: simNowIso(),
+    is_seed: false
+  };
+  simDb.documents.unshift(docRec);
+  simDb.activity.unshift({
+    id: 'ACT-SIM-' + (simDb.activity.length + 1),
+    entity_type: 'DOCUMENTS',
+    entity_id: docRec.id,
+    project_id: docRec.project_id,
+    entry_type: 'SYSTEM_EVENT',
+    body: `${actor?.full_name || 'Tim'} menautkan dokumen "${docRec.title}" otomatis dari tugas ${task.task_key}.`,
+    field_changed: 'gdocs_url',
+    old_value: '',
+    new_value: cleanUrl,
+    actor_email: actor?.email || '',
+    actor_name: actor?.full_name || '',
+    created_at: simNowIso(),
+    is_seed: false
+  });
+}
+
 function simOk<T>(data: T, message: string): GasEnvelope<T> {
   return {
     status: 'success',
@@ -894,9 +950,26 @@ async function runSimulationAction<T>(
         progress_pct: metrics.progress_pct,
         tahap_berikutnya: metrics.tahap_berikutnya,
         validasi_status: metrics.validasi_status,
-        peringatan_deadline: metrics.peringatan_deadline
+        peringatan_deadline: metrics.peringatan_deadline,
+        gdocs_url: String(payload.gdocs_url || '').trim() || extractGoogleDocsUrl(String(payload.description || ''))
       };
       simDb.tasks.push(rec);
+      if (rec.gdocs_url) upsertSimDocumentFromTaskLink(rec, rec.gdocs_url, actor);
+      simDb.activity.unshift({
+        id: 'ACT-SIM-' + (simDb.activity.length + 1),
+        entity_type: 'TASKS',
+        entity_id: rec.id,
+        project_id: rec.project_id,
+        entry_type: 'SYSTEM_EVENT',
+        body: `${actor?.full_name || 'Tim'} membuat tugas baru "${rec.title}" (${rec.task_key}).`,
+        field_changed: 'status',
+        old_value: '',
+        new_value: rec.status,
+        actor_email: actor?.email || '',
+        actor_name: actor?.full_name || '',
+        created_at: simNowIso(),
+        is_seed: false
+      });
       syncSimProjectCounts();
       return simOk({ item: { ...rec } } as T, 'Tugas berhasil dibuat.');
     }
@@ -904,6 +977,7 @@ async function runSimulationAction<T>(
     case 'tasks.moveStatus': {
       const found = simDb.tasks.find((t) => t.id === payload.id);
       if (!found) return simErr('Tugas tidak ditemukan.', 'NOT_FOUND');
+      const prev = { ...found };
       Object.assign(found, payload, { updated_at: simNowIso() });
       if (typeof payload.assignee_email === 'string') {
         found.assignee_name =
@@ -929,6 +1003,37 @@ async function runSimulationAction<T>(
       found.tahap_berikutnya = metrics.tahap_berikutnya;
       found.validasi_status = metrics.validasi_status;
       found.peringatan_deadline = metrics.peringatan_deadline;
+      const linkedDoc = String(found.gdocs_url || '').trim() || extractGoogleDocsUrl(found.description);
+      if (linkedDoc) upsertSimDocumentFromTaskLink(found, linkedDoc, actor);
+
+      const tracked: Array<[string, string, string, string]> = [
+        ['title', 'Nama Tugas', prev.title, found.title],
+        ['tanggal_mulai', 'Tanggal Mulai', String(prev.tanggal_mulai || ''), String(found.tanggal_mulai || '')],
+        ['due_date', 'Tanggal Tenggat', String(prev.due_date || ''), String(found.due_date || '')],
+        ['status', 'Status Kanban', prev.status, found.status],
+        ['status_stages', 'Tahap Pengerjaan', String(prev.status_stages || ''), String(found.status_stages || '')],
+        ['gdocs_url', 'Link Dokumen', String(prev.gdocs_url || ''), String(found.gdocs_url || '')],
+        ['assignee_email', 'Personel', prev.assignee_name || prev.assignee_email, found.assignee_name || found.assignee_email]
+      ];
+      for (const [field, label, oldV, newV] of tracked) {
+        if (oldV !== newV) {
+          simDb.activity.unshift({
+            id: 'ACT-SIM-' + (simDb.activity.length + 1),
+            entity_type: 'TASKS',
+            entity_id: found.id,
+            project_id: found.project_id,
+            entry_type: 'SYSTEM_EVENT',
+            body: `${actor?.full_name || 'Tim'} mengubah ${label} pada tugas "${found.title}" (${found.task_key}).`,
+            field_changed: field,
+            old_value: oldV,
+            new_value: newV,
+            actor_email: actor?.email || '',
+            actor_name: actor?.full_name || '',
+            created_at: simNowIso(),
+            is_seed: false
+          });
+        }
+      }
       syncSimProjectCounts();
       return simOk({ item: { ...found } } as T, 'Tugas berhasil diperbarui.');
     }

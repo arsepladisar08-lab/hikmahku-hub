@@ -10,9 +10,13 @@ import {
   PauseCircle,
   RotateCcw,
   ExternalLink,
+  Calendar,
   FileText,
+  Link2,
+  Maximize2,
   ShieldCheck,
-  Layers
+  Layers,
+  X
 } from 'lucide-react';
 import { callGas, isEnvelopeOk } from '../lib/gasClient';
 import {
@@ -21,6 +25,7 @@ import {
   computeNotionTaskMetrics,
   extractGoogleDocsUrl,
   formatDateOnly,
+  toDocumentPreviewUrl,
   getOfficialProjectIdForJenis,
   getDefaultDurationForJenis,
   getPipelineForJenis,
@@ -113,6 +118,7 @@ interface NotionWorkflowPanelProps {
   autoPriority: TaskPriority;
   autoKanbanStatus: TaskStatus;
   metrics: NotionFormulaResult;
+  hideStartDate?: boolean;
 }
 
 const NotionWorkflowPanel: React.FC<NotionWorkflowPanelProps> = ({
@@ -142,7 +148,8 @@ const NotionWorkflowPanel: React.FC<NotionWorkflowPanelProps> = ({
   canLeaderApprove,
   autoPriority,
   autoKanbanStatus,
-  metrics
+  metrics,
+  hideStartDate = false
 }) => {
   const [customSubMode, setCustomSubMode] = useState(false);
   const pipeline = getPipelineForJenis(jenisTugas);
@@ -422,20 +429,22 @@ const NotionWorkflowPanel: React.FC<NotionWorkflowPanelProps> = ({
       </div>
 
       {/* Tanggal Mulai Pengerjaan & Tanggal Digunakan */}
-      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-        <div>
-          <label htmlFor={`${idPrefix}-tgl-mulai`} className="mb-1 block text-[11px] font-semibold" style={{ color: 'var(--text-secondary)' }}>
-            Tanggal Mulai Pengerjaan
-          </label>
-          <input
-            id={`${idPrefix}-tgl-mulai`}
-            type="date"
-            value={tanggalMulai}
-            onChange={(e) => onChangeTanggalMulai(e.target.value)}
-            className="tabular-nums min-h-[38px] w-full border px-2.5 font-mono text-xs"
-            style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
-          />
-        </div>
+      <div className={`grid grid-cols-1 gap-2.5 ${hideStartDate ? '' : 'sm:grid-cols-2'}`}>
+        {!hideStartDate && (
+          <div>
+            <label htmlFor={`${idPrefix}-tgl-mulai`} className="mb-1 block text-[11px] font-semibold" style={{ color: 'var(--text-secondary)' }}>
+              Tanggal Mulai Pengerjaan
+            </label>
+            <input
+              id={`${idPrefix}-tgl-mulai`}
+              type="date"
+              value={tanggalMulai}
+              onChange={(e) => onChangeTanggalMulai(e.target.value)}
+              className="tabular-nums min-h-[38px] w-full border px-2.5 font-mono text-xs"
+              style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+            />
+          </div>
+        )}
         <div>
           <label htmlFor={`${idPrefix}-tgl-digunakan`} className="mb-1 block text-[11px] font-semibold" style={{ color: 'var(--text-secondary)' }}>
             Tanggal Digunakan
@@ -605,11 +614,16 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
   const [newMulaiHold, setNewMulaiHold] = useState('');
   const [newSelesaiHold, setNewSelesaiHold] = useState('');
   const [newLeaderApproved, setNewLeaderApproved] = useState(false);
+  const [newGdocsUrl, setNewGdocsUrl] = useState('');
 
-  // Compact Edit task state (Alur Produksi Media only)
+  // Edit task state (Full editable Name, Start Date, Due Date, Document Link + Live Preview, Production Flow)
   const activeTask = useMemo(() => tasks.find((t) => t.id === activeTaskId) || null, [tasks, activeTaskId]);
   const commentTask = useMemo(() => tasks.find((t) => t.id === commentTaskId) || null, [tasks, commentTaskId]);
+  const [editTitle, setEditTitle] = useState('');
+  const [editDesc, setEditDesc] = useState('');
+  const [editGdocsUrl, setEditGdocsUrl] = useState('');
   const [editDueDate, setEditDueDate] = useState('');
+  const [editDueManual, setEditDueManual] = useState(false);
   const [editJenisTugas, setEditJenisTugas] = useState<JenisTugas>('Animasi');
   const [editSubProject, setEditSubProject] = useState('');
   const [editModul, setEditModul] = useState(false);
@@ -621,6 +635,7 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
   const [editMulaiHold, setEditMulaiHold] = useState('');
   const [editSelesaiHold, setEditSelesaiHold] = useState('');
   const [editLeaderApproved, setEditLeaderApproved] = useState(false);
+  const [taskPreviewFullscreen, setTaskPreviewFullscreen] = useState(false);
 
   const canDeleteTask = user.role === 'LEAD' || user.role === 'ADMIN';
   const canLeaderApprove = user.role === 'LEAD' || user.role === 'ADMIN';
@@ -687,7 +702,10 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
     [newAutoStatus, newTanggalDigunakan, newTaskMetrics.computed_due_date]
   );
 
-  const newDetectedDocsUrl = useMemo(() => extractGoogleDocsUrl(newDesc), [newDesc]);
+  const newDetectedDocsUrl = useMemo(
+    () => newGdocsUrl.trim() || extractGoogleDocsUrl(newDesc),
+    [newGdocsUrl, newDesc]
+  );
 
   const editAutoStatus = useMemo(
     () =>
@@ -728,7 +746,11 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
     [editAutoStatus, editTanggalDigunakan, editTaskMetrics.effective_due_date]
   );
 
-  const activeTaskDocsUrl = useMemo(() => extractGoogleDocsUrl(activeTask?.description), [activeTask?.description]);
+  const activeTaskDocsUrl = useMemo(
+    () => editGdocsUrl.trim() || String(activeTask?.gdocs_url || '').trim() || extractGoogleDocsUrl(editDesc || activeTask?.description),
+    [editGdocsUrl, activeTask?.gdocs_url, editDesc, activeTask?.description]
+  );
+  const activeTaskPreviewUrl = useMemo(() => toDocumentPreviewUrl(activeTaskDocsUrl), [activeTaskDocsUrl]);
 
   const filteredTasks = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -774,23 +796,29 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
     setNewMulaiHold('');
     setNewSelesaiHold('');
     setNewLeaderApproved(false);
+    setNewGdocsUrl('');
   }
 
   function openTaskDetail(t: TaskRecord) {
     setActiveTaskId(t.id);
-    setEditDueDate(t.due_date);
+    setEditTitle(t.title || '');
+    setEditDesc(t.description || '');
+    setEditGdocsUrl(String(t.gdocs_url || '').trim() || extractGoogleDocsUrl(t.description));
+    setEditDueDate(String(t.due_date || '').slice(0, 10));
+    setEditDueManual(t.auto_deadline_rule === 'MANUAL');
     const jenis = (t.jenis_tugas || 'Animasi') as JenisTugas;
     setEditJenisTugas(jenis);
     setEditSubProject(String(t.sub_project || ''));
     setEditModul(Boolean(t.modul));
     setEditStages(String(t.status_stages || '').split(',').map((s) => s.trim()).filter(Boolean));
-    setEditTanggalMulai(String(t.tanggal_mulai || t.created_at?.slice(0, 10) || getTodayIso()));
-    setEditTanggalDigunakan(String(t.tanggal_digunakan || ''));
+    setEditTanggalMulai(String(t.tanggal_mulai || t.created_at?.slice(0, 10) || getTodayIso()).slice(0, 10));
+    setEditTanggalDigunakan(String(t.tanggal_digunakan || '').slice(0, 10));
     setEditDurasi(Number(t.durasi_pengerjaan ?? getDefaultDurationForJenis(jenis)));
     setEditRevisi(Number(t.durasi_revisi || 0));
     setEditMulaiHold(String(t.mulai_hold || ''));
     setEditSelesaiHold(String(t.selesai_hold || ''));
     setEditLeaderApproved(t.status === 'DONE');
+    setTaskPreviewFullscreen(false);
   }
 
   useEffect(() => {
@@ -913,7 +941,8 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
         progress_pct: newTaskMetrics.progress_pct,
         tahap_berikutnya: newTaskMetrics.tahap_berikutnya,
         validasi_status: newTaskMetrics.validasi_status,
-        peringatan_deadline: newTaskMetrics.peringatan_deadline
+        peringatan_deadline: newTaskMetrics.peringatan_deadline,
+        gdocs_url: newGdocsUrl.trim() || extractGoogleDocsUrl(newDesc)
       });
       if (isEnvelopeOk(res)) {
         setCreateOpen(false);
@@ -952,21 +981,26 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
 
   async function handleUpdateTask(e: React.FormEvent) {
     e.preventDefault();
-    if (!activeTask || saving) return;
+    if (!activeTask || saving || !editTitle.trim()) return;
     setSaving(true);
     try {
-      const effectiveDue = editTaskMetrics.computed_due_date || editDueDate;
+      const effectiveDue = editDueManual && editDueDate
+        ? editDueDate
+        : (editTaskMetrics.computed_due_date || editDueDate);
+      const effectiveRule = editDueManual && editDueDate ? 'MANUAL' : 'CUSTOM_SLA';
+      const cleanDocUrl = editGdocsUrl.trim();
 
       const res = await callGas<{ item?: TaskRecord; latestRecord?: TaskRecord }>('tasks.update', {
         id: activeTask.id,
         expected_updated_at: activeTask.updated_at,
-        title: activeTask.title,
-        description: activeTask.description,
+        title: editTitle.trim(),
+        description: editDesc.trim(),
+        gdocs_url: cleanDocUrl,
         priority: editAutoPriority,
         status: editAutoStatus,
         assignee_email: activeTask.assignee_email,
         due_date: effectiveDue,
-        auto_deadline_rule: 'CUSTOM_SLA',
+        auto_deadline_rule: effectiveRule,
         jenis_tugas: editJenisTugas,
         sub_project: editSubProject.trim(),
         modul: editModul,
@@ -1416,14 +1450,30 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
               className="w-full rounded-[8px] border-2 p-2.5 text-sm"
               style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
             />
+          </div>
+
+          {/* 3b. Link Dokumen (Otomatis masuk ke halaman Dokumen) */}
+          <div className="space-y-1.5">
+            <label htmlFor="tsk-gdocs" className="block text-xs font-semibold" style={{ color: 'var(--text-secondary)' }}>
+              Link Dokumen Google Docs / Drive (Opsional — otomatis ditambahkan ke halaman Dokumen)
+            </label>
+            <input
+              id="tsk-gdocs"
+              type="url"
+              value={newGdocsUrl}
+              onChange={(e) => setNewGdocsUrl(e.target.value)}
+              placeholder="https://docs.google.com/document/d/.../edit atau link Google Drive"
+              className="min-h-[38px] w-full rounded-[8px] border-2 px-3 font-mono text-xs"
+              style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+            />
             {newDetectedDocsUrl && (
               <div
-                className="flex items-center justify-between gap-2 rounded-[10px] border-2 px-3 py-2 text-xs"
+                className="flex items-center justify-between gap-2 rounded-[10px] border px-3 py-1.5 text-xs"
                 style={{ backgroundColor: 'var(--accent-soft-bg)', borderColor: 'var(--border-subtle)' }}
               >
                 <span className="inline-flex min-w-0 items-center gap-1.5 font-bold" style={{ color: 'var(--text-primary)' }}>
                   <FileText className="h-3.5 w-3.5 shrink-0" />
-                  <span className="truncate">Terhubung ke Google Docs</span>
+                  <span className="truncate">Akan disinkronkan otomatis ke halaman Dokumen</span>
                 </span>
                 <a
                   href={newDetectedDocsUrl}
@@ -1431,7 +1481,7 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
                   rel="noopener noreferrer"
                   className="inline-flex shrink-0 items-center gap-1 rounded-full border border-light-outline bg-light-surface px-2.5 py-0.5 text-[11px] font-bold text-light-on-surface hover:bg-accent hover:text-on-accent dark:border-dark-outline dark:bg-dark-surface dark:text-dark-on-surface"
                 >
-                  <span>Buka Docs</span>
+                  <span>Buka</span>
                   <ExternalLink className="h-3 w-3" />
                 </a>
               </div>
@@ -1499,35 +1549,31 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
         </form>
       </SlideOverDrawer>
 
-      {/* Compact Task Edit Slide-Over Drawer (Alur Produksi Media Only) */}
+      {/* Improved Task Edit Slide-Over Drawer (Editable Name, Start & Due Date, Document Link + Live Preview) */}
       <SlideOverDrawer
         open={Boolean(activeTask)}
-        title={activeTask ? activeTask.title : ''}
+        wide
+        title={activeTask ? `Edit Tugas • ${activeTask.task_key}` : ''}
         subtitle={
           activeTask
             ? `${activeTask.assignee_name || activeTask.assignee_email || 'Belum ditugaskan'} • Diperbarui ${formatDateOnly(activeTask.updated_at)}`
             : ''
         }
-        onClose={() => setActiveTaskId(null)}
+        onClose={() => {
+          setTaskPreviewFullscreen(false);
+          setActiveTaskId(null);
+        }}
       >
         {activeTask && (
-          <div className="space-y-4">
-            {/* Quick Actions Bar: Google Docs Link & Standalone Comments Modal Trigger */}
+          <form onSubmit={handleUpdateTask} className="space-y-4">
+            {/* Top Utility Strip: Quick Comments Trigger */}
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2">
-                {activeTaskDocsUrl && (
-                  <a
-                    href={activeTaskDocsUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border-2 border-light-outline bg-light-accent-soft px-3 text-xs font-bold text-light-on-surface transition-transform hover:-translate-y-0.5 dark:border-dark-outline dark:bg-dark-accent-soft dark:text-accent"
-                  >
-                    <FileText className="h-3.5 w-3.5" />
-                    <span>Buka Google Docs</span>
-                    <ExternalLink className="h-3 w-3" />
-                  </a>
-                )}
-              </div>
+              <span
+                className="rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-bold"
+                style={{ backgroundColor: 'var(--bg-base)', borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
+              >
+                {activeTask.task_key} • {TASK_STATUS_LABELS[editAutoStatus]}
+              </span>
               <button
                 type="button"
                 onClick={() => setCommentTaskId(activeTask.id)}
@@ -1538,53 +1584,197 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
               </button>
             </div>
 
-            {/* Compact Read-Only Description Note if present */}
-            {activeTask.description?.trim() && (
-              <div
-                className="rounded-[10px] border px-3 py-2 text-xs leading-relaxed"
-                style={{ backgroundColor: 'var(--bg-base)', borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
-              >
-                <p className="line-clamp-2 break-words">{activeTask.description}</p>
+            {/* Section 1: Nama Tugas & Jadwal (Start Date + Due Date) */}
+            <div
+              className="space-y-3 rounded-[14px] border-2 p-3.5"
+              style={{ backgroundColor: 'var(--bg-base)', borderColor: 'var(--border-subtle)' }}
+            >
+              <div>
+                <label htmlFor="edit-task-title" className="mb-1 block text-xs font-bold" style={{ color: 'var(--text-secondary)' }}>
+                  Nama Tugas
+                </label>
+                <input
+                  id="edit-task-title"
+                  type="text"
+                  required
+                  value={editTitle}
+                  onChange={(e) => setEditTitle(e.target.value)}
+                  placeholder="Tulis nama tugas..."
+                  className="min-h-[42px] w-full rounded-[10px] border-2 px-3 text-[15px] font-bold"
+                  style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+                />
               </div>
-            )}
 
-            {/* Compact Form: Alur Produksi Media Only */}
-            <form onSubmit={handleUpdateTask} className="space-y-4">
-              <NotionWorkflowPanel
-                idPrefix="edit"
-                jenisTugas={editJenisTugas}
-                onChangeJenis={(nextJenis) => {
-                  const prevDefault = getDefaultDurationForJenis(editJenisTugas);
-                  setEditJenisTugas(nextJenis);
-                  if (editDurasi === 0 || editDurasi === prevDefault) {
-                    setEditDurasi(getDefaultDurationForJenis(nextJenis));
-                  }
-                }}
-                subProject={editSubProject}
-                onChangeSubProject={setEditSubProject}
-                subProjectOptions={editSubProjectOptions}
-                modul={editModul}
-                onChangeModul={setEditModul}
-                stages={editStages}
-                onToggleStage={handleToggleEditStage}
-                tanggalMulai={editTanggalMulai}
-                onChangeTanggalMulai={setEditTanggalMulai}
-                tanggalDigunakan={editTanggalDigunakan}
-                onChangeTanggalDigunakan={setEditTanggalDigunakan}
-                durasiRevisi={editRevisi}
-                onChangeDurasiRevisi={setEditRevisi}
-                mulaiHold={editMulaiHold}
-                onChangeMulaiHold={setEditMulaiHold}
-                selesaiHold={editSelesaiHold}
-                onChangeSelesaiHold={setEditSelesaiHold}
-                leaderApproved={editLeaderApproved}
-                onChangeLeaderApproved={setEditLeaderApproved}
-                onLeaderRejectRevision={handleLeaderRejectEditRevision}
-                canLeaderApprove={canLeaderApprove}
-                autoPriority={editAutoPriority}
-                autoKanbanStatus={editAutoStatus}
-                metrics={editTaskMetrics}
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="edit-start-date" className="mb-1 flex items-center gap-1.5 text-xs font-semibold" style={{ color: 'var(--text-secondary)' }}>
+                    <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Tanggal Mulai (Start Date)</span>
+                  </label>
+                  <input
+                    id="edit-start-date"
+                    type="date"
+                    value={editTanggalMulai}
+                    onChange={(e) => setEditTanggalMulai(e.target.value)}
+                    className="tabular-nums min-h-[40px] w-full rounded-[10px] border-2 px-2.5 font-mono text-xs font-semibold"
+                    style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+                  />
+                </div>
+                <div>
+                  <div className="mb-1 flex items-center justify-between gap-2">
+                    <label htmlFor="edit-due-date" className="flex items-center gap-1.5 text-xs font-semibold" style={{ color: 'var(--text-secondary)' }}>
+                      <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Tanggal Tenggat (Due Date)</span>
+                    </label>
+                    {editDueManual && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditDueManual(false);
+                          if (editTaskMetrics.computed_due_date) setEditDueDate(editTaskMetrics.computed_due_date);
+                        }}
+                        className="text-[10px] font-bold underline"
+                        style={{ color: 'var(--accent-text)' }}
+                      >
+                        Reset Otomatis
+                      </button>
+                    )}
+                  </div>
+                  <input
+                    id="edit-due-date"
+                    type="date"
+                    value={editDueManual ? editDueDate : (editTaskMetrics.computed_due_date || editDueDate)}
+                    onChange={(e) => {
+                      setEditDueDate(e.target.value);
+                      setEditDueManual(Boolean(e.target.value));
+                    }}
+                    className="tabular-nums min-h-[40px] w-full rounded-[10px] border-2 px-2.5 font-mono text-xs font-semibold"
+                    style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Section 2: Link Dokumen Terkait + Pratinjau Langsung (Auto-sync ke halaman Dokumen) */}
+            <div
+              className="space-y-2.5 rounded-[14px] border-2 p-3.5"
+              style={{ backgroundColor: 'var(--bg-base)', borderColor: 'var(--border-subtle)' }}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label htmlFor="edit-task-gdocs" className="flex items-center gap-1.5 text-xs font-extrabold" style={{ color: 'var(--text-primary)' }}>
+                  <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Link Dokumen Tugas</span>
+                </label>
+                <span className="text-[10px] font-semibold" style={{ color: 'var(--text-helper)' }}>
+                  Otomatis masuk ke halaman Dokumen
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  id="edit-task-gdocs"
+                  type="url"
+                  value={editGdocsUrl}
+                  onChange={(e) => setEditGdocsUrl(e.target.value)}
+                  placeholder="https://docs.google.com/document/d/.../edit atau link Google Drive"
+                  className="min-h-[38px] min-w-[200px] flex-1 rounded-[10px] border-2 px-3 font-mono text-xs"
+                  style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+                />
+                {activeTaskPreviewUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setTaskPreviewFullscreen(true)}
+                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border-2 border-light-outline bg-light-primary px-3 text-xs font-bold text-accent dark:border-dark-outline dark:bg-dark-forest"
+                  >
+                    <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Layar Penuh</span>
+                  </button>
+                )}
+              </div>
+
+              {activeTaskPreviewUrl ? (
+                <div className="overflow-hidden rounded-[12px] border-2 border-light-outline bg-white dark:border-dark-outline">
+                  <div className="flex items-center justify-between border-b border-light-outline/20 bg-light-accent-soft px-3 py-1.5 dark:bg-dark-accent-soft">
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-light-on-accent-soft dark:text-accent">
+                      <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Pratinjau Dokumen Langsung</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setTaskPreviewFullscreen(true)}
+                      className="inline-flex items-center gap-1 text-[11px] font-bold text-light-on-accent-soft underline underline-offset-2 dark:text-accent"
+                    >
+                      <span>Perbesar</span>
+                      <Maximize2 className="h-3 w-3" aria-hidden="true" />
+                    </button>
+                  </div>
+                  <iframe
+                    title={`Pratinjau dokumen ${editTitle || activeTask.title}`}
+                    src={activeTaskPreviewUrl}
+                    className="h-[300px] w-full bg-white"
+                    loading="lazy"
+                  />
+                </div>
+              ) : editGdocsUrl.trim() ? (
+                <p className="text-[11px] font-semibold" style={{ color: 'var(--warning-solid)' }}>
+                  Gunakan tautan Google Docs, Sheets, Slides, atau Google Drive agar pratinjau dapat ditampilkan langsung.
+                </p>
+              ) : null}
+            </div>
+
+            {/* Section 3: Alur Produksi Media */}
+            <NotionWorkflowPanel
+              idPrefix="edit"
+              hideStartDate
+              jenisTugas={editJenisTugas}
+              onChangeJenis={(nextJenis) => {
+                const prevDefault = getDefaultDurationForJenis(editJenisTugas);
+                setEditJenisTugas(nextJenis);
+                if (editDurasi === 0 || editDurasi === prevDefault) {
+                  setEditDurasi(getDefaultDurationForJenis(nextJenis));
+                }
+              }}
+              subProject={editSubProject}
+              onChangeSubProject={setEditSubProject}
+              subProjectOptions={editSubProjectOptions}
+              modul={editModul}
+              onChangeModul={setEditModul}
+              stages={editStages}
+              onToggleStage={handleToggleEditStage}
+              tanggalMulai={editTanggalMulai}
+              onChangeTanggalMulai={setEditTanggalMulai}
+              tanggalDigunakan={editTanggalDigunakan}
+              onChangeTanggalDigunakan={setEditTanggalDigunakan}
+              durasiRevisi={editRevisi}
+              onChangeDurasiRevisi={setEditRevisi}
+              mulaiHold={editMulaiHold}
+              onChangeMulaiHold={setEditMulaiHold}
+              selesaiHold={editSelesaiHold}
+              onChangeSelesaiHold={setEditSelesaiHold}
+              leaderApproved={editLeaderApproved}
+              onChangeLeaderApproved={setEditLeaderApproved}
+              onLeaderRejectRevision={handleLeaderRejectEditRevision}
+              canLeaderApprove={canLeaderApprove}
+              autoPriority={editAutoPriority}
+              autoKanbanStatus={editAutoStatus}
+              metrics={editTaskMetrics}
+            />
+
+            {/* Section 4: Catatan / Deskripsi Tugas */}
+            <div>
+              <label htmlFor="edit-task-desc" className="mb-1 block text-xs font-semibold" style={{ color: 'var(--text-secondary)' }}>
+                Catatan Tugas
+              </label>
+              <textarea
+                id="edit-task-desc"
+                rows={2}
+                value={editDesc}
+                onChange={(e) => setEditDesc(e.target.value)}
+                placeholder="Tambahkan catatan singkat atau brief pengerjaan..."
+                className="w-full rounded-[10px] border-2 p-2.5 text-xs leading-relaxed"
+                style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
               />
+            </div>
 
               <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3" style={{ borderColor: 'var(--border-subtle)' }}>
                 {canDeleteTask ? (
@@ -1624,9 +1814,38 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
                 </button>
               </div>
             </form>
-          </div>
         )}
       </SlideOverDrawer>
+
+      {/* Full-Screen Document Preview Overlay from Task Edit */}
+      {taskPreviewFullscreen && activeTaskPreviewUrl && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Pratinjau dokumen layar penuh"
+          className="fixed inset-0 z-[70] flex flex-col bg-[#0E2A1E]/90 p-3 sm:p-5"
+        >
+          <div className="mb-2.5 flex items-center justify-between gap-3 rounded-[14px] border-2 border-light-outline bg-light-surface px-4 py-2.5 text-light-on-surface dark:border-dark-outline dark:bg-dark-surface dark:text-dark-on-surface">
+            <div className="flex min-w-0 items-center gap-2">
+              <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="truncate text-sm font-bold">{editTitle || activeTask?.title || 'Pratinjau Dokumen'}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setTaskPreviewFullscreen(false)}
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border-2 border-light-outline bg-accent px-3.5 text-xs font-bold text-on-accent"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+              <span>Tutup Layar Penuh</span>
+            </button>
+          </div>
+          <iframe
+            title="Pratinjau dokumen layar penuh"
+            src={activeTaskPreviewUrl}
+            className="h-full w-full flex-1 rounded-[14px] border-2 border-light-outline bg-white"
+          />
+        </div>
+      )}
 
       {/* Standalone Task Comments Modal */}
       <TaskCommentsModal

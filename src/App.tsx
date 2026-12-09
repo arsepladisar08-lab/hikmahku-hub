@@ -949,7 +949,7 @@ export default function App() {
 
           {activeTab === 'activity' && (
             <div className="mx-auto max-w-[960px] px-3.5 py-4 sm:px-6 lg:py-6">
-              <ActivityView projects={projects} activity={activity} onRefreshAll={refreshAll} />
+              <ActivityView projects={projects} tasks={tasks} documents={documents} activity={activity} onRefreshAll={refreshAll} />
             </div>
           )}
 

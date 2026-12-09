@@ -2,14 +2,17 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   Activity,
   ArrowRight,
-  Columns2,
-  ExternalLink,
+  Edit3,
+  Eye,
   FileSpreadsheet,
   FileText,
   History,
   KeyRound,
+  Link2,
   Loader2,
   Maximize2,
+  MessageSquare,
+  Minimize2,
   Plus,
   RefreshCw,
   Save,
@@ -17,12 +20,13 @@ import {
   Send,
   Shield,
   ShieldCheck,
+  SlidersHorizontal,
   Trash2,
   UserPlus
 } from 'lucide-react';
 import { callGas, isEnvelopeOk } from '../lib/gasClient';
 import { formatInspirationActivityLabel } from '../lib/inspirationStore';
-import { formatDateOnly } from '../lib/notionFormulas';
+import { formatDateOnly, formatDateTimeId, toDocumentPreviewUrl } from '../lib/notionFormulas';
 import {
   ENUMS,
   type ActivityCommentRecord,
@@ -34,6 +38,7 @@ import {
   type Role,
   type SessionUser,
   type StepUpAction,
+  type TaskRecord,
   type ToastItem
 } from '../types/contract';
 import { SlideOverDrawer } from './SlideOverDrawer';
@@ -81,7 +86,9 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
   const [filterProject, setFilterProject] = useState('');
   const [filterStatus, setFilterStatus] = useState('');
   const [selectedDocId, setSelectedDocId] = useState<string>(documents[0]?.id || '');
-  const [mode, setMode] = useState<'edit' | 'preview'>('edit');
+  const [fullscreenPreview, setFullscreenPreview] = useState(false);
+  const [notesEditing, setNotesEditing] = useState(false);
+  const [showMetaDetails, setShowMetaDetails] = useState(false);
 
   const [createOpen, setCreateOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -105,16 +112,18 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
   const [editStatus, setEditStatus] = useState<DocStatus>(selectedDoc?.status || 'DRAFT');
   const [editContent, setEditContent] = useState(selectedDoc?.content_markdown || '');
   const [editGdocsUrl, setEditGdocsUrl] = useState(selectedDoc?.gdocs_url || '');
-  const [showGdocsSplit, setShowGdocsSplit] = useState(true);
   const [commentBody, setCommentBody] = useState('');
 
   const canDeleteDoc = user.role === 'LEAD' || user.role === 'ADMIN';
 
-  function toGoogleDocsPreviewUrl(rawUrl: string): string {
-    const u = rawUrl.trim();
-    if (!u.startsWith('https://docs.google.com/')) return '';
-    return u.replace(/\/(edit|view)(\?.*)?$/, '/preview');
-  }
+  useEffect(() => {
+    if (!fullscreenPreview) return;
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') setFullscreenPreview(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [fullscreenPreview]);
 
   function selectDoc(doc: DocumentRecord) {
     setSelectedDocId(doc.id);
@@ -151,7 +160,8 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
     [activity, selectedDoc]
   );
 
-  const hasValidGdocs = editGdocsUrl.trim().startsWith('https://docs.google.com/');
+  const previewUrl = useMemo(() => toDocumentPreviewUrl(editGdocsUrl), [editGdocsUrl]);
+  const hasValidGdocs = Boolean(previewUrl);
 
   async function handleCreateDoc(e: React.FormEvent) {
     e.preventDefault();
@@ -207,8 +217,8 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
     }
   }
 
-  async function handleDocComment(e: React.FormEvent) {
-    e.preventDefault();
+  async function handleDocComment(e?: React.SyntheticEvent) {
+    e?.preventDefault();
     if (!selectedDoc || !commentBody.trim()) return;
     const res = await callGas('comments.create', {
       entity_type: 'DOCUMENTS',
@@ -369,7 +379,7 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
                     </span>
                     <span className="text-xs font-semibold text-light-helper dark:text-dark-helper">
                       {d.category || 'Umum'}
-                      {d.gdocs_url ? ' • Split Google Docs aktif' : ''}
+                      {d.gdocs_url ? ' • Pratinjau aktif' : ''}
                     </span>
                   </button>
                 </li>
@@ -383,241 +393,333 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
           </ul>
         </aside>
 
-        {/* 2. Right Document Workspace (lg:col-span-9) */}
+        {/* 2. Right Document Workspace (lg:col-span-9) — Preview-First Layout */}
         <section
-          aria-label="Ruang Kerja Editor Dokumen"
-          className="col-span-12 flex flex-col gap-5 rounded-[18px] border-2 border-light-outline bg-light-surface p-4 nb-shadow-md dark:border-dark-outline dark:bg-dark-surface sm:p-6 lg:col-span-9"
+          aria-label="Ruang Kerja Dokumen"
+          className="col-span-12 flex flex-col gap-4 rounded-[18px] border-2 border-light-outline bg-light-surface p-4 nb-shadow-md dark:border-dark-outline dark:bg-dark-surface sm:p-5 lg:col-span-9"
         >
           {selectedDoc ? (
-            <>
-              <form onSubmit={handleSaveDoc} className="flex flex-col gap-5">
-                {/* Top Action Bar */}
-                <header className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-light-surface-variant pb-4 dark:border-dark-outline">
-                  <div className="inline-flex rounded-full border-2 border-light-outline bg-light-surface-variant p-1 dark:border-dark-outline dark:bg-dark-surface-variant">
-                    <button
-                      type="button"
-                      onClick={() => setMode('edit')}
-                      className={`min-h-[36px] rounded-full px-4 py-1 text-xs font-bold transition-colors ${
-                        mode === 'edit'
-                          ? 'bg-light-primary text-accent dark:bg-dark-forest'
-                          : 'text-light-on-surface dark:text-dark-on-surface'
-                      }`}
-                    >
-                      Edit Markdown
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setMode('preview')}
-                      className={`min-h-[36px] rounded-full px-4 py-1 text-xs font-bold transition-colors ${
-                        mode === 'preview'
-                          ? 'bg-light-primary text-accent dark:bg-dark-forest'
-                          : 'text-light-on-surface dark:text-dark-on-surface'
-                      }`}
-                    >
-                      Pratinjau
-                    </button>
-                  </div>
+            <form onSubmit={handleSaveDoc} className="flex flex-col gap-4">
+              {/* Compact Top Header: Title + Status + Full-Screen Preview + Save */}
+              <header className="flex flex-wrap items-center justify-between gap-2.5 border-b-2 border-light-surface-variant pb-3 dark:border-dark-outline">
+                <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                  <input
+                    id="doc-title"
+                    aria-label="Judul Dokumen"
+                    type="text"
+                    required
+                    value={editTitle}
+                    onChange={(e) => setEditTitle(e.target.value)}
+                    className="min-w-0 flex-1 rounded-[10px] border-2 border-transparent bg-transparent px-2 py-1 font-display text-lg font-bold text-light-on-surface hover:border-light-outline/30 focus:border-light-outline focus:bg-light-surface-variant focus:outline-none dark:text-dark-on-surface dark:focus:border-dark-outline dark:focus:bg-dark-surface-variant"
+                  />
+                  <span
+                    className={`shrink-0 rounded-full border border-light-outline px-2.5 py-0.5 text-[11px] font-bold dark:border-dark-outline ${docStatusPillClass(
+                      editStatus
+                    )}`}
+                  >
+                    {editStatus}
+                  </span>
+                </div>
 
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    {canDeleteDoc && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onRequestStepUp(
-                            'docs.delete',
-                            `Arsipkan dokumen "${selectedDoc.title}"`,
-                            async (stepUpToken) => {
-                              const res = await callGas('docs.delete', {
-                                id: selectedDoc.id,
-                                expected_updated_at: selectedDoc.updated_at,
-                                stepUpToken
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowMetaDetails((v) => !v)}
+                    className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full border-2 border-light-outline px-3 text-xs font-bold transition-colors dark:border-dark-outline ${
+                      showMetaDetails
+                        ? 'bg-light-accent-soft text-light-on-surface dark:bg-dark-accent-soft dark:text-accent'
+                        : 'bg-light-surface-variant text-light-on-surface hover:bg-light-accent-soft/60 dark:bg-dark-surface-variant dark:text-dark-on-surface'
+                    }`}
+                  >
+                    <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Info &amp; Tautan</span>
+                  </button>
+
+                  {hasValidGdocs && (
+                    <button
+                      type="button"
+                      onClick={() => setFullscreenPreview(true)}
+                      className="inline-flex min-h-[36px] items-center gap-1.5 whitespace-nowrap rounded-full border-2 border-light-outline bg-light-primary px-3.5 text-xs font-bold text-accent nb-shadow-sm dark:border-dark-outline dark:bg-dark-forest"
+                    >
+                      <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Layar Penuh</span>
+                    </button>
+                  )}
+
+                  {canDeleteDoc && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onRequestStepUp(
+                          'docs.delete',
+                          `Arsipkan dokumen "${selectedDoc.title}"`,
+                          async (stepUpToken) => {
+                            const res = await callGas('docs.delete', {
+                              id: selectedDoc.id,
+                              expected_updated_at: selectedDoc.updated_at,
+                              stepUpToken
+                            });
+                            if (isEnvelopeOk(res)) {
+                              onNotify({ variant: 'success', title: 'Dokumen diarsipkan' });
+                              await onRefreshAll();
+                            } else {
+                              onNotify({
+                                variant: 'error',
+                                title: 'Gagal mengarsipkan dokumen',
+                                description: res.message
                               });
-                              if (isEnvelopeOk(res)) {
-                                onNotify({ variant: 'success', title: 'Dokumen diarsipkan' });
-                                await onRefreshAll();
-                              } else {
-                                onNotify({
-                                  variant: 'error',
-                                  title: 'Gagal mengarsipkan dokumen',
-                                  description: res.message
-                                });
-                              }
                             }
-                          )
-                        }
-                        className="inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-full border-2 border-light-outline bg-light-warning-soft px-4 py-1.5 text-xs font-bold text-light-on-warning-soft dark:border-dark-outline dark:bg-dark-warning-soft dark:text-dark-on-warning-soft"
-                      >
-                        <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Arsipkan (PIN)</span>
-                      </button>
-                    )}
-                    <button
-                      type="submit"
-                      disabled={saving}
-                      className="nb-press inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-full border-2 border-light-outline bg-accent px-5 py-1.5 text-sm font-bold text-on-accent nb-shadow-sm disabled:opacity-50"
+                          }
+                        )
+                      }
+                      aria-label="Arsipkan dokumen"
+                      title="Arsipkan dokumen (PIN)"
+                      className="inline-flex min-h-[36px] items-center gap-1 rounded-full border-2 border-light-outline bg-light-warning-soft px-3 text-xs font-bold text-light-on-warning-soft dark:border-dark-outline dark:bg-dark-warning-soft dark:text-dark-on-warning-soft"
                     >
-                      {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-                      <span>Simpan</span>
+                      <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span className="hidden sm:inline">Arsip</span>
                     </button>
-                  </div>
-                </header>
+                  )}
 
-                {/* Metadata Row + gdocs_url Input */}
-                <div className="grid grid-cols-12 gap-3">
-                  <div className="col-span-12 flex flex-col gap-1 lg:col-span-5">
-                    <label htmlFor="doc-title" className="text-xs font-bold text-light-helper dark:text-dark-helper">
-                      Judul Dokumen
+                  <button
+                    type="submit"
+                    disabled={saving}
+                    className="nb-press inline-flex min-h-[36px] items-center gap-1.5 whitespace-nowrap rounded-full border-2 border-light-outline bg-accent px-4 text-xs font-bold text-on-accent nb-shadow-sm disabled:opacity-50"
+                  >
+                    {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
+                    <span>Simpan</span>
+                  </button>
+                </div>
+              </header>
+
+              {/* Collapsible Metadata & Link Strip (keeps Preview dominant at top) */}
+              {showMetaDetails && (
+                <div className="grid grid-cols-12 gap-2.5 rounded-[14px] border-2 border-light-outline bg-light-surface-variant p-3 dark:border-dark-outline dark:bg-dark-surface-variant">
+                  <div className="col-span-12 flex flex-col gap-1 lg:col-span-6">
+                    <label htmlFor="doc-gdocs" className="text-[11px] font-bold text-light-helper dark:text-dark-helper">
+                      Link Google Docs / Drive
                     </label>
                     <input
-                      id="doc-title"
-                      type="text"
-                      required
-                      value={editTitle}
-                      onChange={(e) => setEditTitle(e.target.value)}
-                      className="min-h-[40px] rounded-[12px] border-2 border-light-outline bg-light-surface px-3 py-1.5 text-[15px] font-bold dark:border-dark-outline dark:bg-dark-surface-variant"
+                      id="doc-gdocs"
+                      type="url"
+                      value={editGdocsUrl}
+                      onChange={(e) => setEditGdocsUrl(e.target.value)}
+                      placeholder="https://docs.google.com/document/d/.../edit"
+                      className="min-h-[36px] w-full rounded-[10px] border-2 border-light-outline bg-light-surface px-2.5 font-mono text-xs dark:border-dark-outline dark:bg-dark-surface"
                     />
                   </div>
-                  <div className="col-span-6 flex flex-col gap-1 sm:col-span-4 lg:col-span-2">
-                    <label htmlFor="doc-status" className="text-xs font-bold text-light-helper dark:text-dark-helper">
+                  <div className="col-span-4 flex flex-col gap-1 lg:col-span-2">
+                    <label htmlFor="doc-status" className="text-[11px] font-bold text-light-helper dark:text-dark-helper">
                       Status
                     </label>
                     <select
                       id="doc-status"
                       value={editStatus}
                       onChange={(e) => setEditStatus(e.target.value as DocStatus)}
-                      className="min-h-[40px] rounded-[12px] border-2 border-light-outline bg-light-surface px-2.5 py-1.5 text-xs font-bold dark:border-dark-outline dark:bg-dark-surface-variant"
+                      className="min-h-[36px] rounded-[10px] border-2 border-light-outline bg-light-surface px-2 text-xs font-bold dark:border-dark-outline dark:bg-dark-surface"
                     >
-                      {ENUMS.DOC_STATUS.filter((s) => s !== 'ARCHIVED').map((s) => (
-                        <option key={s} value={s}>
-                          {s}
+                      {ENUMS.DOC_STATUS.filter((st) => st !== 'ARCHIVED').map((st) => (
+                        <option key={st} value={st}>
+                          {st}
                         </option>
                       ))}
                     </select>
                   </div>
-                  <div className="col-span-6 flex flex-col gap-1 sm:col-span-4 lg:col-span-2">
-                    <label htmlFor="doc-cat" className="text-xs font-bold text-light-helper dark:text-dark-helper">
+                  <div className="col-span-4 flex flex-col gap-1 lg:col-span-2">
+                    <label htmlFor="doc-cat" className="text-[11px] font-bold text-light-helper dark:text-dark-helper">
                       Kategori
                     </label>
                     <input
                       id="doc-cat"
                       value={editCat}
                       onChange={(e) => setEditCat(e.target.value)}
-                      className="min-h-[40px] rounded-[12px] border-2 border-light-outline bg-light-surface px-3 py-1.5 text-xs font-bold dark:border-dark-outline dark:bg-dark-surface-variant"
+                      className="min-h-[36px] rounded-[10px] border-2 border-light-outline bg-light-surface px-2.5 text-xs font-bold dark:border-dark-outline dark:bg-dark-surface"
                     />
                   </div>
-                  <div className="col-span-12 flex flex-col gap-1 sm:col-span-4 lg:col-span-3">
-                    <label htmlFor="doc-tags" className="text-xs font-bold text-light-helper dark:text-dark-helper">
+                  <div className="col-span-4 flex flex-col gap-1 lg:col-span-2">
+                    <label htmlFor="doc-tags" className="text-[11px] font-bold text-light-helper dark:text-dark-helper">
                       Tags
                     </label>
                     <input
                       id="doc-tags"
                       value={editTags}
                       onChange={(e) => setEditTags(e.target.value)}
-                      className="min-h-[40px] rounded-[12px] border-2 border-light-outline bg-light-surface px-3 py-1.5 font-mono text-xs dark:border-dark-outline dark:bg-dark-surface-variant"
+                      className="min-h-[36px] rounded-[10px] border-2 border-light-outline bg-light-surface px-2.5 font-mono text-xs dark:border-dark-outline dark:bg-dark-surface"
                     />
                   </div>
+                </div>
+              )}
 
-                  {/* Google Docs URL Row */}
-                  <div className="col-span-12 flex flex-wrap items-end gap-2.5 pt-1">
-                    <div className="flex min-w-[220px] flex-1 flex-col gap-1">
-                      <label htmlFor="doc-gdocs" className="text-xs font-bold text-light-helper dark:text-dark-helper">
-                        Link Google Docs (gdocs_url)
-                      </label>
+              {/* 1. PRIMARY HERO: Live Document Preview Takes Precedence Over Everything */}
+              <div className="flex flex-col overflow-hidden rounded-[16px] border-2 border-light-outline bg-light-surface dark:border-dark-outline dark:bg-dark-surface">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-light-outline bg-light-accent-soft px-4 py-2 dark:border-dark-outline dark:bg-dark-accent-soft">
+                  <div className="flex items-center gap-2">
+                    <FileSpreadsheet className="h-4 w-4 text-light-on-accent-soft dark:text-accent" aria-hidden="true" />
+                    <span className="text-xs font-bold text-light-on-accent-soft dark:text-accent">
+                      Pratinjau Dokumen
+                    </span>
+                  </div>
+                  {hasValidGdocs ? (
+                    <button
+                      type="button"
+                      onClick={() => setFullscreenPreview(true)}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-light-outline bg-light-surface px-3 py-1 text-[11px] font-bold text-light-on-surface transition-colors hover:bg-accent hover:text-on-accent dark:border-dark-outline dark:bg-dark-surface dark:text-dark-on-surface"
+                    >
+                      <Maximize2 className="h-3 w-3" aria-hidden="true" />
+                      <span>Pratinjau Layar Penuh</span>
+                    </button>
+                  ) : (
+                    <span className="text-[11px] font-semibold text-light-helper dark:text-dark-helper">
+                      Belum ada tautan pratinjau
+                    </span>
+                  )}
+                </div>
+
+                {hasValidGdocs ? (
+                  <iframe
+                    title={`Pratinjau ${editTitle || selectedDoc.title}`}
+                    src={previewUrl}
+                    className="h-[520px] w-full bg-white sm:h-[560px]"
+                    loading="lazy"
+                  />
+                ) : (
+                  <div className="flex flex-col items-center justify-center gap-3 bg-light-surface-variant/60 px-6 py-12 text-center dark:bg-dark-surface-variant/40">
+                    <Link2 className="h-7 w-7 text-light-helper dark:text-dark-helper" aria-hidden="true" />
+                    <div className="max-w-md space-y-1">
+                      <p className="text-sm font-bold text-light-on-surface dark:text-dark-on-surface">
+                        Tempel link Google Docs atau Google Drive untuk menampilkan pratinjau di sini
+                      </p>
+                      <p className="text-xs text-light-helper dark:text-dark-helper">
+                        Dokumen dapat dibaca langsung di halaman ini termasuk dalam mode layar penuh.
+                      </p>
+                    </div>
+                    <div className="flex w-full max-w-lg items-center gap-2">
                       <input
-                        id="doc-gdocs"
                         type="url"
+                        aria-label="Tempel link Google Docs atau Drive"
                         value={editGdocsUrl}
                         onChange={(e) => setEditGdocsUrl(e.target.value)}
                         placeholder="https://docs.google.com/document/d/.../edit"
-                        className="min-h-[40px] w-full rounded-[12px] border-2 border-light-outline bg-light-surface px-3 py-1.5 font-mono text-xs dark:border-dark-outline dark:bg-dark-surface-variant"
+                        className="min-h-[38px] flex-1 rounded-[10px] border-2 border-light-outline bg-light-surface px-3 font-mono text-xs dark:border-dark-outline dark:bg-dark-surface"
                       />
                     </div>
-                    {hasValidGdocs && (
+                  </div>
+                )}
+              </div>
+
+              {/* 2. SECONDARY: Simplified Catatan & Ringkasan (Inline Edit/Read inside section itself) */}
+              <div className="flex flex-col overflow-hidden rounded-[16px] border-2 border-light-outline bg-light-surface-variant/60 dark:border-dark-outline dark:bg-dark-surface-variant/50">
+                <div className="flex items-center justify-between border-b border-light-outline/20 bg-light-surface px-4 py-2 dark:border-dark-outline dark:bg-dark-surface">
+                  <span className="text-xs font-bold text-light-on-surface dark:text-dark-on-surface">
+                    Catatan &amp; Ringkasan
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setNotesEditing((v) => !v)}
+                    className="inline-flex items-center gap-1 rounded-full border border-light-outline/40 bg-light-surface-variant px-2.5 py-0.5 text-[11px] font-bold text-light-on-surface transition-colors hover:bg-light-accent-soft dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface"
+                  >
+                    {notesEditing ? (
                       <>
-                        <button
-                          type="button"
-                          onClick={() => setShowGdocsSplit((v) => !v)}
-                          className="inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-full border-2 border-light-outline bg-light-primary px-4 py-1.5 text-xs font-bold text-accent dark:border-dark-outline dark:bg-dark-forest"
-                        >
-                          <Columns2 className="h-4 w-4" aria-hidden="true" />
-                          <span>{showGdocsSplit ? 'Tutup Split' : 'Buka Split'}</span>
-                        </button>
-                        <a
-                          href={editGdocsUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-full border-2 border-light-outline bg-light-surface px-4 py-1.5 text-xs font-bold hover:bg-light-surface-variant dark:border-dark-outline dark:bg-dark-surface-variant"
-                        >
-                          <span>Tab Baru</span>
-                          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                        </a>
+                        <Eye className="h-3 w-3" aria-hidden="true" />
+                        <span>Selesai Sunting</span>
+                      </>
+                    ) : (
+                      <>
+                        <Edit3 className="h-3 w-3" aria-hidden="true" />
+                        <span>Sunting Catatan</span>
                       </>
                     )}
-                  </div>
+                  </button>
                 </div>
+                {notesEditing ? (
+                  <textarea
+                    id="doc-content"
+                    aria-label="Catatan dan Ringkasan Dokumen"
+                    rows={5}
+                    maxLength={45000}
+                    value={editContent}
+                    onChange={(e) => setEditContent(e.target.value)}
+                    placeholder="Tulis ringkasan singkat, poin penting, atau catatan revisi dokumen..."
+                    className="w-full resize-y border-0 bg-transparent p-3.5 text-sm leading-relaxed text-light-on-surface focus:outline-none focus:ring-0 dark:text-dark-on-surface"
+                  />
+                ) : (
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => setNotesEditing(true)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setNotesEditing(true);
+                      }
+                    }}
+                    className="min-h-[84px] cursor-text whitespace-pre-wrap px-4 py-3 text-sm leading-relaxed text-light-on-surface-variant hover:bg-light-surface/60 dark:text-dark-on-surface-variant dark:hover:bg-dark-surface/40"
+                  >
+                    {editContent?.trim() || 'Belum ada catatan ringkasan. Klik di sini untuk menambahkan catatan singkat...'}
+                  </div>
+                )}
+              </div>
 
-                {/* Side-by-Side Content Grid (xl:grid-cols-2 when gdocs_url active) */}
-                <div
-                  className={`grid grid-cols-1 items-stretch gap-4 ${
-                    hasValidGdocs && showGdocsSplit ? 'xl:grid-cols-2' : ''
-                  }`}
-                >
-                  {/* Left: Markdown Editor / Preview */}
-                  <div className="flex min-h-[420px] flex-col overflow-hidden rounded-[16px] border-2 border-light-outline bg-light-surface-variant dark:border-dark-outline dark:bg-dark-surface-variant">
-                    <div className="flex items-center justify-between border-b-2 border-light-outline bg-light-surface px-4 py-2.5 dark:border-dark-outline dark:bg-dark-surface">
-                      <span className="text-xs font-bold">Catatan &amp; Ringkasan Markdown</span>
-                      <span className="font-mono text-xs font-semibold text-light-helper dark:text-dark-helper">MD</span>
-                    </div>
-                    {mode === 'edit' ? (
-                      <textarea
-                        id="doc-content"
-                        aria-label="Editor Markdown Dokumen"
-                        maxLength={45000}
-                        value={editContent}
-                        onChange={(e) => setEditContent(e.target.value)}
-                        className="flex-1 resize-none border-0 bg-transparent p-4 font-mono text-xs leading-relaxed text-light-on-surface focus:outline-none focus:ring-0 dark:text-dark-on-surface"
-                      />
-                    ) : (
-                      <div className="flex-1 whitespace-pre-wrap bg-light-surface p-5 text-sm leading-relaxed text-light-on-surface dark:bg-dark-surface dark:text-dark-on-surface">
-                        {editContent || 'Belum ada isi dokumen.'}
-                      </div>
-                    )}
+              {/* 3. MINIMALIST BOTTOM STRIP: Compact Comments + Drive Attachment */}
+              <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+                {/* Minimalist Comments (7 cols) */}
+                <div className="flex flex-col gap-2.5 rounded-[14px] border border-light-outline/30 bg-light-surface-variant/40 p-3.5 dark:border-dark-outline dark:bg-dark-surface-variant/40 xl:col-span-7">
+                  <div className="flex items-center justify-between">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-light-on-surface dark:text-dark-on-surface">
+                      <MessageSquare className="h-3.5 w-3.5 text-light-helper dark:text-dark-helper" aria-hidden="true" />
+                      <span>Komentar ({docComments.length})</span>
+                    </span>
                   </div>
 
-                  {/* Right: Split Tab Google Docs Panel */}
-                  {hasValidGdocs && showGdocsSplit && (
-                    <div className="flex min-h-[420px] flex-col overflow-hidden rounded-[16px] border-2 border-light-outline bg-light-surface dark:border-dark-outline dark:bg-dark-surface">
-                      <div className="flex items-center justify-between border-b-2 border-light-outline bg-light-accent-soft px-4 py-2.5 dark:border-dark-outline dark:bg-dark-accent-soft">
-                        <div className="flex items-center gap-2">
-                          <FileSpreadsheet className="h-4 w-4 text-light-on-accent-soft dark:text-accent" />
-                          <span className="text-xs font-bold text-light-on-accent-soft dark:text-accent">
-                            Split Tab Google Docs
+                  {docComments.length > 0 ? (
+                    <ul className="max-h-36 divide-y divide-light-outline/10 overflow-y-auto dark:divide-dark-outline/50">
+                      {docComments.map((c) => (
+                        <li key={c.id} className="flex items-baseline justify-between gap-3 py-1.5 text-xs">
+                          <p className="min-w-0 flex-1 text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                            <span className="mr-1.5 font-bold text-light-on-surface dark:text-dark-on-surface">
+                              {c.actor_name}:
+                            </span>
+                            <span>{c.body}</span>
+                          </p>
+                          <span className="tabular-nums shrink-0 font-mono text-[10px] text-light-helper dark:text-dark-helper">
+                            {formatDateOnly(c.created_at)}
                           </span>
-                        </div>
-                        <a
-                          href={editGdocsUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-xs font-bold text-light-on-accent-soft underline underline-offset-4 dark:text-accent"
-                        >
-                          <span>Buka Penuh</span>
-                          <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
-                        </a>
-                      </div>
-                      <iframe
-                        title="Pratinjau Google Docs"
-                        src={toGoogleDocsPreviewUrl(editGdocsUrl)}
-                        className="min-h-[420px] w-full flex-1 bg-white"
-                        loading="lazy"
-                      />
-                    </div>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-[11px] text-light-helper dark:text-dark-helper">Belum ada komentar.</p>
                   )}
-                </div>
-              </form>
 
-              {/* Bottom Strips: Drive Attachment & Document Comments */}
-              <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-                <div className="rounded-[16px] border-2 border-light-outline bg-light-accent-soft p-4 dark:border-dark-outline dark:bg-dark-accent-soft">
+                  <div className="flex items-center gap-2 pt-0.5">
+                    <input
+                      type="text"
+                      aria-label="Tulis komentar dokumen"
+                      value={commentBody}
+                      onChange={(e) => setCommentBody(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          void handleDocComment(e);
+                        }
+                      }}
+                      placeholder="Tulis komentar singkat..."
+                      className="min-h-[34px] flex-1 rounded-full border border-light-outline/40 bg-light-surface px-3 text-xs font-medium dark:border-dark-outline dark:bg-dark-surface"
+                    />
+                    <button
+                      type="button"
+                      disabled={!commentBody.trim()}
+                      onClick={(e) => void handleDocComment(e)}
+                      aria-label="Kirim komentar"
+                      className="inline-flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full border-2 border-light-outline bg-accent text-on-accent disabled:opacity-40"
+                    >
+                      <Send className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Compact Private Drive Attachment (5 cols) */}
+                <div className="rounded-[14px] border border-light-outline/30 bg-light-accent-soft/60 p-3.5 dark:border-dark-outline dark:bg-dark-accent-soft/50 xl:col-span-5">
                   <PrivateFileUploader
                     entity="documents"
                     entityId={selectedDoc.id}
@@ -647,48 +749,8 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
                     }
                   />
                 </div>
-
-                <div className="flex flex-col gap-3 rounded-[16px] border-2 border-light-outline bg-light-surface-variant p-4 dark:border-dark-outline dark:bg-dark-surface-variant">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold">Komentar Dokumen ({docComments.length})</span>
-                  </div>
-                  <form onSubmit={handleDocComment} className="flex gap-2">
-                    <input
-                      type="text"
-                      aria-label="Komentar dokumen"
-                      value={commentBody}
-                      onChange={(e) => setCommentBody(e.target.value)}
-                      placeholder="Tambahkan catatan atau komentar..."
-                      className="min-h-[38px] flex-1 rounded-[12px] border-2 border-light-outline bg-light-surface px-3 text-xs font-medium dark:border-dark-outline dark:bg-dark-surface"
-                    />
-                    <button
-                      type="submit"
-                      disabled={!commentBody.trim()}
-                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border-2 border-light-outline bg-accent px-3.5 text-xs font-bold text-on-accent disabled:opacity-50"
-                    >
-                      <Send className="h-3.5 w-3.5" />
-                      <span>Kirim</span>
-                    </button>
-                  </form>
-                  <div className="flex max-h-40 flex-col gap-2 overflow-y-auto">
-                    {docComments.map((c) => (
-                      <div
-                        key={c.id}
-                        className="rounded-[12px] border border-light-outline bg-light-surface p-2.5 text-xs dark:border-dark-outline dark:bg-dark-surface"
-                      >
-                        <div className="flex justify-between gap-2">
-                          <span className="font-bold">{c.actor_name}</span>
-                          <span className="tabular-nums font-mono text-[11px] text-light-helper dark:text-dark-helper">
-                            {formatDateOnly(c.created_at)}
-                          </span>
-                        </div>
-                        <p className="mt-1 text-light-on-surface-variant dark:text-dark-on-surface-variant">{c.body}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
               </div>
-            </>
+            </form>
           ) : (
             <div className="py-12 text-center text-sm font-semibold text-light-helper dark:text-dark-helper">
               Pilih dokumen di panel kiri atau klik &ldquo;Baru&rdquo; untuk membuat dokumen.
@@ -696,6 +758,39 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
           )}
         </section>
       </div>
+
+      {/* Full-Screen Document Preview Modal (Escape to close) */}
+      {fullscreenPreview && hasValidGdocs && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Pratinjau dokumen layar penuh"
+          className="fixed inset-0 z-[70] flex flex-col bg-[#0E2A1E]/92 p-3 sm:p-5"
+        >
+          <div className="mb-2.5 flex items-center justify-between gap-3 rounded-[14px] border-2 border-light-outline bg-light-surface px-4 py-2.5 text-light-on-surface dark:border-dark-outline dark:bg-dark-surface dark:text-dark-on-surface">
+            <div className="flex min-w-0 items-center gap-2">
+              <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="truncate font-display text-sm font-bold">{editTitle || selectedDoc?.title}</span>
+              <span className="hidden rounded-full border border-light-outline bg-light-surface-variant px-2 py-0.5 text-[10px] font-bold sm:inline dark:border-dark-outline dark:bg-dark-surface-variant">
+                Tekan Esc untuk keluar
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setFullscreenPreview(false)}
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border-2 border-light-outline bg-accent px-3.5 text-xs font-bold text-on-accent"
+            >
+              <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Keluar Layar Penuh</span>
+            </button>
+          </div>
+          <iframe
+            title={`Pratinjau layar penuh ${editTitle || selectedDoc?.title || ''}`}
+            src={previewUrl}
+            className="h-full w-full flex-1 rounded-[14px] border-2 border-light-outline bg-white"
+          />
+        </div>
+      )}
 
       {/* Create Document Slide-Over Drawer */}
       <SlideOverDrawer open={createOpen} title="Buat Dokumen Baru" onClose={() => setCreateOpen(false)}>
@@ -805,17 +900,89 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
  * 2. ACTIVITY TIMELINE VIEW (/activity) — Exact Stitch code_64a7db01.html & code_75ac570a.html
  * ============================================================================ */
 
+const ACTIVITY_FIELD_LABELS: Record<string, string> = {
+  title: 'Nama / Judul',
+  description: 'Catatan Tugas',
+  status: 'Status Kanban',
+  status_stages: 'Tahap Pengerjaan',
+  priority: 'Prioritas',
+  assignee_email: 'Personel',
+  tanggal_mulai: 'Tanggal Mulai',
+  due_date: 'Tanggal Tenggat',
+  tanggal_digunakan: 'Tanggal Digunakan',
+  jenis_tugas: 'Jenis Tugas',
+  sub_project: 'Sub Project',
+  gdocs_url: 'Link Dokumen',
+  durasi_revisi: 'Durasi Revisi',
+  content_markdown: 'Catatan & Ringkasan',
+  category: 'Kategori',
+  is_archived: 'Status Arsip'
+};
+
+function getActivityActionMeta(a: ActivityCommentRecord): { label: string; badgeClass: string } {
+  if (a.entry_type === 'COMMENT') {
+    return {
+      label: 'Komentar',
+      badgeClass: 'bg-light-accent-soft text-light-on-accent-soft dark:bg-dark-accent-soft dark:text-accent'
+    };
+  }
+  if (a.field_changed === 'is_archived') {
+    return {
+      label: 'Arsipkan',
+      badgeClass: 'bg-light-danger-soft text-light-on-danger-soft dark:bg-dark-danger-soft dark:text-dark-on-danger-soft'
+    };
+  }
+  if (a.field_changed === 'status' && !a.old_value) {
+    return {
+      label: a.entity_type === 'DOCUMENTS' ? 'Buat Dokumen' : 'Buat Tugas',
+      badgeClass: 'bg-light-success-soft text-light-on-success-soft dark:bg-dark-success-soft dark:text-dark-on-success-soft'
+    };
+  }
+  if (a.field_changed === 'status' && a.old_value) {
+    return {
+      label: 'Pindah Status',
+      badgeClass: 'bg-light-info-soft text-light-on-info-soft dark:bg-dark-info-soft dark:text-dark-on-info-soft'
+    };
+  }
+  if (a.entity_type === 'DOCUMENTS') {
+    return {
+      label: 'Edit Dokumen',
+      badgeClass: 'bg-chip-dokumen text-light-on-surface'
+    };
+  }
+  return {
+    label: 'Edit Tugas',
+    badgeClass: 'bg-light-warning-soft text-light-on-warning-soft dark:bg-dark-warning-soft dark:text-dark-on-warning-soft'
+  };
+}
+
+function getActorInitials(name?: string): string {
+  const clean = String(name || '?').trim();
+  const parts = clean.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+  return clean.slice(0, 2).toUpperCase();
+}
+
 interface ActivityViewProps {
   projects: ProjectRecord[];
+  tasks?: TaskRecord[];
+  documents?: DocumentRecord[];
   activity: ActivityCommentRecord[];
   onRefreshAll: () => Promise<void>;
 }
 
-export const ActivityView: React.FC<ActivityViewProps> = ({ projects, activity, onRefreshAll }) => {
+export const ActivityView: React.FC<ActivityViewProps> = ({
+  projects,
+  tasks = [],
+  documents = [],
+  activity,
+  onRefreshAll
+}) => {
   const [projFilter, setProjFilter] = useState('');
+  const [actorFilter, setActorFilter] = useState('');
   const [entityFilter, setEntityFilter] = useState('');
   const [entryFilter, setEntryFilter] = useState('');
-  const [visibleCount, setVisibleCount] = useState(15);
+  const [visibleCount, setVisibleCount] = useState(20);
 
   const projectMap = useMemo(() => {
     const map = new Map<string, string>();
@@ -823,14 +990,40 @@ export const ActivityView: React.FC<ActivityViewProps> = ({ projects, activity, 
     return map;
   }, [projects]);
 
+  const taskMap = useMemo(() => {
+    const map = new Map<string, TaskRecord>();
+    tasks.forEach((t) => map.set(t.id, t));
+    return map;
+  }, [tasks]);
+
+  const docMap = useMemo(() => {
+    const map = new Map<string, DocumentRecord>();
+    documents.forEach((d) => map.set(d.id, d));
+    return map;
+  }, [documents]);
+
+  const actorOptions = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const a of activity) {
+      const label = String(a.actor_name || a.actor_email || '').trim();
+      if (label && !map.has(label.toLowerCase())) {
+        map.set(label.toLowerCase(), label);
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => a.localeCompare(b, 'id', { sensitivity: 'base' }));
+  }, [activity]);
+
   const filtered = useMemo(() => {
     return activity.filter((a) => {
       if (projFilter && a.project_id !== projFilter) return false;
+      if (actorFilter && String(a.actor_name || a.actor_email || '').toLowerCase() !== actorFilter.toLowerCase()) {
+        return false;
+      }
       if (entityFilter && a.entity_type !== entityFilter) return false;
       if (entryFilter && a.entry_type !== entryFilter) return false;
       return true;
     });
-  }, [activity, projFilter, entityFilter, entryFilter]);
+  }, [activity, projFilter, actorFilter, entityFilter, entryFilter]);
 
   const visibleItems = filtered.slice(0, visibleCount);
   const hasMore = visibleCount < filtered.length;
@@ -846,7 +1039,7 @@ export const ActivityView: React.FC<ActivityViewProps> = ({ projects, activity, 
           <div>
             <h1 className="font-display text-2xl font-bold tracking-tight sm:text-[28px]">Aktivitas Tim</h1>
             <p className="text-xs font-semibold text-light-helper dark:text-dark-helper">
-              Jejak audit sistem dan komentar lintas proyek secara kronologis.
+              Riwayat lengkap siapa yang mengedit, bagian apa yang diubah, dan diskusi tim secara kronologis.
             </p>
           </div>
         </div>
@@ -860,11 +1053,30 @@ export const ActivityView: React.FC<ActivityViewProps> = ({ projects, activity, 
         </button>
       </section>
 
-      {/* 2. Filter Bar */}
+      {/* 2. Filter Bar (Proyek, Pelaku, Tipe Entitas, Jenis Entri) */}
       <section
         aria-label="Filter linimasa aktivitas"
-        className="grid grid-cols-1 gap-3 rounded-[18px] border-2 border-light-outline bg-light-surface p-4 nb-shadow-sm dark:border-dark-outline dark:bg-dark-surface sm:grid-cols-3"
+        className="grid grid-cols-1 gap-3 rounded-[18px] border-2 border-light-outline bg-light-surface p-4 nb-shadow-sm dark:border-dark-outline dark:bg-dark-surface sm:grid-cols-2 lg:grid-cols-4"
       >
+        <div className="flex flex-col gap-1">
+          <label htmlFor="act-actor" className="text-xs font-bold text-light-helper dark:text-dark-helper">
+            Anggota (Pelaku)
+          </label>
+          <select
+            id="act-actor"
+            value={actorFilter}
+            onChange={(e) => setActorFilter(e.target.value)}
+            className="min-h-[38px] rounded-[12px] border-2 border-light-outline bg-light-surface px-3 py-1.5 text-xs font-semibold dark:border-dark-outline dark:bg-dark-surface-variant"
+          >
+            <option value="">Semua Anggota</option>
+            {actorOptions.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </div>
+
         <div className="flex flex-col gap-1">
           <label htmlFor="act-project" className="text-xs font-bold text-light-helper dark:text-dark-helper">
             Proyek
@@ -873,7 +1085,7 @@ export const ActivityView: React.FC<ActivityViewProps> = ({ projects, activity, 
             id="act-project"
             value={projFilter}
             onChange={(e) => setProjFilter(e.target.value)}
-            className="min-h-[40px] rounded-[12px] border-2 border-light-outline bg-light-surface px-3 py-1.5 text-xs font-semibold dark:border-dark-outline dark:bg-dark-surface-variant"
+            className="min-h-[38px] rounded-[12px] border-2 border-light-outline bg-light-surface px-3 py-1.5 text-xs font-semibold dark:border-dark-outline dark:bg-dark-surface-variant"
           >
             <option value="">Semua {projects.length || 4} Proyek</option>
             {projects.map((p) => (
@@ -886,91 +1098,112 @@ export const ActivityView: React.FC<ActivityViewProps> = ({ projects, activity, 
 
         <div className="flex flex-col gap-1">
           <label htmlFor="act-entity" className="text-xs font-bold text-light-helper dark:text-dark-helper">
-            Tipe Entitas
+            Target
           </label>
           <select
             id="act-entity"
             value={entityFilter}
             onChange={(e) => setEntityFilter(e.target.value)}
-            className="min-h-[40px] rounded-[12px] border-2 border-light-outline bg-light-surface px-3 py-1.5 text-xs font-semibold dark:border-dark-outline dark:bg-dark-surface-variant"
+            className="min-h-[38px] rounded-[12px] border-2 border-light-outline bg-light-surface px-3 py-1.5 text-xs font-semibold dark:border-dark-outline dark:bg-dark-surface-variant"
           >
-            <option value="">Semua Entitas</option>
-            {ENUMS.ACTIVITY_ENTITY_TYPE.map((et) => (
-              <option key={et} value={et}>
-                {et}
-              </option>
-            ))}
+            <option value="">Semua Target</option>
+            <option value="TASKS">Tugas</option>
+            <option value="DOCUMENTS">Dokumen</option>
+            <option value="PROJECTS">Proyek &amp; Papan</option>
           </select>
         </div>
 
         <div className="flex flex-col gap-1">
           <label htmlFor="act-entry" className="text-xs font-bold text-light-helper dark:text-dark-helper">
-            Jenis Entri
+            Jenis Aktivitas
           </label>
           <select
             id="act-entry"
             value={entryFilter}
             onChange={(e) => setEntryFilter(e.target.value)}
-            className="min-h-[40px] rounded-[12px] border-2 border-light-outline bg-light-surface px-3 py-1.5 text-xs font-semibold dark:border-dark-outline dark:bg-dark-surface-variant"
+            className="min-h-[38px] rounded-[12px] border-2 border-light-outline bg-light-surface px-3 py-1.5 text-xs font-semibold dark:border-dark-outline dark:bg-dark-surface-variant"
           >
             <option value="">Semua Jenis</option>
-            {ENUMS.ACTIVITY_ENTRY_TYPE.map((t) => (
-              <option key={t} value={t}>
-                {t}
-              </option>
-            ))}
+            <option value="SYSTEM_EVENT">Perubahan Data</option>
+            <option value="COMMENT">Komentar Tim</option>
           </select>
         </div>
       </section>
 
-      {/* 3. Chronological Feed Cards */}
-      <section aria-label="Daftar aktivitas terbaru" className="flex flex-col gap-4">
+      {/* 3. Chronological Structured Audit Cards */}
+      <section aria-label="Daftar aktivitas terbaru" className="flex flex-col gap-3">
         {visibleItems.map((a) => {
           const isComment = a.entry_type === 'COMMENT';
-          const projName = (a.project_id && projectMap.get(a.project_id)) || a.entity_type;
+          const actorDisplay = a.actor_name || a.actor_email || 'Anggota Tim';
+          const projName = (a.project_id && projectMap.get(a.project_id)) || '';
+          const matchedTask = a.entity_type === 'TASKS' ? taskMap.get(a.entity_id) : undefined;
+          const matchedDoc = a.entity_type === 'DOCUMENTS' ? docMap.get(a.entity_id) : undefined;
+          const actionMeta = getActivityActionMeta(a);
+          const fieldLabel = a.field_changed ? (ACTIVITY_FIELD_LABELS[a.field_changed] || a.field_changed) : '';
+          const targetLabel = matchedTask
+            ? `${matchedTask.task_key} • ${matchedTask.title}`
+            : matchedDoc
+              ? `Dokumen: ${matchedDoc.title}`
+              : a.entity_id === 'INSPO_BOARD'
+                ? 'Papan Inspirasi'
+                : projName || a.entity_type;
+
           return (
             <article
               key={a.id}
-              className="flex flex-col gap-3 rounded-[18px] border-2 border-light-outline bg-light-surface p-5 nb-shadow-md dark:border-dark-outline dark:bg-dark-surface"
+              className="flex flex-col gap-2.5 rounded-[16px] border-2 border-light-outline bg-light-surface p-4 nb-shadow-sm dark:border-dark-outline dark:bg-dark-surface"
             >
+              {/* Row 1: Who (Avatar + Name) + Action Badge + Timestamp */}
               <header className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[15px] font-bold text-light-on-surface dark:text-dark-on-surface">
-                    {a.actor_name || a.actor_email}
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
+                  <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-light-outline bg-light-primary font-mono text-[11px] font-bold text-accent">
+                    {getActorInitials(actorDisplay)}
                   </span>
-                  <span
-                    className={`rounded-full border border-light-outline px-2.5 py-0.5 font-mono text-xs font-semibold dark:border-dark-outline ${
-                      isComment
-                        ? 'bg-light-accent-soft text-light-on-accent-soft dark:bg-dark-accent-soft dark:text-accent'
-                        : 'bg-light-warning-soft text-light-on-warning-soft dark:bg-dark-warning-soft dark:text-dark-on-warning-soft'
-                    }`}
-                  >
-                    {a.entry_type || 'SYSTEM_EVENT'}
-                  </span>
-                  <span className="rounded-[8px] border border-light-outline bg-light-surface-variant px-2 py-0.5 font-mono text-xs font-semibold dark:border-dark-outline dark:bg-dark-surface-variant">
-                    {projName}
-                  </span>
+                  <div className="flex flex-wrap items-baseline gap-1.5">
+                    <span className="text-sm font-bold text-light-on-surface dark:text-dark-on-surface">
+                      {actorDisplay}
+                    </span>
+                    <span
+                      className={`rounded-full border border-light-outline px-2 py-0.5 text-[11px] font-bold dark:border-dark-outline ${actionMeta.badgeClass}`}
+                    >
+                      {actionMeta.label}
+                    </span>
+                  </div>
                 </div>
-                <time className="tabular-nums font-mono text-xs font-semibold text-light-helper dark:text-dark-helper">
-                  {formatDateOnly(a.created_at)}
+                <time className="tabular-nums font-mono text-[11px] font-semibold text-light-helper dark:text-dark-helper">
+                  {formatDateTimeId(a.created_at)}
                 </time>
               </header>
 
-              <p className="text-sm font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              {/* Row 2: Target Context (Task / Document + Project) */}
+              <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                <span className="inline-flex max-w-full items-center gap-1 rounded-[8px] border border-light-outline/40 bg-light-surface-variant px-2.5 py-0.5 font-bold text-light-on-surface dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface">
+                  <span className="truncate">{targetLabel}</span>
+                </span>
+                {projName && targetLabel !== projName && (
+                  <span className="rounded-[8px] border border-light-outline/30 px-2 py-0.5 font-mono text-[11px] font-semibold text-light-helper dark:border-dark-outline dark:text-dark-helper">
+                    {projName}
+                  </span>
+                )}
+              </div>
+
+              {/* Row 3: Clear Description / Comment Body */}
+              <p className="text-sm font-medium leading-snug text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 {formatInspirationActivityLabel(a.body) ?? (isComment ? `“${a.body}”` : a.body)}
               </p>
 
+              {/* Row 4: Structured Field Change Diff (Field Label: Old -> New) */}
               {a.field_changed && (
-                <div className="flex flex-wrap items-center gap-2 rounded-[14px] border border-light-outline bg-light-surface-variant p-3 dark:border-dark-outline dark:bg-dark-surface-variant">
-                  <span className="font-mono text-xs font-semibold text-light-helper dark:text-dark-helper">
-                    {a.field_changed}:
+                <div className="flex flex-wrap items-center gap-2 rounded-[12px] border border-light-outline/40 bg-light-surface-variant px-3 py-2 text-xs dark:border-dark-outline dark:bg-dark-surface-variant">
+                  <span className="font-bold text-light-on-surface dark:text-dark-on-surface">
+                    {fieldLabel}:
                   </span>
-                  <span className="rounded-[6px] border border-light-outline bg-light-danger-soft px-2 py-0.5 font-mono text-xs font-semibold text-light-on-danger-soft line-through dark:border-dark-outline dark:bg-dark-danger-soft dark:text-dark-on-danger-soft">
+                  <span className="max-w-[260px] truncate rounded-[6px] border border-light-outline/40 bg-light-danger-soft px-2 py-0.5 font-mono text-[11px] font-semibold text-light-on-danger-soft line-through dark:border-dark-outline dark:bg-dark-danger-soft dark:text-dark-on-danger-soft">
                     {a.old_value || '(kosong)'}
                   </span>
-                  <ArrowRight className="h-4 w-4 text-light-on-surface dark:text-dark-on-surface" aria-hidden="true" />
-                  <span className="rounded-[6px] border border-light-outline bg-light-success-soft px-2 py-0.5 font-mono text-xs font-semibold text-light-on-success-soft dark:border-dark-outline dark:bg-dark-success-soft dark:text-dark-on-success-soft">
-                    {a.new_value}
+                  <ArrowRight className="h-3.5 w-3.5 shrink-0 text-light-on-surface dark:text-dark-on-surface" aria-hidden="true" />
+                  <span className="max-w-[260px] truncate rounded-[6px] border border-light-outline/40 bg-light-success-soft px-2 py-0.5 font-mono text-[11px] font-semibold text-light-on-success-soft dark:border-dark-outline dark:bg-dark-success-soft dark:text-dark-on-success-soft">
+                    {a.new_value || '(kosong)'}
                   </span>
                 </div>
               )}
@@ -993,7 +1226,7 @@ export const ActivityView: React.FC<ActivityViewProps> = ({ projects, activity, 
         <div className="flex justify-center pt-2">
           <button
             type="button"
-            onClick={() => setVisibleCount((n) => n + 15)}
+            onClick={() => setVisibleCount((n) => n + 20)}
             className="nb-press min-h-[42px] rounded-full border-2 border-light-outline bg-accent px-6 py-2 text-sm font-bold text-on-accent nb-shadow-sm"
           >
             Muat Aktivitas Sebelumnya

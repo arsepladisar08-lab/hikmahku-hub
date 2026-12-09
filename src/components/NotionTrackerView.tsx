@@ -1,6 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import {
+  ArrowDown,
   ArrowRight,
+  ArrowUp,
+  ArrowUpDown,
   CheckCircle2,
   Cpu,
   ExternalLink,
@@ -749,6 +752,54 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
     setSortBy('start_desc');
   };
 
+  type SortableCol = 'personel' | 'title' | 'jenis' | 'progress' | 'tahap' | 'due' | 'priority';
+  const handleColumnSort = (col: SortableCol) => {
+    setPage(1);
+    setSortBy((prev) => {
+      const asc = `${col}_asc` as TrackerSortOption;
+      const desc = `${col}_desc` as TrackerSortOption;
+      if (col === 'personel' && (prev === 'personel_asc' || prev === 'assignee_asc')) return 'personel_desc';
+      if (prev === asc) return desc;
+      if (prev === desc) return asc;
+      return col === 'progress' ? desc : asc;
+    });
+  };
+
+  const getColumnSortDir = (col: SortableCol): 'asc' | 'desc' | null => {
+    if (col === 'personel' && (sortBy === 'personel_asc' || sortBy === 'assignee_asc')) return 'asc';
+    if (col === 'personel' && (sortBy === 'personel_desc' || sortBy === 'assignee_desc')) return 'desc';
+    if (sortBy === `${col}_asc`) return 'asc';
+    if (sortBy === `${col}_desc`) return 'desc';
+    return null;
+  };
+
+  const renderSortHeader = (col: SortableCol, label: string) => {
+    const dir = getColumnSortDir(col);
+    return (
+      <th
+        aria-sort={dir === 'asc' ? 'ascending' : dir === 'desc' ? 'descending' : 'none'}
+        className="px-4 py-3 text-xs font-bold text-light-on-surface dark:text-dark-on-surface"
+      >
+        <button
+          type="button"
+          onClick={() => handleColumnSort(col)}
+          className={`group inline-flex items-center gap-1.5 rounded-[8px] px-1.5 py-0.5 text-left transition-colors hover:bg-light-accent-soft dark:hover:bg-dark-accent-soft ${
+            dir ? 'bg-light-accent-soft text-light-on-surface dark:bg-dark-accent-soft dark:text-accent' : ''
+          }`}
+        >
+          <span>{label}</span>
+          {dir === 'asc' ? (
+            <ArrowUp className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          ) : dir === 'desc' ? (
+            <ArrowDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          ) : (
+            <ArrowUpDown className="h-3 w-3 shrink-0 opacity-40 group-hover:opacity-90" aria-hidden="true" />
+          )}
+        </button>
+      </th>
+    );
+  };
+
   // Pagination calculations
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -850,7 +901,7 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
       colId === 'IN_PROGRESS' && (task.peringatan_deadline === 'Terlambat' || autoPrio === 'URGENT');
     const assigneeDisplay = task.assignee_name || task.assignee_email || 'Belum ditentukan';
     const pct = Number(task.progress_pct ?? (task.status === 'DONE' ? 100 : 0));
-    const docsUrl = extractGoogleDocsUrl(task.description);
+    const docsUrl = String(task.gdocs_url || '').trim() || extractGoogleDocsUrl(task.description);
     const stagesList = String(task.status_stages || '')
       .split(',')
       .map((s) => s.trim())
@@ -1191,21 +1242,9 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
             })}
           </div>
           <div className="flex items-center gap-3">
-            <select
-              aria-label="Urutkan tugas"
-              value={sortBy}
-              onChange={(e) => {
-                setSortBy(e.target.value as TrackerSortOption);
-                setPage(1);
-              }}
-              className="min-h-[34px] rounded-[10px] border-2 border-light-outline bg-light-surface-variant px-2.5 py-1 text-xs font-bold text-light-on-surface dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface"
-            >
-              <option value="start_desc">Mulai: Terbaru → Lama</option>
-              <option value="start_asc">Mulai: Lama → Terbaru</option>
-              <option value="personel_asc">Personel: A → Z</option>
-              <option value="due_asc">Tenggat Terdekat</option>
-              <option value="progress_desc">Progress Tertinggi</option>
-            </select>
+            <span className="hidden text-[11px] font-semibold text-light-helper dark:text-dark-helper md:inline">
+              Klik judul kolom tabel untuk mengurutkan
+            </span>
             <button
               type="button"
               onClick={resetAllFilters}
@@ -1329,41 +1368,13 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
             <table className="w-full border-collapse text-left">
               <thead className="border-b-2 border-light-outline bg-light-surface-variant dark:border-dark-outline dark:bg-dark-surface-variant">
                 <tr>
-                  {visibleCols.personel && (
-                    <th className="px-4 py-3 text-xs font-bold text-light-on-surface dark:text-dark-on-surface">
-                      Personel
-                    </th>
-                  )}
-                  {visibleCols.nama && (
-                    <th className="px-4 py-3 text-xs font-bold text-light-on-surface dark:text-dark-on-surface">
-                      Nama Tugas
-                    </th>
-                  )}
-                  {visibleCols.jenis && (
-                    <th className="px-4 py-3 text-xs font-bold text-light-on-surface dark:text-dark-on-surface">
-                      Jenis
-                    </th>
-                  )}
-                  {visibleCols.progress && (
-                    <th className="px-4 py-3 text-xs font-bold text-light-on-surface dark:text-dark-on-surface">
-                      Progress
-                    </th>
-                  )}
-                  {visibleCols.tahap && (
-                    <th className="px-4 py-3 text-xs font-bold text-light-on-surface dark:text-dark-on-surface">
-                      Tahap Berikutnya
-                    </th>
-                  )}
-                  {visibleCols.tenggat && (
-                    <th className="px-4 py-3 text-xs font-bold text-light-on-surface dark:text-dark-on-surface">
-                      Tenggat
-                    </th>
-                  )}
-                  {visibleCols.prioritas && (
-                    <th className="px-4 py-3 text-xs font-bold text-light-on-surface dark:text-dark-on-surface">
-                      Prioritas
-                    </th>
-                  )}
+                  {visibleCols.personel && renderSortHeader('personel', 'Personel')}
+                  {visibleCols.nama && renderSortHeader('title', 'Nama Tugas')}
+                  {visibleCols.jenis && renderSortHeader('jenis', 'Jenis')}
+                  {visibleCols.progress && renderSortHeader('progress', 'Progress')}
+                  {visibleCols.tahap && renderSortHeader('tahap', 'Tahap Berikutnya')}
+                  {visibleCols.tenggat && renderSortHeader('due', 'Tenggat')}
+                  {visibleCols.prioritas && renderSortHeader('priority', 'Prioritas')}
                   <th className="px-3 py-3 text-right text-xs font-bold text-light-on-surface dark:text-dark-on-surface">
                     Komentar
                   </th>
@@ -1384,7 +1395,7 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
                     const assigneeDisplay = t.assignee_name || t.assignee_email || 'Belum ditentukan';
                     const pct = Number(t.progress_pct ?? (t.status === 'DONE' ? 100 : 0));
                     const autoPrio = computeAutoPriority(t);
-                    const docsUrl = extractGoogleDocsUrl(t.description);
+                    const docsUrl = String(t.gdocs_url || '').trim() || extractGoogleDocsUrl(t.description);
                     return (
                       <tr
                         key={t.id}
@@ -1505,7 +1516,7 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
                 const assigneeDisplay = t.assignee_name || t.assignee_email || 'Belum ditentukan';
                 const pct = Number(t.progress_pct ?? (t.status === 'DONE' ? 100 : 0));
                 const autoPrio = computeAutoPriority(t);
-                const docsUrl = extractGoogleDocsUrl(t.description);
+                const docsUrl = String(t.gdocs_url || '').trim() || extractGoogleDocsUrl(t.description);
                 return (
                   <div
                     key={t.id}
