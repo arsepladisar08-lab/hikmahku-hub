@@ -1468,8 +1468,15 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
                           </td>
                         )}
                         {visibleCols.tenggat && (
-                          <td className="tabular-nums whitespace-nowrap px-4 py-3 font-mono text-xs font-semibold text-light-on-surface dark:text-dark-on-surface">
-                            {formatDateOnly(t.tanggal_digunakan || t.due_date)}
+                          <td
+                            className="tabular-nums whitespace-nowrap px-4 py-3 font-mono text-xs font-semibold text-light-on-surface dark:text-dark-on-surface"
+                            title={
+                              Number(t.hold_hari_kerja || 0) > 0 || Number(t.durasi_revisi || 0) > 0
+                                ? `Tenggat otomatis (Hold +${Number(t.hold_hari_kerja || 0)}h, Revisi +${Number(t.durasi_revisi || 0)}h)`
+                                : undefined
+                            }
+                          >
+                            {formatDateOnly(t.due_date || t.tanggal_digunakan)}
                           </td>
                         )}
                         {visibleCols.prioritas && (
@@ -1602,7 +1609,7 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
                         <span className="tabular-nums font-mono text-xs font-bold">{pct}%</span>
                       </div>
                       <span className="tabular-nums font-mono text-xs font-semibold text-light-helper dark:text-dark-helper">
-                        {formatDateOnly(t.tanggal_digunakan || t.due_date)}
+                        {formatDateOnly(t.due_date || t.tanggal_digunakan)}
                       </span>
                     </div>
                   </div>

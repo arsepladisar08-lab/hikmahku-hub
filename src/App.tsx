@@ -404,13 +404,18 @@ export default function App() {
   useEffect(() => {
     if (!user || !getSessionToken()) return;
     void (async () => {
-      const meRes = await callGas<{ user: SessionUser }>('auth.me', {});
+      const meRes = await callGas<{ user: SessionUser; token?: string; expiresAt?: string }>('auth.me', {});
       if (isEnvelopeOk(meRes) && meRes.data?.user) {
-        setUser(meRes.data.user);
-        const tok = getSessionToken();
-        if (tok && !isGuestPreviewSession()) {
-          void saveVaultSession(tok, meRes.data.user);
+        const nextTok = meRes.data.token || getSessionToken();
+        if (nextTok && !isGuestPreviewSession()) {
+          setSession(nextTok, meRes.data.user);
+          void saveVaultSession(nextTok, meRes.data.user);
+        } else {
+          setUser(meRes.data.user);
         }
+        await refreshAll();
+      } else if (meRes.code === 'INTERNAL_ERROR' && getSessionToken()) {
+        // Gangguan jaringan sementara / cold start Apps Script: jangan logout, coba muat data
         await refreshAll();
       }
     })();

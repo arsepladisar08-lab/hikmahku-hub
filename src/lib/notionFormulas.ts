@@ -523,12 +523,20 @@ export function computeNotionTaskMetrics(input: NotionFormulaInput): NotionFormu
         .filter(Boolean);
 
   const pipeline = getPipelineForJenis(input.jenis_tugas);
-  const durasiPengerjaan = Math.max(0, Math.floor(Number(input.durasi_pengerjaan || 0)));
-  const durasiRevisi = Math.max(0, Math.floor(Number(input.durasi_revisi || 0)));
   const mulaiHold = String(input.mulai_hold || '').trim();
   const selesaiHold = String(input.selesai_hold || '').trim();
-
-  const holdHariKerja = computeHoldWorkdays(mulaiHold, selesaiHold, today);
+  const rawDurasiPengerjaan = Math.max(0, Math.floor(Number(input.durasi_pengerjaan || 0)));
+  const rawDurasiRevisi = Math.max(0, Math.floor(Number(input.durasi_revisi || 0)));
+  const durasiRevisi = stages.includes('Revisi') && rawDurasiRevisi <= 0 ? 1 : rawDurasiRevisi;
+  const holdHariKerja = mulaiHold
+    ? computeHoldWorkdays(mulaiHold, selesaiHold, today)
+    : stages.includes('Hold')
+      ? 1
+      : 0;
+  const durasiPengerjaan =
+    rawDurasiPengerjaan <= 0 && (holdHariKerja > 0 || durasiRevisi > 0) && input.jenis_tugas
+      ? getDefaultDurationForJenis(input.jenis_tugas)
+      : rawDurasiPengerjaan;
   const totalHariKerja = durasiPengerjaan + durasiRevisi + holdHariKerja;
 
   const computedDueDate =
@@ -725,7 +733,7 @@ export function filterAndSortTrackerTasks(
 
   const sortBy = opts.sortBy || 'start_desc';
   const getStart = (t: TaskRecord) => String(t.tanggal_mulai || t.created_at?.slice(0, 10) || '');
-  const getDue = (t: TaskRecord) => String(t.tanggal_digunakan || t.due_date || '');
+  const getDue = (t: TaskRecord) => String(t.due_date || t.tanggal_digunakan || '');
   const getPersonel = (t: TaskRecord) => String(t.assignee_name || t.assignee_email || '').trim();
   const getProgress = (t: TaskRecord) => Number(t.progress_pct ?? (t.status === 'DONE' ? 100 : 0));
   const prioRank: Record<TaskPriority, number> = { URGENT: 0, HIGH: 1, MEDIUM: 2, LOW: 3 };

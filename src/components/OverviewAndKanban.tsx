@@ -105,6 +105,8 @@ interface NotionWorkflowPanelProps {
   onChangeTanggalMulai: (v: string) => void;
   tanggalDigunakan: string;
   onChangeTanggalDigunakan: (v: string) => void;
+  durasiPengerjaan: number;
+  onChangeDurasiPengerjaan: (v: number) => void;
   durasiRevisi: number;
   onChangeDurasiRevisi: (v: number) => void;
   mulaiHold: string;
@@ -136,6 +138,8 @@ const NotionWorkflowPanel: React.FC<NotionWorkflowPanelProps> = ({
   onChangeTanggalMulai,
   tanggalDigunakan,
   onChangeTanggalDigunakan,
+  durasiPengerjaan,
+  onChangeDurasiPengerjaan,
   durasiRevisi,
   onChangeDurasiRevisi,
   mulaiHold,
@@ -428,8 +432,8 @@ const NotionWorkflowPanel: React.FC<NotionWorkflowPanelProps> = ({
         )}
       </div>
 
-      {/* Tanggal Mulai Pengerjaan & Tanggal Digunakan */}
-      <div className={`grid grid-cols-1 gap-2.5 ${hideStartDate ? '' : 'sm:grid-cols-2'}`}>
+      {/* Tanggal Mulai Pengerjaan, Durasi Pengerjaan Mandiri & Tanggal Digunakan */}
+      <div className={`grid grid-cols-1 gap-2.5 ${hideStartDate ? 'sm:grid-cols-2' : 'sm:grid-cols-3'}`}>
         {!hideStartDate && (
           <div>
             <label htmlFor={`${idPrefix}-tgl-mulai`} className="mb-1 block text-[11px] font-semibold" style={{ color: 'var(--text-secondary)' }}>
@@ -445,6 +449,46 @@ const NotionWorkflowPanel: React.FC<NotionWorkflowPanelProps> = ({
             />
           </div>
         )}
+        <div>
+          <div className="mb-1 flex items-center justify-between gap-1">
+            <label htmlFor={`${idPrefix}-durasi-kerja`} className="block text-[11px] font-semibold" style={{ color: 'var(--text-secondary)' }}>
+              Durasi Pengerjaan (hari kerja)
+            </label>
+            <span className="text-[10px] font-mono" style={{ color: 'var(--text-helper)' }}>
+              Std: {getDefaultDurationForJenis(jenisTugas)}h
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              aria-label="Kurangi 1 hari kerja"
+              onClick={() => onChangeDurasiPengerjaan(Math.max(1, (durasiPengerjaan || 1) - 1))}
+              className="inline-flex h-[38px] w-9 shrink-0 items-center justify-center rounded-[8px] border-2 font-mono text-sm font-extrabold hover:bg-[var(--bg-interactive)]"
+              style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+            >
+              -
+            </button>
+            <input
+              id={`${idPrefix}-durasi-kerja`}
+              type="number"
+              min={1}
+              max={120}
+              value={durasiPengerjaan || 1}
+              onChange={(e) => onChangeDurasiPengerjaan(Math.max(1, Math.min(120, Math.floor(Number(e.target.value) || 1))))}
+              className="tabular-nums min-h-[38px] w-full rounded-[8px] border px-2 text-center font-mono text-xs font-bold"
+              style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+            />
+            <button
+              type="button"
+              aria-label="Tambah 1 hari kerja"
+              onClick={() => onChangeDurasiPengerjaan(Math.min(120, (durasiPengerjaan || 0) + 1))}
+              className="inline-flex h-[38px] w-9 shrink-0 items-center justify-center rounded-[8px] border-2 font-mono text-sm font-extrabold hover:bg-[var(--bg-interactive)]"
+              style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+            >
+              +
+            </button>
+          </div>
+        </div>
         <div>
           <label htmlFor={`${idPrefix}-tgl-digunakan`} className="mb-1 block text-[11px] font-semibold" style={{ color: 'var(--text-secondary)' }}>
             Tanggal Digunakan
@@ -509,6 +553,27 @@ const NotionWorkflowPanel: React.FC<NotionWorkflowPanelProps> = ({
               </div>
             </>
           )}
+        </div>
+      )}
+
+      {/* Live Formula Summary for Create Task modal */}
+      {!hideStartDate && tanggalMulai && metrics.total_hari_kerja > 0 && (
+        <div
+          className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border px-2.5 py-1.5 text-[11px]"
+          style={{
+            backgroundColor: metrics.hold_hari_kerja > 0 || durasiRevisi > 0 ? 'var(--accent-soft-bg)' : 'var(--bg-surface)',
+            borderColor: 'var(--border-subtle)',
+            color: 'var(--text-secondary)'
+          }}
+        >
+          <span className="font-semibold">
+            Tenggat Otomatis ({metrics.total_hari_kerja} hari kerja
+            {metrics.hold_hari_kerja > 0 ? ` • +${metrics.hold_hari_kerja}h hold` : ''}
+            {durasiRevisi > 0 ? ` • +${durasiRevisi}h revisi` : ''})
+          </span>
+          <span className="tabular-nums font-mono font-bold" style={{ color: 'var(--text-primary)' }}>
+            → {formatDateOnly(metrics.computed_due_date)}
+          </span>
         </div>
       )}
 
@@ -854,6 +919,9 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
     if (!active && stage === 'Revisi' && newRevisi === 0) {
       setNewRevisi(1);
     }
+    if (active && stage === 'Revisi') {
+      setNewRevisi(0);
+    }
     if (!active && stage === 'Hold' && !newMulaiHold) {
       setNewMulaiHold(getTodayIso());
       setNewLeaderApproved(false);
@@ -866,12 +934,25 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
     }
   }
 
+  function enableAutoDeadlineForEdit() {
+    setEditDueManual(false);
+    if (editDurasi <= 0) {
+      setEditDurasi(getDefaultDurationForJenis(editJenisTugas));
+    }
+  }
+
   function handleToggleEditStage(stage: string) {
     const active = editStages.includes(stage);
     const nextStages = active ? editStages.filter((x) => x !== stage) : [...editStages, stage];
     setEditStages(nextStages);
+    if (stage === 'Revisi' || stage === 'Hold') {
+      enableAutoDeadlineForEdit();
+    }
     if (!active && stage === 'Revisi' && editRevisi === 0) {
       setEditRevisi(1);
+    }
+    if (active && stage === 'Revisi') {
+      setEditRevisi(0);
     }
     if (!active && stage === 'Hold' && !editMulaiHold) {
       setEditMulaiHold(getTodayIso());
@@ -897,6 +978,7 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
   }
 
   function handleLeaderRejectEditRevision() {
+    enableAutoDeadlineForEdit();
     setEditLeaderApproved(false);
     setEditStages((prev) => {
       const cleaned = prev.filter((x) => x !== 'Hold');
@@ -1513,6 +1595,8 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
             onChangeTanggalMulai={setNewTanggalMulai}
             tanggalDigunakan={newTanggalDigunakan}
             onChangeTanggalDigunakan={setNewTanggalDigunakan}
+            durasiPengerjaan={newDurasi}
+            onChangeDurasiPengerjaan={setNewDurasi}
             durasiRevisi={newRevisi}
             onChangeDurasiRevisi={setNewRevisi}
             mulaiHold={newMulaiHold}
@@ -1615,7 +1699,10 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
                     id="edit-start-date"
                     type="date"
                     value={editTanggalMulai}
-                    onChange={(e) => setEditTanggalMulai(e.target.value)}
+                    onChange={(e) => {
+                      setEditTanggalMulai(e.target.value);
+                      enableAutoDeadlineForEdit();
+                    }}
                     className="tabular-nums min-h-[40px] w-full rounded-[10px] border-2 px-2.5 font-mono text-xs font-semibold"
                     style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
                   />
@@ -1653,6 +1740,47 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
                   />
                 </div>
               </div>
+
+              {editTanggalMulai && editTaskMetrics.total_hari_kerja > 0 && (
+                <div
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border px-2.5 py-1.5 text-[11px]"
+                  style={{
+                    backgroundColor: editTaskMetrics.hold_hari_kerja > 0 || editRevisi > 0 ? 'var(--accent-soft-bg)' : 'var(--bg-surface)',
+                    borderColor: 'var(--border-subtle)',
+                    color: 'var(--text-secondary)'
+                  }}
+                >
+                  <span className="font-semibold">
+                    Rumus Tenggat:{' '}
+                    <strong className="font-mono" style={{ color: 'var(--text-primary)' }}>
+                      {editTaskMetrics.total_hari_kerja - editTaskMetrics.hold_hari_kerja - (editStages.includes('Revisi') && editRevisi <= 0 ? 1 : editRevisi)}h kerja
+                    </strong>
+                    {editTaskMetrics.hold_hari_kerja > 0 && (
+                      <>
+                        {' + '}
+                        <strong className="font-mono" style={{ color: 'var(--warning-solid)' }}>
+                          {editTaskMetrics.hold_hari_kerja}h hold
+                        </strong>
+                      </>
+                    )}
+                    {(editRevisi > 0 || editStages.includes('Revisi')) && (
+                      <>
+                        {' + '}
+                        <strong className="font-mono" style={{ color: 'var(--danger-solid)' }}>
+                          {editStages.includes('Revisi') && editRevisi <= 0 ? 1 : editRevisi}h revisi
+                        </strong>
+                      </>
+                    )}
+                    {' = '}
+                    <strong className="font-mono" style={{ color: 'var(--text-primary)' }}>
+                      {editTaskMetrics.total_hari_kerja} hari kerja
+                    </strong>
+                  </span>
+                  <span className="tabular-nums font-mono font-bold" style={{ color: 'var(--text-primary)' }}>
+                    {editDueManual ? 'Manual' : `→ ${formatDateOnly(editTaskMetrics.computed_due_date)}`}
+                  </span>
+                </div>
+              )}
             </div>
 
             {/* Section 2: Link Dokumen Terkait + Pratinjau Langsung (Auto-sync ke halaman Dokumen) */}
@@ -1742,15 +1870,32 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
               stages={editStages}
               onToggleStage={handleToggleEditStage}
               tanggalMulai={editTanggalMulai}
-              onChangeTanggalMulai={setEditTanggalMulai}
+              onChangeTanggalMulai={(val) => {
+                setEditTanggalMulai(val);
+                enableAutoDeadlineForEdit();
+              }}
               tanggalDigunakan={editTanggalDigunakan}
               onChangeTanggalDigunakan={setEditTanggalDigunakan}
+              durasiPengerjaan={editDurasi}
+              onChangeDurasiPengerjaan={(val) => {
+                setEditDurasi(val);
+                setEditDueManual(false);
+              }}
               durasiRevisi={editRevisi}
-              onChangeDurasiRevisi={setEditRevisi}
+              onChangeDurasiRevisi={(val) => {
+                setEditRevisi(val);
+                enableAutoDeadlineForEdit();
+              }}
               mulaiHold={editMulaiHold}
-              onChangeMulaiHold={setEditMulaiHold}
+              onChangeMulaiHold={(val) => {
+                setEditMulaiHold(val);
+                enableAutoDeadlineForEdit();
+              }}
               selesaiHold={editSelesaiHold}
-              onChangeSelesaiHold={setEditSelesaiHold}
+              onChangeSelesaiHold={(val) => {
+                setEditSelesaiHold(val);
+                enableAutoDeadlineForEdit();
+              }}
               leaderApproved={editLeaderApproved}
               onChangeLeaderApproved={setEditLeaderApproved}
               onLeaderRejectRevision={handleLeaderRejectEditRevision}

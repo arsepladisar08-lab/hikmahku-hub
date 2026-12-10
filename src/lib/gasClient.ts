@@ -143,7 +143,11 @@ function notifySessionChange(): void {
 export function getConfiguredExecUrl(): string {
   let runtimeUrl = '';
   try {
-    runtimeUrl = String(window.sessionStorage.getItem(RUNTIME_EXEC_URL_KEY) || '').trim();
+    runtimeUrl = String(
+      window.sessionStorage.getItem(RUNTIME_EXEC_URL_KEY) ||
+      window.localStorage.getItem(RUNTIME_EXEC_URL_KEY) ||
+      ''
+    ).trim();
   } catch {
     runtimeUrl = '';
   }
@@ -160,8 +164,10 @@ export function setSimulationExecUrl(url: string): void {
     const clean = url.trim();
     if (clean) {
       window.sessionStorage.setItem(RUNTIME_EXEC_URL_KEY, clean);
+      window.localStorage.setItem(RUNTIME_EXEC_URL_KEY, clean);
     } else {
       window.sessionStorage.removeItem(RUNTIME_EXEC_URL_KEY);
+      window.localStorage.removeItem(RUNTIME_EXEC_URL_KEY);
     }
   } catch {
     // Ignore storage restriction
@@ -192,11 +198,16 @@ export function startGuestPreviewSession(): SessionUser {
 export function setSession(token: string, user: SessionUser): void {
   memoryToken = token;
   memoryUser = user;
+  const serializedUser = JSON.stringify(user);
   try {
     window.sessionStorage.setItem(SESSION_TOKEN_KEY, token);
-    window.sessionStorage.setItem(SESSION_USER_KEY, JSON.stringify(user));
+    window.sessionStorage.setItem(SESSION_USER_KEY, serializedUser);
+    if (token && token !== GUEST_PREVIEW_TOKEN) {
+      window.localStorage.setItem(SESSION_TOKEN_KEY, token);
+      window.localStorage.setItem(SESSION_USER_KEY, serializedUser);
+    }
   } catch {
-    // Fallback to memory only
+    // Fallback to memory / available storage
   }
   notifySessionChange();
 }
@@ -204,9 +215,12 @@ export function setSession(token: string, user: SessionUser): void {
 export function getSessionToken(): string | null {
   if (memoryToken) return memoryToken;
   try {
-    const saved = window.sessionStorage.getItem(SESSION_TOKEN_KEY);
+    const saved =
+      window.sessionStorage.getItem(SESSION_TOKEN_KEY) ||
+      window.localStorage.getItem(SESSION_TOKEN_KEY);
     if (saved) {
       memoryToken = saved;
+      window.sessionStorage.setItem(SESSION_TOKEN_KEY, saved);
       return saved;
     }
   } catch {
@@ -218,9 +232,12 @@ export function getSessionToken(): string | null {
 export function getSessionUser(): SessionUser | null {
   if (memoryUser) return memoryUser;
   try {
-    const raw = window.sessionStorage.getItem(SESSION_USER_KEY);
+    const raw =
+      window.sessionStorage.getItem(SESSION_USER_KEY) ||
+      window.localStorage.getItem(SESSION_USER_KEY);
     if (raw) {
       memoryUser = JSON.parse(raw) as SessionUser;
+      window.sessionStorage.setItem(SESSION_USER_KEY, raw);
       return memoryUser;
     }
   } catch {
@@ -235,6 +252,8 @@ export function clearSession(): void {
   try {
     window.sessionStorage.removeItem(SESSION_TOKEN_KEY);
     window.sessionStorage.removeItem(SESSION_USER_KEY);
+    window.localStorage.removeItem(SESSION_TOKEN_KEY);
+    window.localStorage.removeItem(SESSION_USER_KEY);
   } catch {
     // Ignore
   }
@@ -995,8 +1014,19 @@ async function runSimulationAction<T>(
         selesai_hold: found.selesai_hold,
         manual_due_date: found.due_date
       });
+      const holdOrRevisiChanged =
+        String(prev.mulai_hold || '') !== String(found.mulai_hold || '') ||
+        String(prev.selesai_hold || '') !== String(found.selesai_hold || '') ||
+        Number(prev.hold_hari_kerja || 0) !== Number(metrics.hold_hari_kerja || 0) ||
+        Number(prev.durasi_revisi || 0) !== Number(found.durasi_revisi || 0) ||
+        String(prev.tanggal_mulai || '') !== String(found.tanggal_mulai || '') ||
+        String(prev.status_stages || '').includes('Hold') !== String(found.status_stages || '').includes('Hold') ||
+        String(prev.status_stages || '').includes('Revisi') !== String(found.status_stages || '').includes('Revisi');
+      if (holdOrRevisiChanged && String(payload.auto_deadline_rule || '').toUpperCase() !== 'MANUAL') {
+        found.auto_deadline_rule = 'CUSTOM_SLA';
+      }
       found.hold_hari_kerja = metrics.hold_hari_kerja;
-      if (found.auto_deadline_rule !== 'MANUAL' && metrics.computed_due_date && payload.due_date === undefined) {
+      if (found.auto_deadline_rule !== 'MANUAL' && metrics.computed_due_date) {
         found.due_date = metrics.computed_due_date;
       }
       found.progress_pct = metrics.progress_pct;
@@ -1010,6 +1040,9 @@ async function runSimulationAction<T>(
         ['title', 'Nama Tugas', prev.title, found.title],
         ['tanggal_mulai', 'Tanggal Mulai', String(prev.tanggal_mulai || ''), String(found.tanggal_mulai || '')],
         ['due_date', 'Tanggal Tenggat', String(prev.due_date || ''), String(found.due_date || '')],
+        ['durasi_pengerjaan', 'Durasi Pengerjaan', `${prev.durasi_pengerjaan || 0} hari`, `${found.durasi_pengerjaan || 0} hari`],
+        ['hold_hari_kerja', 'Durasi Hold', `${prev.hold_hari_kerja || 0} hari`, `${found.hold_hari_kerja || 0} hari`],
+        ['durasi_revisi', 'Durasi Revisi', `${prev.durasi_revisi || 0} hari`, `${found.durasi_revisi || 0} hari`],
         ['status', 'Status Kanban', prev.status, found.status],
         ['status_stages', 'Tahap Pengerjaan', String(prev.status_stages || ''), String(found.status_stages || '')],
         ['gdocs_url', 'Link Dokumen', String(prev.gdocs_url || ''), String(found.gdocs_url || '')],
