@@ -5,6 +5,8 @@ import {
   ArrowUp,
   ArrowUpDown,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Cpu,
   ExternalLink,
   FileSpreadsheet,
@@ -206,6 +208,9 @@ export const NotionHeroOverview: React.FC<NotionHeroOverviewProps> = ({
   onNotify
 }) => {
   const greetingLabel = useMemo(() => getTimeGreeting(), []);
+  const [focusViewMode, setFocusViewMode] = useState<'stack' | 'list'>('stack');
+  const [stackIndex, setStackIndex] = useState(0);
+  const [stackHovered, setStackHovered] = useState(false);
 
   const stats = useMemo(() => {
     const total = tasks.length;
@@ -407,15 +412,43 @@ export const NotionHeroOverview: React.FC<NotionHeroOverviewProps> = ({
           </p>
         </div>
 
-        {/* Right 8 Cols: Active Priority Tasks List */}
+        {/* Right 8 Cols: Active Priority Tasks (Interactive Peek Stack + List Toggle) */}
         <div className="flex flex-col gap-4 p-5 sm:p-6 lg:col-span-8">
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-display text-lg font-bold text-light-on-surface dark:text-dark-on-surface">
               Fokus Produksi Saat Ini
             </h2>
-            <span className="tabular-nums rounded-full border border-light-outline bg-light-surface-variant px-2.5 py-0.5 font-mono text-xs font-semibold text-light-on-surface dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface">
-              {stats.active} aktif
-            </span>
+            <div className="flex items-center gap-2">
+              {stats.priorityQueue.length > 1 && (
+                <div className="inline-flex rounded-full border-2 border-light-outline bg-light-surface-variant p-0.5 text-[11px] font-bold dark:border-dark-outline dark:bg-dark-surface-variant">
+                  <button
+                    type="button"
+                    onClick={() => setFocusViewMode('stack')}
+                    className={`rounded-full px-2.5 py-0.5 transition-colors ${
+                      focusViewMode === 'stack'
+                        ? 'bg-light-primary text-accent dark:bg-dark-forest'
+                        : 'text-light-helper dark:text-dark-helper'
+                    }`}
+                  >
+                    Tumpukan
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFocusViewMode('list')}
+                    className={`rounded-full px-2.5 py-0.5 transition-colors ${
+                      focusViewMode === 'list'
+                        ? 'bg-light-primary text-accent dark:bg-dark-forest'
+                        : 'text-light-helper dark:text-dark-helper'
+                    }`}
+                  >
+                    Daftar
+                  </button>
+                </div>
+              )}
+              <span className="tabular-nums rounded-full border border-light-outline bg-light-surface-variant px-2.5 py-0.5 font-mono text-xs font-semibold text-light-on-surface dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface">
+                {stats.active} aktif
+              </span>
+            </div>
           </div>
 
           {stats.priorityQueue.length === 0 ? (
@@ -423,6 +456,122 @@ export const NotionHeroOverview: React.FC<NotionHeroOverviewProps> = ({
               <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />
               <span>Semua tugas tim sudah selesai! Klik &ldquo;Tambah Tugas&rdquo; untuk memulai produksi baru.</span>
             </div>
+          ) : focusViewMode === 'stack' && stats.priorityQueue.length > 1 ? (
+            (() => {
+              const deck = stats.priorityQueue.slice(0, 5);
+              const safeIdx = stackIndex % deck.length;
+              const visibleCount = Math.min(3, deck.length);
+              const layers = Array.from({ length: visibleCount }, (_, offset) => ({
+                item: deck[(safeIdx + offset) % deck.length],
+                offset
+              })).reverse();
+              return (
+                <div className="flex flex-col gap-3">
+                  <div
+                    onMouseEnter={() => setStackHovered(true)}
+                    onMouseLeave={() => setStackHovered(false)}
+                    className="relative min-h-[146px] pb-7 pt-1"
+                  >
+                    {layers.map(({ item, offset }) => {
+                      const isFront = offset === 0;
+                      const autoPrio = computeAutoPriority(item);
+                      const assigneeDisplay = item.assignee_name || item.assignee_email || 'Belum ditentukan';
+                      const yShift = offset * (stackHovered ? 16 : 11);
+                      const scale = 1 - offset * 0.035;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => {
+                            if (isFront) {
+                              onSelectTask(item);
+                            } else {
+                              setStackIndex((safeIdx + offset) % deck.length);
+                            }
+                          }}
+                          style={{
+                            transform: `translateY(${yShift}px) scale(${scale})`,
+                            zIndex: visibleCount - offset,
+                            opacity: isFront ? 1 : offset === 1 ? 0.92 : 0.8
+                          }}
+                          className={`nb-peek-card flex w-full flex-col gap-2.5 rounded-[14px] border-2 border-light-outline p-4 text-left dark:border-dark-outline ${
+                            isFront
+                              ? 'relative bg-light-accent-soft nb-shadow-md dark:bg-dark-accent-soft'
+                              : 'absolute inset-x-0 top-1 bg-light-surface-variant nb-shadow-sm dark:bg-dark-surface-variant'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-2">
+                              <span className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-light-outline bg-light-primary font-mono text-[11px] font-bold text-accent">
+                                {getInitials(assigneeDisplay)}
+                              </span>
+                              <span className="text-xs font-bold text-light-on-surface dark:text-dark-on-surface">
+                                {assigneeDisplay}
+                              </span>
+                            </span>
+                            <div className="flex items-center gap-1.5">
+                              <span className="tabular-nums font-mono text-xs font-semibold text-light-helper dark:text-dark-helper">
+                                {formatDateOnly(item.due_date || item.tanggal_digunakan)}
+                              </span>
+                              <span
+                                className={`rounded-full border border-light-outline px-2.5 py-0.5 text-[11px] font-bold dark:border-dark-outline ${getPriorityPillClass(
+                                  autoPrio
+                                )}`}
+                              >
+                                {autoPrio}
+                              </span>
+                            </div>
+                          </div>
+                          <span className="truncate text-[15px] font-bold text-light-on-surface dark:text-dark-on-surface">
+                            {item.title}
+                          </span>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span
+                              className={`rounded-full border border-light-outline px-2 py-0.5 text-[11px] font-bold text-light-on-surface ${getJenisChipClass(
+                                item.jenis_tugas
+                              )}`}
+                            >
+                              {item.jenis_tugas || 'Produksi'}
+                            </span>
+                            {item.sub_project && (
+                              <span className="rounded-full border border-light-outline bg-light-surface px-2 py-0.5 text-[11px] font-semibold text-light-on-surface dark:border-dark-outline dark:bg-dark-surface dark:text-dark-on-surface">
+                                {item.sub_project}
+                              </span>
+                            )}
+                            <span className="text-xs font-semibold text-light-helper dark:text-dark-helper">
+                              • Tahap: {item.tahap_berikutnya || 'Mulai'}
+                            </span>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="flex items-center justify-between gap-2 pt-1">
+                    <span className="tabular-nums font-mono text-[11px] font-semibold text-light-helper dark:text-dark-helper">
+                      Kartu {safeIdx + 1} dari {deck.length} prioritas terdekat • Klik kartu depan untuk edit
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        aria-label="Kartu prioritas sebelumnya"
+                        onClick={() => setStackIndex((safeIdx - 1 + deck.length) % deck.length)}
+                        className="nb-press flex h-8 w-8 items-center justify-center rounded-full border-2 border-light-outline bg-light-surface text-light-on-surface nb-shadow-sm dark:border-dark-outline dark:bg-dark-surface dark:text-dark-on-surface"
+                      >
+                        <ChevronLeft className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Kartu prioritas berikutnya"
+                        onClick={() => setStackIndex((safeIdx + 1) % deck.length)}
+                        className="nb-press flex h-8 w-8 items-center justify-center rounded-full border-2 border-light-outline bg-light-surface text-light-on-surface nb-shadow-sm dark:border-dark-outline dark:bg-dark-surface dark:text-dark-on-surface"
+                      >
+                        <ChevronRight className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()
           ) : (
             <div className="flex flex-col gap-2.5">
               {stats.priorityQueue.slice(0, 4).map((item, idx) => {
@@ -434,9 +583,10 @@ export const NotionHeroOverview: React.FC<NotionHeroOverviewProps> = ({
                     key={item.id}
                     type="button"
                     onClick={() => onSelectTask(item)}
-                    className={`flex w-full flex-wrap items-center justify-between gap-3 rounded-[12px] border-2 border-light-outline p-3.5 text-left transition-all dark:border-dark-outline ${
+                    style={{ '--stagger-index': idx } as React.CSSProperties}
+                    className={`nb-card-stack nb-stagger-item flex w-full flex-wrap items-center justify-between gap-3 rounded-[12px] border-2 border-light-outline p-3.5 text-left dark:border-dark-outline ${
                       isFirst
-                        ? 'bg-light-accent-soft nb-shadow-sm hover:-translate-y-0.5 dark:bg-dark-accent-soft'
+                        ? 'bg-light-accent-soft nb-shadow-sm dark:bg-dark-accent-soft'
                         : 'bg-light-surface-variant hover:bg-light-accent-soft/60 dark:bg-dark-surface-variant dark:hover:bg-dark-accent-soft/60'
                     }`}
                   >
@@ -502,7 +652,7 @@ export const NotionHeroOverview: React.FC<NotionHeroOverviewProps> = ({
 
       {/* 3. Compact 4-Card Row (Jenis Tugas Shortcuts — 2x2 Mobile, 4-col Desktop) */}
       <section data-tour="jenis-cards" aria-label="Pintasan 4 Jenis Tugas" className="grid grid-cols-2 items-stretch gap-3.5 sm:gap-4 lg:grid-cols-4">
-        {jenisCards.map((card) => {
+        {jenisCards.map((card, idx) => {
           const Icon = card.icon;
           const st = stats.byJenis[card.name] || { total: 0, done: 0, active: 0 };
           return (
@@ -510,7 +660,8 @@ export const NotionHeroOverview: React.FC<NotionHeroOverviewProps> = ({
               key={card.name}
               type="button"
               onClick={() => onOpenTrackerFilter({ jenis: card.name })}
-              className="nb-interactive-card flex h-full flex-col justify-between gap-3 rounded-[16px] border-2 border-light-outline bg-light-surface p-4 text-left nb-shadow-sm hover:bg-light-accent-soft dark:border-dark-outline dark:bg-dark-surface dark:hover:bg-dark-accent-soft"
+              style={{ '--stagger-index': idx } as React.CSSProperties}
+              className="nb-card-stack nb-stagger-item flex h-full flex-col justify-between gap-3 rounded-[16px] border-2 border-light-outline bg-light-surface p-4 text-left nb-shadow-sm hover:bg-light-accent-soft dark:border-dark-outline dark:bg-dark-surface dark:hover:bg-dark-accent-soft"
             >
               <div className="flex w-full items-center justify-between">
                 <span
@@ -924,7 +1075,7 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
             onSelectTask(task);
           }
         }}
-        className={`flex w-full cursor-pointer flex-col gap-2 rounded-[14px] border-2 border-light-outline p-3 text-left nb-shadow-sm transition-transform hover:-translate-y-0.5 dark:border-dark-outline ${
+        className={`nb-card-stack flex w-full cursor-pointer flex-col gap-2 rounded-[14px] border-2 border-light-outline p-3 text-left nb-shadow-sm dark:border-dark-outline ${
           isOverdueInProgress
             ? 'bg-light-danger-soft dark:bg-dark-danger-soft'
             : 'bg-light-surface-variant dark:bg-dark-surface-variant'

@@ -9,7 +9,8 @@ import {
   SunMoon,
   RefreshCw,
   Sparkles,
-  X,
+  Pin,
+  PinOff,
   HelpCircle
 } from 'lucide-react';
 import {
@@ -101,6 +102,67 @@ export default function App() {
   const [trackerViewMode, setTrackerViewMode] = useState<TrackerViewMode>('table');
   const [theme, setTheme] = useState<'light' | 'dark'>(getInitialTheme);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarPinned, setSidebarPinned] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem('hikmahku_sidebar_pinned_v1') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [sidebarHovered, setSidebarHovered] = useState(false);
+  const sidebarOpenTimerRef = useRef<number | null>(null);
+  const sidebarCloseTimerRef = useRef<number | null>(null);
+
+  const toggleSidebarPin = useCallback(() => {
+    setSidebarPinned((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem('hikmahku_sidebar_pinned_v1', next ? '1' : '0');
+      } catch {
+        // Ignore storage error
+      }
+      if (!next) {
+        setSidebarOpen(false);
+        setSidebarHovered(false);
+      }
+      return next;
+    });
+  }, []);
+
+  const handleSidebarMouseEnter = useCallback(() => {
+    if (typeof window !== 'undefined' && !window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+      return;
+    }
+    if (sidebarCloseTimerRef.current) {
+      window.clearTimeout(sidebarCloseTimerRef.current);
+      sidebarCloseTimerRef.current = null;
+    }
+    if (sidebarHovered || sidebarPinned) return;
+    sidebarOpenTimerRef.current = window.setTimeout(() => {
+      setSidebarHovered(true);
+    }, 150);
+  }, [sidebarHovered, sidebarPinned]);
+
+  const handleSidebarMouseLeave = useCallback(() => {
+    if (sidebarOpenTimerRef.current) {
+      window.clearTimeout(sidebarOpenTimerRef.current);
+      sidebarOpenTimerRef.current = null;
+    }
+    if (sidebarPinned) return;
+    sidebarCloseTimerRef.current = window.setTimeout(() => {
+      setSidebarHovered(false);
+      setSidebarOpen(false);
+    }, 220);
+  }, [sidebarPinned]);
+
+  useEffect(() => {
+    return () => {
+      if (sidebarOpenTimerRef.current) window.clearTimeout(sidebarOpenTimerRef.current);
+      if (sidebarCloseTimerRef.current) window.clearTimeout(sidebarCloseTimerRef.current);
+    };
+  }, []);
+
+  const sidebarExpanded = sidebarPinned || sidebarHovered || sidebarOpen;
   const [showTour, setShowTour] = useState(false);
 
   const handleToggleTheme = useCallback(
@@ -791,72 +853,95 @@ export default function App() {
         </div>
       )}
 
-      {/* ==================== DEFAULT-HIDDEN SLIDE-IN SIDEBAR (Desktop Only — hidden on mobile & tablet) ==================== */}
-      {sidebarOpen && (
+      {/* ==================== DESKTOP MINIMIZED RAIL + HOVER-TO-EXPAND OVERLAY SIDEBAR ==================== */}
+      <aside
+        onMouseEnter={handleSidebarMouseEnter}
+        onMouseLeave={handleSidebarMouseLeave}
+        aria-label="Sidebar navigasi Hikmahku Hub"
+        className={`nb-sidebar-rail fixed bottom-0 left-0 top-11 z-40 hidden flex-col overflow-hidden border-r-2 border-light-outline bg-light-surface text-light-on-surface dark:border-dark-outline dark:bg-dark-surface dark:text-dark-on-surface lg:flex ${
+          sidebarExpanded ? 'w-64' : 'w-[68px]'
+        } ${sidebarExpanded && !sidebarPinned ? 'nb-shadow-md' : ''}`}
+      >
         <div
-          className="fixed inset-0 z-50 hidden lg:flex"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Sidebar navigasi Hikmahku Hub"
+          className={`flex h-12 shrink-0 items-center border-b-2 border-light-outline px-3 dark:border-dark-outline ${
+            sidebarExpanded ? 'justify-between' : 'justify-center'
+          }`}
         >
-          <div
-            className="nb-drawer-backdrop fixed inset-0 bg-[#0E2A1E]/45 backdrop-blur-[2px]"
-            onClick={() => setSidebarOpen(false)}
-            aria-hidden="true"
-          />
-          <aside className="nb-sidebar-panel relative z-10 flex h-full w-64 shrink-0 flex-col border-r-2 border-light-outline bg-light-surface text-light-on-surface nb-shadow-md dark:border-dark-outline dark:bg-dark-surface dark:text-dark-on-surface">
-            <div className="flex items-center justify-between border-b-2 border-light-outline p-4 dark:border-dark-outline">
-              <div className="flex items-center gap-2.5">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] border-2 border-light-outline bg-white text-blue-700 dark:border-dark-outline">
-                  <BrandLogo className="h-5 w-5" color="#1D4ED8" />
+          {sidebarExpanded ? (
+            <>
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] border-2 border-light-outline bg-white text-blue-700 dark:border-dark-outline">
+                  <BrandLogo className="h-4 w-4" color="#1D4ED8" />
                 </span>
-                <div>
-                  <div className="font-display text-sm font-bold leading-tight">Hikmahku Hub</div>
-                  <div className="font-mono text-[8px] text-light-helper dark:text-dark-helper">
-                    Tekan ⌘B / Ctrl+B
-                  </div>
-                </div>
+                <span className="nb-sidebar-label truncate font-display text-xs font-bold">
+                  Navigasi
+                </span>
               </div>
               <button
                 type="button"
-                onClick={() => setSidebarOpen(false)}
-                aria-label="Tutup sidebar"
-                className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-light-outline hover:bg-light-surface-variant dark:border-dark-outline dark:hover:bg-dark-surface-variant"
+                onClick={toggleSidebarPin}
+                aria-label={sidebarPinned ? 'Lepas kunci sidebar (auto-minimize)' : 'Kunci sidebar agar tetap terbuka'}
+                title={sidebarPinned ? 'Lepas Pin (Auto-minimize saat kursor keluar)' : 'Pin Sidebar (Tetap terbuka)'}
+                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-light-outline transition-colors dark:border-dark-outline ${
+                  sidebarPinned
+                    ? 'bg-accent text-on-accent'
+                    : 'bg-light-surface-variant text-light-on-surface hover:bg-light-accent-soft dark:bg-dark-surface-variant dark:text-dark-on-surface'
+                }`}
               >
-                <X className="h-4 w-4" />
+                {sidebarPinned ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
               </button>
-            </div>
+            </>
+          ) : (
+            <span
+              title="Arahkan kursor untuk membuka menu (atau tekan ⌘B)"
+              className="flex h-7 w-7 items-center justify-center rounded-[8px] border-2 border-light-outline bg-white text-blue-700 dark:border-dark-outline"
+            >
+              <BrandLogo className="h-4 w-4" color="#1D4ED8" />
+            </span>
+          )}
+        </div>
 
-            <nav className="flex-1 space-y-1.5 overflow-y-auto p-3" aria-label="Navigasi utama">
-              {navItems.map((item) => {
-                const Icon = item.icon;
-                const active = activeTab === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => {
-                      setActiveTab(item.id);
-                      setSidebarOpen(false);
-                    }}
-                    className={`nb-nav-item flex w-full items-center gap-3 rounded-[12px] px-3 py-2.5 text-left text-sm font-bold transition-colors ${
-                      active
-                        ? 'border-2 border-light-outline bg-light-primary text-light-on-primary nb-shadow-sm dark:border-dark-outline dark:bg-dark-forest dark:text-white'
-                        : 'border-2 border-transparent hover:bg-light-surface-variant dark:hover:bg-dark-surface-variant'
-                    }`}
-                  >
-                    <span
-                      className={`nb-nav-chip flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] border border-light-outline text-light-on-surface ${item.chipClass}`}
-                    >
-                      <Icon className="h-4 w-4" />
-                    </span>
-                    <span className="truncate">{item.sidebarLabel}</span>
-                  </button>
-                );
-              })}
-            </nav>
+        <nav className="flex-1 space-y-1.5 overflow-y-auto p-2.5" aria-label="Navigasi utama">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const active = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                title={!sidebarExpanded ? item.sidebarLabel : undefined}
+                aria-label={item.sidebarLabel}
+                onClick={() => {
+                  setActiveTab(item.id);
+                  if (!sidebarPinned) {
+                    setSidebarOpen(false);
+                    setSidebarHovered(false);
+                  }
+                }}
+                className={`nb-nav-item flex w-full items-center rounded-[12px] py-2 text-left text-sm font-bold transition-colors ${
+                  sidebarExpanded ? 'gap-3 px-2.5' : 'justify-center px-0'
+                } ${
+                  active
+                    ? 'border-2 border-light-outline bg-light-primary text-light-on-primary nb-shadow-sm dark:border-dark-outline dark:bg-dark-forest dark:text-white'
+                    : 'border-2 border-transparent hover:bg-light-surface-variant dark:hover:bg-dark-surface-variant'
+                }`}
+              >
+                <span
+                  className={`nb-nav-chip flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] border border-light-outline text-light-on-surface ${item.chipClass}`}
+                >
+                  <Icon className="h-4 w-4" />
+                </span>
+                {sidebarExpanded && (
+                  <span className="nb-sidebar-label truncate whitespace-nowrap">{item.sidebarLabel}</span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
 
-            <div className="border-t-2 border-light-outline p-3 dark:border-dark-outline">
+        <div className="border-t-2 border-light-outline p-2.5 dark:border-dark-outline">
+          {sidebarExpanded ? (
+            <>
               <div className="mb-2.5 rounded-[12px] border-2 border-light-outline bg-light-surface-variant p-2.5 dark:border-dark-outline dark:bg-dark-surface-variant">
                 <div className="truncate text-xs font-bold">{user.full_name}</div>
                 <div className="truncate font-mono text-[11px] text-light-helper dark:text-dark-helper">
@@ -870,18 +955,40 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => void handleLogout()}
-                className="flex w-full items-center justify-center gap-2 rounded-full border-2 border-light-outline bg-light-danger-soft py-2 text-xs font-bold text-light-on-danger-soft nb-shadow-sm transition-transform hover:-translate-y-0.5 dark:border-dark-outline dark:bg-dark-danger-soft dark:text-dark-on-danger-soft"
+                className="nb-press flex w-full items-center justify-center gap-2 rounded-full border-2 border-light-outline bg-light-danger-soft py-2 text-xs font-bold text-light-on-danger-soft nb-shadow-sm dark:border-dark-outline dark:bg-dark-danger-soft dark:text-dark-on-danger-soft"
               >
                 <LogOut className="h-3.5 w-3.5" />
                 <span>{isGuestMode ? 'Keluar Preview' : 'Keluar'}</span>
               </button>
+            </>
+          ) : (
+            <div className="flex flex-col items-center gap-2">
+              <span
+                title={`${user.full_name} (${user.role})`}
+                className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-light-outline bg-light-primary font-mono text-[11px] font-bold text-accent dark:border-dark-outline dark:bg-dark-forest"
+              >
+                {(user.full_name || user.email || 'HH')
+                  .split(/\s+/)
+                  .slice(0, 2)
+                  .map((p) => p[0]?.toUpperCase() || '')
+                  .join('')}
+              </span>
+              <button
+                type="button"
+                onClick={() => void handleLogout()}
+                title={isGuestMode ? 'Keluar Preview' : 'Keluar'}
+                aria-label={isGuestMode ? 'Keluar Preview' : 'Keluar'}
+                className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-light-outline bg-light-danger-soft text-light-on-danger-soft hover:opacity-90 dark:border-dark-outline dark:bg-dark-danger-soft dark:text-dark-on-danger-soft"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+              </button>
             </div>
-          </aside>
+          )}
         </div>
-      )}
+      </aside>
 
       {/* ==================== MAIN CONTENT AREA ==================== */}
-      <main className="min-w-0 flex-1 pb-24 lg:pb-12">
+      <main className={`min-w-0 flex-1 pb-24 transition-[padding] duration-200 lg:pb-12 ${sidebarPinned ? 'lg:pl-64' : 'lg:pl-[68px]'}`}>
         <div key={activeTab} className="nb-view-enter">
           {activeTab === 'overview' && (
             <div className="mx-auto max-w-[1440px] px-3.5 py-5 sm:px-6 lg:px-8 lg:py-7">

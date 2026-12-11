@@ -445,3 +445,67 @@ html.theme-transitioning * {
     background-color 220ms ease,
     border-color 220ms ease;
 }
+
+/* === Desktop Auto-Expand Overlay Sidebar Rail === */
+.nb-sidebar-rail {
+  transition: width 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms ease;
+  will-change: width;
+}
+
+.nb-sidebar-label {
+  transition: opacity 160ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* === Tactile Card Stack Lift & Press (GPU-composited) === */
+.nb-card-stack {
+  transition:
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 150ms ease;
+}
+
+.nb-card-stack:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 4px 4px 0px #0E2A1E;
+}
+
+.nb-card-stack:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0px #0E2A1E;
+}
+
+.dark .nb-card-stack:hover,
+[data-theme="dark"] .nb-card-stack:hover {
+  box-shadow: 4px 4px 0px #08120E;
+}
+
+.dark .nb-card-stack:active,
+[data-theme="dark"] .nb-card-stack:active {
+  box-shadow: 1px 1px 0px #08120E;
+}
+
+/* === Stacked Drawer / Modal Depth Effect === */
+.nb-drawer-panel {
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), filter 200ms ease;
+}
+
+.nb-drawer-receded {
+  transform: scale(0.97) translateY(-6px) !important;
+  filter: brightness(0.94);
+}
+
+/* === Stacked Toast & Interactive Peek Card Deck === */
+.nb-toast-stack-item {
+  transition:
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms ease,
+    margin 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nb-peek-card {
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 200ms ease,
+    box-shadow 200ms ease,
+    background-color 160ms ease;
+}

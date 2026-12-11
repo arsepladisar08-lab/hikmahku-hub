@@ -7,6 +7,7 @@ interface SlideOverDrawerProps {
   title: string;
   subtitle?: string;
   wide?: boolean;
+  receded?: boolean;
   onClose: () => void;
   children: React.ReactNode;
 }
@@ -16,6 +17,7 @@ export const SlideOverDrawer: React.FC<SlideOverDrawerProps> = ({
   title,
   subtitle,
   wide = false,
+  receded = false,
   onClose,
   children
 }) => {
@@ -41,7 +43,7 @@ export const SlideOverDrawer: React.FC<SlideOverDrawerProps> = ({
       <div
         className={`nb-drawer-panel relative z-10 flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-[18px] border-t-2 border-light-outline bg-light-surface text-light-on-surface nb-shadow-md dark:border-dark-outline dark:bg-dark-surface dark:text-dark-on-surface md:h-full md:max-h-full md:rounded-none md:border-l-2 md:border-t-0 ${
           wide ? 'md:max-w-3xl' : 'md:max-w-lg'
-        }`}
+        } ${receded ? 'nb-drawer-receded' : ''}`}
       >
         {/* Mobile grab handle */}
         <div className="flex justify-center bg-light-primary pt-2.5 dark:bg-dark-forest md:hidden">

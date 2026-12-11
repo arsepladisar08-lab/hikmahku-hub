@@ -1637,6 +1637,7 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
       <SlideOverDrawer
         open={Boolean(activeTask)}
         wide
+        receded={Boolean(commentTask || taskPreviewFullscreen)}
         title={activeTask ? `Edit Tugas • ${activeTask.task_key}` : ''}
         subtitle={
           activeTask
