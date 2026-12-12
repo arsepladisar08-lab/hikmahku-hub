@@ -23,6 +23,7 @@ import {
   Video
 } from 'lucide-react';
 import { InspirationBoard } from './InspirationBoard';
+import { useSwipeDrag } from '../hooks/useSwipeGesture';
 import {
   ENUMS,
   type AllowlistMember,
@@ -285,6 +286,21 @@ export const NotionHeroOverview: React.FC<NotionHeroOverviewProps> = ({
     };
   }, [tasks, team]);
 
+  const priorityDeckLen = Math.min(5, Math.max(1, stats.priorityQueue.length));
+  const {
+    state: prioritySwipe,
+    bind: prioritySwipeBind,
+    shouldSuppressClick: shouldSuppressPriorityClick
+  } = useSwipeDrag({
+    axis: 'x',
+    threshold: 68,
+    velocityThreshold: 0.42,
+    maxOffset: 200,
+    disabled: focusViewMode !== 'stack' || priorityDeckLen <= 1,
+    onSwipeLeft: () => setStackIndex((i) => (i + 1) % priorityDeckLen),
+    onSwipeRight: () => setStackIndex((i) => (i - 1 + priorityDeckLen) % priorityDeckLen)
+  });
+
   // SVG Ring metrics (r=50 -> circumference = 314.16)
   const ringRadius = 50;
   const ringCircumference = 2 * Math.PI * ringRadius;
@@ -476,30 +492,56 @@ export const NotionHeroOverview: React.FC<NotionHeroOverviewProps> = ({
                       const isFront = offset === 0;
                       const autoPrio = computeAutoPriority(item);
                       const assigneeDisplay = item.assignee_name || item.assignee_email || 'Belum ditentukan';
-                      const yShift = offset * (stackHovered ? 16 : 11);
-                      const scale = 1 - offset * 0.035;
+                      const dragProg = prioritySwipe.isDragging ? prioritySwipe.progress : 0;
+                      const baseStep = stackHovered ? 16 : 11;
+                      const yShift = isFront
+                        ? 0
+                        : Math.max(0, offset * baseStep - dragProg * baseStep * 0.65);
+                      const scale = isFront
+                        ? 1
+                        : Math.min(1, 1 - offset * 0.035 + dragProg * 0.025);
+                      const frontTx = isFront && prioritySwipe.isDragging ? prioritySwipe.offset : 0;
+                      const frontRot = isFront && prioritySwipe.isDragging ? prioritySwipe.offset * 0.032 : 0;
+                      const frontTransform = isFront
+                        ? `translate3d(${frontTx}px, 0, 0) rotate(${frontRot}deg)`
+                        : `translate3d(0, ${yShift}px, 0) scale(${scale})`;
                       return (
                         <button
                           key={item.id}
                           type="button"
+                          {...(isFront ? prioritySwipeBind : {})}
                           onClick={() => {
                             if (isFront) {
+                              if (shouldSuppressPriorityClick()) return;
                               onSelectTask(item);
                             } else {
                               setStackIndex((safeIdx + offset) % deck.length);
                             }
                           }}
                           style={{
-                            transform: `translateY(${yShift}px) scale(${scale})`,
+                            touchAction: isFront ? 'pan-y' : undefined,
+                            transform: frontTransform,
+                            transition: isFront && prioritySwipe.isDragging ? 'none' : undefined,
                             zIndex: visibleCount - offset,
-                            opacity: isFront ? 1 : offset === 1 ? 0.92 : 0.8
+                            opacity: isFront ? Math.max(0.84, 1 - dragProg * 0.14) : offset === 1 ? 0.92 + dragProg * 0.08 : 0.8 + dragProg * 0.12
                           }}
-                          className={`nb-peek-card flex w-full flex-col gap-2.5 rounded-[14px] border-2 border-light-outline p-4 text-left dark:border-dark-outline ${
+                          className={`nb-peek-card flex w-full select-none flex-col gap-2.5 rounded-[14px] border-2 border-light-outline p-4 text-left dark:border-dark-outline ${
                             isFront
-                              ? 'relative bg-light-accent-soft nb-shadow-md dark:bg-dark-accent-soft'
+                              ? 'relative cursor-grab bg-light-accent-soft nb-shadow-md active:cursor-grabbing dark:bg-dark-accent-soft'
                               : 'absolute inset-x-0 top-1 bg-light-surface-variant nb-shadow-sm dark:bg-dark-surface-variant'
                           }`}
                         >
+                          {isFront && prioritySwipe.isDragging && prioritySwipe.direction && (
+                            <span
+                              className={`pointer-events-none absolute right-3 top-2.5 z-10 rounded-full border-2 border-light-outline px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-wide nb-shadow-sm ${
+                                prioritySwipe.direction === 'left'
+                                  ? 'bg-light-primary text-accent'
+                                  : 'bg-accent text-on-accent'
+                              }`}
+                            >
+                              {prioritySwipe.direction === 'left' ? '← Berikutnya' : 'Sebelumnya →'}
+                            </span>
+                          )}
                           <div className="flex items-center justify-between gap-2">
                             <span className="inline-flex items-center gap-2">
                               <span className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-light-outline bg-light-primary font-mono text-[11px] font-bold text-accent">
@@ -547,9 +589,23 @@ export const NotionHeroOverview: React.FC<NotionHeroOverviewProps> = ({
                     })}
                   </div>
                   <div className="flex items-center justify-between gap-2 pt-1">
-                    <span className="tabular-nums font-mono text-[11px] font-semibold text-light-helper dark:text-dark-helper">
-                      Kartu {safeIdx + 1} dari {deck.length} prioritas terdekat • Klik kartu depan untuk edit
-                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="tabular-nums font-mono text-[11px] font-semibold text-light-helper dark:text-dark-helper">
+                        Kartu {safeIdx + 1}/{deck.length} • Geser kartu atau klik untuk edit
+                      </span>
+                      <div className="flex items-center gap-1" aria-hidden="true">
+                        {deck.map((dItem, dIdx) => (
+                          <span
+                            key={dItem.id}
+                            className={`h-1.5 rounded-full transition-all duration-200 ${
+                              dIdx === safeIdx
+                                ? 'w-4 bg-light-primary dark:bg-accent'
+                                : 'w-1.5 bg-light-outline/25 dark:bg-dark-outline'
+                            }`}
+                          />
+                        ))}
+                      </div>
+                    </div>
                     <div className="flex items-center gap-1.5">
                       <button
                         type="button"
@@ -777,6 +833,89 @@ type VisibleColumns = {
   prioritas: boolean;
 };
 
+interface SwipeableMobileTaskRowProps {
+  task: TaskRecord;
+  onSelect: (task: TaskRecord) => void;
+  onComments?: (task: TaskRecord) => void;
+  children: React.ReactNode;
+}
+
+const SwipeableMobileTaskRow: React.FC<SwipeableMobileTaskRowProps> = ({
+  task,
+  onSelect,
+  onComments,
+  children
+}) => {
+  const { state: drag, bind, shouldSuppressClick } = useSwipeDrag({
+    axis: 'x',
+    threshold: 70,
+    velocityThreshold: 0.45,
+    maxOffset: 120,
+    allowPositive: true,
+    allowNegative: Boolean(onComments),
+    onSwipeRight: () => onSelect(task),
+    onSwipeLeft: () => onComments?.(task)
+  });
+
+  const tx = drag.isDragging ? drag.offset : 0;
+
+  return (
+    <div className="relative overflow-hidden bg-light-surface dark:bg-dark-surface">
+      {/* Swipe Reveal Underlay */}
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-0 flex items-center justify-between px-4 transition-opacity duration-150 ${
+          drag.isDragging ? 'opacity-100' : 'opacity-0'
+        }`}
+      >
+        <div
+          className={`inline-flex items-center gap-1.5 rounded-full border-2 border-light-outline bg-accent px-3 py-1 text-xs font-extrabold text-on-accent nb-shadow-sm transition-transform ${
+            drag.direction === 'right' ? 'scale-100' : 'scale-90 opacity-40'
+          }`}
+        >
+          <ArrowRight className="h-3.5 w-3.5" />
+          <span>Detail Tugas</span>
+        </div>
+        {onComments && (
+          <div
+            className={`inline-flex items-center gap-1.5 rounded-full border-2 border-light-outline bg-light-primary px-3 py-1 text-xs font-extrabold text-accent nb-shadow-sm transition-transform dark:bg-dark-forest ${
+              drag.direction === 'left' ? 'scale-100' : 'scale-90 opacity-40'
+            }`}
+          >
+            <MessageSquare className="h-3.5 w-3.5" />
+            <span>Komentar</span>
+          </div>
+        )}
+      </div>
+
+      {/* Foreground Card */}
+      <div
+        {...bind}
+        role="button"
+        tabIndex={0}
+        onClick={() => {
+          if (shouldSuppressClick()) return;
+          onSelect(task);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onSelect(task);
+          }
+        }}
+        style={{
+          touchAction: 'pan-y',
+          transform: `translate3d(${tx}px, 0, 0)`,
+          transition: drag.isDragging ? 'none' : 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)'
+        }}
+        className="relative flex cursor-pointer select-none flex-col gap-2.5 bg-light-surface p-4 text-left hover:bg-light-accent-soft/40 dark:bg-dark-surface dark:hover:bg-dark-accent-soft/30"
+      >
+        {children}
+      </div>
+    </div>
+  );
+};
+
 export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
   user,
   tasks,
@@ -795,6 +934,26 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
   const [viewMode, setViewMode] = useState<TrackerViewMode>(initialViewMode);
   const [kanbanDensity, setKanbanDensity] = useState<'compact' | 'detail'>('compact');
   const [mobileKanbanCol, setMobileKanbanCol] = useState<'TODO' | 'IN_PROGRESS' | 'IN_REVIEW' | 'DONE'>('IN_PROGRESS');
+  const kanbanColOrder: Array<'TODO' | 'IN_PROGRESS' | 'IN_REVIEW' | 'DONE'> = ['TODO', 'IN_PROGRESS', 'IN_REVIEW', 'DONE'];
+  const { state: kanbanSwipe, bind: kanbanSwipeBind } = useSwipeDrag({
+    axis: 'x',
+    threshold: 64,
+    velocityThreshold: 0.42,
+    maxOffset: 110,
+    disabled: viewMode !== 'kanban',
+    onSwipeLeft: () => {
+      setMobileKanbanCol((curr) => {
+        const idx = kanbanColOrder.indexOf(curr);
+        return kanbanColOrder[Math.min(kanbanColOrder.length - 1, idx + 1)];
+      });
+    },
+    onSwipeRight: () => {
+      setMobileKanbanCol((curr) => {
+        const idx = kanbanColOrder.indexOf(curr);
+        return kanbanColOrder[Math.max(0, idx - 1)];
+      });
+    }
+  });
   const canLeaderApprove = user.role === 'LEAD' || user.role === 'ADMIN';
   const [movingTaskId, setMovingTaskId] = useState<string | null>(null);
   const [colBarOpen, setColBarOpen] = useState(false);
@@ -1676,18 +1835,11 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
                 const autoPrio = computeAutoPriority(t);
                 const docsUrl = String(t.gdocs_url || '').trim() || extractGoogleDocsUrl(t.description);
                 return (
-                  <div
+                  <SwipeableMobileTaskRow
                     key={t.id}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => onSelectTask(t)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        onSelectTask(t);
-                      }
-                    }}
-                    className="flex cursor-pointer flex-col gap-2.5 p-4 text-left hover:bg-light-accent-soft/40 dark:hover:bg-dark-accent-soft/30"
+                    task={t}
+                    onSelect={onSelectTask}
+                    onComments={onOpenTaskComments}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
@@ -1763,7 +1915,7 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
                         {formatDateOnly(t.due_date || t.tanggal_digunakan)}
                       </span>
                     </div>
-                  </div>
+                  </SwipeableMobileTaskRow>
                 );
               })
             )}
@@ -1826,7 +1978,13 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
           </div>
 
           <section
+            {...kanbanSwipeBind}
             aria-label="Papan Kanban Task Tracker"
+            style={{
+              touchAction: 'pan-y',
+              transform: kanbanSwipe.isDragging ? `translate3d(${kanbanSwipe.offset * 0.25}px, 0, 0)` : undefined,
+              transition: kanbanSwipe.isDragging ? 'none' : 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1)'
+            }}
             className="grid grid-cols-1 items-start gap-3 md:grid-cols-2 xl:grid-cols-4"
           >
             {KANBAN_COLUMNS.map((col) => {

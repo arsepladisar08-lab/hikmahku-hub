@@ -1,7 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bookmark,
+  ChevronLeft,
+  ChevronRight,
   Coffee,
+  Layers,
+  LayoutGrid,
   Heart,
   Image as ImageIcon,
   Loader2,
@@ -15,6 +19,7 @@ import {
   X
 } from 'lucide-react';
 import { callGas, isEnvelopeOk } from '../lib/gasClient';
+import { useSwipeDrag } from '../hooks/useSwipeGesture';
 import {
   CURATED_INSPIRATION_SEEDS,
   deriveInspirationBoard,
@@ -104,6 +109,8 @@ export const InspirationBoard: React.FC<InspirationBoardProps> = ({
   onNotify
 }) => {
   const [filter, setFilter] = useState<'Semua' | InspirationCategory>('Semua');
+  const [boardMode, setBoardMode] = useState<'grid' | 'deck'>('grid');
+  const [deckIdx, setDeckIdx] = useState(0);
   const [savedIds, setSavedIds] = useState<Record<string, boolean>>({});
   const [optimisticEvents, setOptimisticEvents] = useState<ParsedInspoEvent[]>([]);
   const [composerOpen, setComposerOpen] = useState(false);
@@ -175,6 +182,24 @@ export const InspirationBoard: React.FC<InspirationBoardProps> = ({
     if (filter === 'Semua') return snapshot.items;
     return snapshot.items.filter((item) => item.category === filter);
   }, [snapshot.items, filter]);
+
+  const safeDeckIdx = visibleItems.length > 0 ? deckIdx % visibleItems.length : 0;
+  const activeDeckItem = visibleItems[safeDeckIdx] || null;
+
+  const { state: deckSwipe, bind: deckSwipeBind } = useSwipeDrag({
+    axis: 'x',
+    threshold: 68,
+    velocityThreshold: 0.42,
+    maxOffset: 220,
+    disabled: boardMode !== 'deck' || visibleItems.length <= 1,
+    onSwipeLeft: () => setDeckIdx((i) => (i + 1) % Math.max(1, visibleItems.length)),
+    onSwipeRight: () => {
+      if (activeDeckItem && !activeDeckItem.likedByMe) {
+        void handleToggleLike(activeDeckItem);
+      }
+      setDeckIdx((i) => (i + 1) % Math.max(1, visibleItems.length));
+    }
+  });
 
   const emitLiveEvent = useCallback((ev: ParsedInspoEvent, label: string) => {
     setOptimisticEvents((prev) => [...prev, ev]);
@@ -389,6 +414,41 @@ export const InspirationBoard: React.FC<InspirationBoardProps> = ({
             })}
           </div>
 
+          {visibleItems.length > 1 && (
+            <div
+              role="group"
+              aria-label="Mode tampilan Papan Inspirasi"
+              className="inline-flex items-center gap-0.5 rounded-full border-2 border-light-outline bg-light-surface-variant p-0.5 dark:border-dark-outline dark:bg-dark-surface-variant"
+            >
+              <button
+                type="button"
+                aria-pressed={boardMode === 'deck'}
+                onClick={() => setBoardMode('deck')}
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                  boardMode === 'deck'
+                    ? 'bg-light-primary text-accent dark:bg-dark-forest'
+                    : 'text-light-helper dark:text-dark-helper'
+                }`}
+              >
+                <Layers className="h-3 w-3" aria-hidden="true" />
+                <span>Tumpukan</span>
+              </button>
+              <button
+                type="button"
+                aria-pressed={boardMode === 'grid'}
+                onClick={() => setBoardMode('grid')}
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                  boardMode === 'grid'
+                    ? 'bg-light-primary text-accent dark:bg-dark-forest'
+                    : 'text-light-helper dark:text-dark-helper'
+                }`}
+              >
+                <LayoutGrid className="h-3 w-3" aria-hidden="true" />
+                <span>Grid</span>
+              </button>
+            </div>
+          )}
+
           <button
             type="button"
             onClick={() => setComposerOpen((v) => !v)}
@@ -530,6 +590,131 @@ export const InspirationBoard: React.FC<InspirationBoardProps> = ({
             Belum ada kartu pada kategori &ldquo;{filter}&rdquo;. Klik &ldquo;Ikut Meramaikan&rdquo; untuk menambahkan!
           </p>
         </div>
+      ) : boardMode === 'deck' && visibleItems.length > 0 ? (
+        (() => {
+          const visibleCount = Math.min(3, visibleItems.length);
+          const layers = Array.from({ length: visibleCount }, (_, offset) => ({
+            item: visibleItems[(safeDeckIdx + offset) % visibleItems.length],
+            offset
+          })).reverse();
+
+          return (
+            <div className="mx-auto flex w-full max-w-xl flex-col gap-3">
+              <div className="relative min-h-[210px] pb-7 pt-1">
+                {layers.map(({ item, offset }) => {
+                  const isFront = offset === 0;
+                  const toneStyles = getCardToneClasses(item.tone);
+                  const isSaved = Boolean(savedIds[item.id]);
+                  const dragProg = deckSwipe.isDragging ? deckSwipe.progress : 0;
+                  const yShift = isFront ? 0 : Math.max(0, offset * 13 - dragProg * 8);
+                  const scale = isFront ? 1 : Math.min(1, 1 - offset * 0.04 + dragProg * 0.03);
+                  const frontTx = isFront && deckSwipe.isDragging ? deckSwipe.offset : 0;
+                  const frontRot = isFront && deckSwipe.isDragging ? deckSwipe.offset * 0.038 : 0;
+
+                  return (
+                    <article
+                      key={item.id}
+                      {...(isFront ? deckSwipeBind : {})}
+                      style={{
+                        touchAction: isFront ? 'pan-y' : undefined,
+                        transform: isFront
+                          ? `translate3d(${frontTx}px, 0, 0) rotate(${frontRot}deg)`
+                          : `translate3d(0, ${yShift}px, 0) scale(${scale})`,
+                        transition: isFront && deckSwipe.isDragging ? 'none' : undefined,
+                        zIndex: visibleCount - offset,
+                        opacity: isFront ? 1 : offset === 1 ? 0.9 + dragProg * 0.1 : 0.78 + dragProg * 0.12
+                      }}
+                      className={`nb-peek-card flex w-full select-none flex-col justify-between gap-3 rounded-[18px] border-2 border-light-outline p-5 dark:border-dark-outline ${toneStyles.card} ${
+                        isFront
+                          ? 'relative cursor-grab nb-shadow-md active:cursor-grabbing'
+                          : 'pointer-events-none absolute inset-x-0 top-1 nb-shadow-sm'
+                      }`}
+                    >
+                      {isFront && deckSwipe.isDragging && deckSwipe.direction && (
+                        <span
+                          className={`pointer-events-none absolute right-4 top-3 z-10 rounded-full border-2 border-light-outline px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-wide nb-shadow-sm ${
+                            deckSwipe.direction === 'right'
+                              ? 'bg-rose-500 text-white'
+                              : 'bg-light-primary text-accent'
+                          }`}
+                        >
+                          {deckSwipe.direction === 'right' ? 'Suka ❤️ →' : '← Berikutnya'}
+                        </span>
+                      )}
+
+                      <div className="flex flex-col gap-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${toneStyles.badge}`}>
+                            {categoryIcon(item.category)}
+                            <span>{item.badge}</span>
+                          </span>
+                          <span className={`font-mono text-[10px] font-bold uppercase ${toneStyles.meta}`}>
+                            {item.isUserContributed ? item.author_name : item.category}
+                          </span>
+                        </div>
+                        <h3 className="font-display text-lg font-bold leading-snug">{item.title}</h3>
+                        <p className={`text-sm leading-relaxed ${toneStyles.body}`}>{item.body}</p>
+                      </div>
+
+                      <footer className="flex items-center justify-between gap-2 border-t border-current/15 pt-3">
+                        <span className={`truncate text-[11px] font-semibold ${toneStyles.meta}`}>{item.subtitle}</span>
+                        <div className="flex shrink-0 items-center gap-1.5" data-no-swipe="true">
+                          <button
+                            type="button"
+                            onClick={() => void handleToggleLike(item)}
+                            className={`inline-flex min-h-[32px] items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-bold transition-all ${
+                              item.likedByMe
+                                ? 'border-light-outline bg-rose-500 text-white nb-shadow-sm'
+                                : 'border-current/25 bg-white/75 text-[#0E2A1E] hover:bg-white'
+                            }`}
+                          >
+                            <Heart className={`h-3.5 w-3.5 ${item.likedByMe ? 'fill-current' : ''}`} />
+                            <span className="tabular-nums font-mono">{item.likesCount}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setSavedIds((prev) => ({ ...prev, [item.id]: !prev[item.id] }))}
+                            className={`inline-flex h-8 w-8 items-center justify-center rounded-full border transition-colors ${
+                              isSaved
+                                ? 'border-light-outline bg-[#0E2A1E] text-accent'
+                                : 'border-current/25 bg-white/75 text-[#0E2A1E] hover:bg-white'
+                            }`}
+                          >
+                            <Bookmark className={`h-3.5 w-3.5 ${isSaved ? 'fill-current' : ''}`} />
+                          </button>
+                        </div>
+                      </footer>
+                    </article>
+                  );
+                })}
+              </div>
+
+              <div className="flex items-center justify-between gap-2">
+                <span className="tabular-nums font-mono text-[11px] font-semibold text-light-helper dark:text-dark-helper">
+                  Kartu {safeDeckIdx + 1}/{visibleItems.length} • Geser kanan untuk Suka, kiri untuk lanjut
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    aria-label="Kartu inspirasi sebelumnya"
+                    onClick={() => setDeckIdx((i) => (i - 1 + visibleItems.length) % visibleItems.length)}
+                    className="nb-press flex h-8 w-8 items-center justify-center rounded-full border-2 border-light-outline bg-light-surface text-light-on-surface nb-shadow-sm dark:border-dark-outline dark:bg-dark-surface dark:text-dark-on-surface"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Kartu inspirasi berikutnya"
+                    onClick={() => setDeckIdx((i) => (i + 1) % visibleItems.length)}
+                    className="nb-press flex h-8 w-8 items-center justify-center rounded-full border-2 border-light-outline bg-light-surface text-light-on-surface nb-shadow-sm dark:border-dark-outline dark:bg-dark-surface dark:text-dark-on-surface"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+        })()
       ) : (
         <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 xl:grid-cols-3">
           {visibleItems.map((item) => {

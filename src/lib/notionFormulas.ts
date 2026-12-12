@@ -53,19 +53,35 @@ const ACTIVE_PRODUCTION_STAGES = new Set([
 ]);
 
 /**
+ * Normalizes a document URL pasted by a user (trims whitespace, adds https:// if omitted
+ * for common domains, upgrades http:// to https:// for Google Docs/Drive).
+ */
+export function normalizeDocUrl(rawUrl?: string | null): string {
+  let u = String(rawUrl || '').trim();
+  if (!u) return '';
+  if (/^(?:docs|drive)\.google\.com\//i.test(u)) {
+    u = 'https://' + u;
+  } else if (/^http:\/\/(?:docs|drive)\.google\.com\//i.test(u)) {
+    u = 'https://' + u.slice(7);
+  }
+  if (!/^https?:\/\//i.test(u)) return '';
+  return u.replace(/[.,;!?]+$/, '');
+}
+
+/**
  * Extracts the first Google Docs/Drive document URL from task description or notes.
  */
 export function extractGoogleDocsUrl(text?: string | null): string {
   const raw = String(text || '');
-  const match = raw.match(/https?:\/\/(?:docs|drive)\.google\.com\/[^\s<>"')\]]+/i);
-  return match ? match[0].replace(/[.,;!?]+$/, '') : '';
+  const match = raw.match(/(?:https?:\/\/)?(?:docs|drive)\.google\.com\/[^\s<>"')\]]+/i);
+  return match ? normalizeDocUrl(match[0]) : '';
 }
 
 /**
  * Converts a Google Docs, Sheets, Slides, or Google Drive file URL into an embeddable /preview URL.
  */
 export function toDocumentPreviewUrl(rawUrl?: string | null): string {
-  const u = String(rawUrl || '').trim();
+  const u = normalizeDocUrl(rawUrl);
   if (!u) return '';
   if (u.startsWith('https://docs.google.com/')) {
     if (/\/preview(?:\?.*)?$/.test(u)) return u;

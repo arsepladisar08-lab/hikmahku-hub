@@ -14,6 +14,7 @@ import {
   FileText,
   Link2,
   Maximize2,
+  Check,
   ShieldCheck,
   Layers,
   X
@@ -24,6 +25,7 @@ import {
   computeAutoPriority,
   computeNotionTaskMetrics,
   extractGoogleDocsUrl,
+  normalizeDocUrl,
   formatDateOnly,
   toDocumentPreviewUrl,
   getOfficialProjectIdForJenis,
@@ -39,6 +41,7 @@ import {
   ENUMS,
   TASK_STATUS_LABELS,
   type ActivityCommentRecord,
+  type DocumentRecord,
   type AllowlistMember,
   type JenisTugas,
   type ProjectRecord,
@@ -620,6 +623,8 @@ const NotionWorkflowPanel: React.FC<NotionWorkflowPanelProps> = ({
  * ============================================================================ */
 
 interface KanbanBoardViewProps extends SharedWorkspaceProps {
+  documents?: DocumentRecord[];
+  onForceRefreshDocs?: () => Promise<void>;
   selectedProjectId: string;
   onSelectProject: (id: string) => void;
   autoOpenCreate?: boolean;
@@ -635,6 +640,8 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
   user,
   projects,
   tasks,
+  documents = [],
+  onForceRefreshDocs,
   activity,
   team,
   selectedProjectId,
@@ -663,6 +670,7 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
   const [activeTaskId, setActiveTaskId] = useState<string | null>(null);
   const [commentTaskId, setCommentTaskId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [savingDocLink, setSavingDocLink] = useState(false);
 
   // Create task form (Synchronized with Production Flow)
   const [newAssignee, setNewAssignee] = useState(user.email);
@@ -812,8 +820,24 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
   );
 
   const activeTaskDocsUrl = useMemo(
-    () => editGdocsUrl.trim() || String(activeTask?.gdocs_url || '').trim() || extractGoogleDocsUrl(editDesc || activeTask?.description),
+    () =>
+      normalizeDocUrl(editGdocsUrl) ||
+      normalizeDocUrl(activeTask?.gdocs_url) ||
+      extractGoogleDocsUrl(editDesc || activeTask?.description),
     [editGdocsUrl, activeTask?.gdocs_url, editDesc, activeTask?.description]
+  );
+  const savedTaskDocsUrl = useMemo(
+    () => normalizeDocUrl(activeTask?.gdocs_url) || extractGoogleDocsUrl(activeTask?.description),
+    [activeTask?.gdocs_url, activeTask?.description]
+  );
+  const isDocLinkSyncedInDocs = useMemo(() => {
+    if (!activeTaskDocsUrl) return false;
+    const norm = activeTaskDocsUrl.toLowerCase();
+    return documents.some((d) => !d.is_archived && normalizeDocUrl(d.gdocs_url).toLowerCase() === norm);
+  }, [activeTaskDocsUrl, documents]);
+  const isDocLinkDirty = useMemo(
+    () => normalizeDocUrl(editGdocsUrl) !== savedTaskDocsUrl,
+    [editGdocsUrl, savedTaskDocsUrl]
   );
   const activeTaskPreviewUrl = useMemo(() => toDocumentPreviewUrl(activeTaskDocsUrl), [activeTaskDocsUrl]);
 
@@ -989,6 +1013,110 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
     setEditRevisi((prev) => Math.max(0, Number(prev || 0)) + 1);
   }
 
+  async function ensureTaskDocSyncedToDocuments(
+    taskInfo: {
+      project_id: string;
+      task_key?: string;
+      title: string;
+      jenis_tugas?: string;
+      sub_project?: string;
+    },
+    rawDocUrl: string,
+    backendSyncedDoc?: DocumentRecord | null
+  ): Promise<boolean> {
+    const cleanUrl = normalizeDocUrl(rawDocUrl);
+    if (!cleanUrl) return false;
+    if (backendSyncedDoc?.id) {
+      await onForceRefreshDocs?.();
+      return true;
+    }
+    const normTarget = cleanUrl.toLowerCase();
+    let pool = documents;
+    if (pool.length === 0) {
+      const listRes = await callGas<{ items?: DocumentRecord[] }>('docs.list', {});
+      if (isEnvelopeOk(listRes) && Array.isArray(listRes.data?.items)) {
+        pool = listRes.data.items;
+      }
+    }
+    const alreadyExists = pool.some(
+      (d) => !d.is_archived && normalizeDocUrl(d.gdocs_url).toLowerCase() === normTarget
+    );
+    if (alreadyExists) {
+      await onForceRefreshDocs?.();
+      return true;
+    }
+    const targetProject = taskInfo.project_id || projects[0]?.id || 'PRJ-NOTION-ANIM';
+    const tags = [taskInfo.task_key, taskInfo.jenis_tugas, taskInfo.sub_project].filter(Boolean).join(', ');
+    const createDocRes = await callGas<{ item?: DocumentRecord }>('docs.create', {
+      project_id: targetProject,
+      title: taskInfo.title || 'Dokumen Tugas',
+      category: taskInfo.jenis_tugas || 'Tugas',
+      gdocs_url: cleanUrl,
+      tags,
+      status: 'PUBLISHED',
+      content_markdown: `Dokumen terhubung otomatis dari tugas ${taskInfo.task_key || ''} — ${taskInfo.title}`.trim()
+    });
+    if (isEnvelopeOk(createDocRes)) {
+      await onForceRefreshDocs?.();
+      return true;
+    }
+    return false;
+  }
+
+  async function handleQuickSaveDocLink() {
+    if (!activeTask || savingDocLink || saving) return;
+    const rawInput = editGdocsUrl.trim();
+    const cleanDocUrl = rawInput ? normalizeDocUrl(rawInput) : '';
+    if (rawInput && !cleanDocUrl) {
+      onNotify({
+        variant: 'warning',
+        title: 'Format link belum valid',
+        description: 'Pastikan link diawali https:// (mis. https://docs.google.com/...)'
+      });
+      return;
+    }
+    setSavingDocLink(true);
+    try {
+      const res = await callGas<{ item?: TaskRecord; syncedDoc?: DocumentRecord | null; latestRecord?: TaskRecord }>(
+        'tasks.update',
+        {
+          id: activeTask.id,
+          expected_updated_at: activeTask.updated_at,
+          gdocs_url: cleanDocUrl
+        }
+      );
+      if (isEnvelopeOk(res)) {
+        setEditGdocsUrl(cleanDocUrl);
+        let synced = false;
+        if (cleanDocUrl) {
+          synced = await ensureTaskDocSyncedToDocuments(
+            {
+              project_id: activeTask.project_id,
+              task_key: activeTask.task_key,
+              title: editTitle.trim() || activeTask.title,
+              jenis_tugas: editJenisTugas || activeTask.jenis_tugas,
+              sub_project: editSubProject.trim() || activeTask.sub_project
+            },
+            cleanDocUrl,
+            res.data?.syncedDoc
+          );
+        }
+        await onRefreshAll();
+        onNotify({
+          variant: 'success',
+          title: cleanDocUrl ? 'Link dokumen tersimpan permanen' : 'Link dokumen dihapus',
+          description: synced ? 'Otomatis masuk ke halaman Dokumen & siap dipratinjau.' : undefined
+        });
+      } else if (res.code === 'CONFLICT') {
+        onConflict(`Tugas ${activeTask.task_key}`, res.message, (res.data as { latestRecord?: TaskRecord })?.latestRecord?.updated_at);
+      } else {
+        onNotify({ variant: 'error', title: 'Gagal menyimpan link dokumen', description: res.message });
+      }
+    } finally {
+      setSavingDocLink(false);
+    }
+  }
+
   async function handleCreateTask(e: React.FormEvent) {
     e.preventDefault();
     if (saving || !newTitle.trim()) return;
@@ -1000,7 +1128,8 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
         ? officialProjectId
         : activeProject?.id || officialProjectId;
 
-      const res = await callGas('tasks.create', {
+      const cleanNewDocUrl = normalizeDocUrl(newGdocsUrl) || extractGoogleDocsUrl(newDesc);
+      const res = await callGas<{ item?: TaskRecord; syncedDoc?: DocumentRecord | null }>('tasks.create', {
         project_id: targetProjectId,
         title: newTitle.trim(),
         description: newDesc.trim(),
@@ -1024,16 +1153,31 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
         tahap_berikutnya: newTaskMetrics.tahap_berikutnya,
         validasi_status: newTaskMetrics.validasi_status,
         peringatan_deadline: newTaskMetrics.peringatan_deadline,
-        gdocs_url: newGdocsUrl.trim() || extractGoogleDocsUrl(newDesc)
+        gdocs_url: cleanNewDocUrl
       });
       if (isEnvelopeOk(res)) {
+        if (cleanNewDocUrl) {
+          await ensureTaskDocSyncedToDocuments(
+            {
+              project_id: res.data?.item?.project_id || targetProjectId,
+              task_key: res.data?.item?.task_key,
+              title: newTitle.trim(),
+              jenis_tugas: newJenisTugas,
+              sub_project: newSubProject.trim()
+            },
+            cleanNewDocUrl,
+            res.data?.syncedDoc
+          );
+        }
         setCreateOpen(false);
         onConsumeAutoOpenCreate?.();
         resetCreateForm();
         onNotify({
           variant: 'success',
           title: 'Tugas baru berhasil disimpan',
-          description: `Prioritas ${newAutoPriority} • Kanban ${TASK_STATUS_LABELS[newAutoStatus]}`
+          description: cleanNewDocUrl
+            ? `Prioritas ${newAutoPriority} • Link dokumen otomatis masuk ke halaman Dokumen`
+            : `Prioritas ${newAutoPriority} • Kanban ${TASK_STATUS_LABELS[newAutoStatus]}`
         });
         await onRefreshAll();
       } else {
@@ -1070,9 +1214,18 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
         ? editDueDate
         : (editTaskMetrics.computed_due_date || editDueDate);
       const effectiveRule = editDueManual && editDueDate ? 'MANUAL' : 'CUSTOM_SLA';
-      const cleanDocUrl = editGdocsUrl.trim();
+      const rawDocInput = editGdocsUrl.trim();
+      const cleanDocUrl = rawDocInput ? normalizeDocUrl(rawDocInput) : extractGoogleDocsUrl(editDesc);
+      if (rawDocInput && !cleanDocUrl) {
+        onNotify({
+          variant: 'warning',
+          title: 'Format link dokumen belum valid',
+          description: 'Awali link dengan https:// (mis. https://docs.google.com/...)'
+        });
+        return;
+      }
 
-      const res = await callGas<{ item?: TaskRecord; latestRecord?: TaskRecord }>('tasks.update', {
+      const res = await callGas<{ item?: TaskRecord; syncedDoc?: DocumentRecord | null; latestRecord?: TaskRecord }>('tasks.update', {
         id: activeTask.id,
         expected_updated_at: activeTask.updated_at,
         title: editTitle.trim(),
@@ -1109,12 +1262,28 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
             status: editAutoStatus
           });
         }
+        let docSynced = false;
+        if (cleanDocUrl) {
+          docSynced = await ensureTaskDocSyncedToDocuments(
+            {
+              project_id: activeTask.project_id,
+              task_key: activeTask.task_key,
+              title: editTitle.trim(),
+              jenis_tugas: editJenisTugas,
+              sub_project: editSubProject.trim()
+            },
+            cleanDocUrl,
+            res.data?.syncedDoc
+          );
+        }
         setActiveTaskId(null);
         onConsumeInitialActiveTask?.();
         onNotify({
           variant: 'success',
           title: `Alur produksi ${activeTask.task_key} diperbarui`,
-          description: `Prioritas ${editAutoPriority} • Kanban ${TASK_STATUS_LABELS[editAutoStatus]}`
+          description: docSynced
+            ? `Tersimpan & link dokumen otomatis masuk ke halaman Dokumen`
+            : `Prioritas ${editAutoPriority} • Kanban ${TASK_STATUS_LABELS[editAutoStatus]}`
         });
         await onRefreshAll();
       } else if (res.code === 'CONFLICT') {
@@ -1794,21 +1963,42 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
                   <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Link Dokumen Tugas</span>
                 </label>
-                <span className="text-[10px] font-semibold" style={{ color: 'var(--text-helper)' }}>
-                  Otomatis masuk ke halaman Dokumen
-                </span>
+                {isDocLinkDirty ? (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-light-outline bg-light-warning-soft px-2 py-0.5 text-[10px] font-bold text-light-on-warning-soft dark:border-dark-outline dark:bg-dark-warning-soft dark:text-dark-on-warning-soft">
+                    Belum disimpan
+                  </span>
+                ) : activeTaskDocsUrl ? (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-light-outline bg-light-success-soft px-2 py-0.5 text-[10px] font-bold text-light-on-success-soft dark:border-dark-outline dark:bg-dark-success-soft dark:text-dark-on-success-soft">
+                    <Check className="h-3 w-3" aria-hidden="true" />
+                    <span>{isDocLinkSyncedInDocs ? 'Tersimpan & di Dokumen' : 'Tersimpan permanen'}</span>
+                  </span>
+                ) : (
+                  <span className="text-[10px] font-semibold" style={{ color: 'var(--text-helper)' }}>
+                    Otomatis masuk ke halaman Dokumen
+                  </span>
+                )}
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
                 <input
                   id="edit-task-gdocs"
-                  type="url"
+                  type="text"
+                  inputMode="url"
                   value={editGdocsUrl}
                   onChange={(e) => setEditGdocsUrl(e.target.value)}
                   placeholder="https://docs.google.com/document/d/.../edit atau link Google Drive"
                   className="min-h-[38px] min-w-[200px] flex-1 rounded-[10px] border-2 px-3 font-mono text-xs"
                   style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
                 />
+                <button
+                  type="button"
+                  disabled={savingDocLink || saving || (!isDocLinkDirty && isDocLinkSyncedInDocs)}
+                  onClick={() => void handleQuickSaveDocLink()}
+                  className="nb-press inline-flex min-h-[38px] items-center gap-1.5 rounded-full border-2 border-light-outline bg-accent px-3.5 text-xs font-bold text-on-accent nb-shadow-sm disabled:opacity-50 dark:border-dark-outline"
+                >
+                  {savingDocLink ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
+                  <span>{isDocLinkDirty ? 'Simpan Link' : 'Sinkronkan'}</span>
+                </button>
                 {activeTaskPreviewUrl && (
                   <button
                     type="button"

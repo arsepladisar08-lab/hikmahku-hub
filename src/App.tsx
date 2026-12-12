@@ -437,17 +437,21 @@ export default function App() {
     }
   }, []);
 
+  const refreshDocsOnly = useCallback(async () => {
+    if (!getSessionToken()) return;
+    const res = await callGas<{ items: DocumentRecord[] }>('docs.list', {});
+    if (isEnvelopeOk(res)) {
+      setDocuments(res.data.items || []);
+      docsLoadedRef.current = true;
+      setDocsLoaded(true);
+    }
+  }, []);
+
   // Lazy load Docs & Activity only when user opens those tabs
   useEffect(() => {
     if (!user || !getSessionToken()) return;
-    if (activeTab === 'docs' && !docsLoaded) {
-      void callGas<{ items: DocumentRecord[] }>('docs.list', {}).then((res) => {
-        if (isEnvelopeOk(res)) {
-          setDocuments(res.data.items || []);
-          docsLoadedRef.current = true;
-          setDocsLoaded(true);
-        }
-      });
+    if (activeTab === 'docs') {
+      void refreshDocsOnly();
     }
     if (
       (activeTab === 'activity' || activeTab === 'overview' || activeTab === 'tracker' || activeTab === 'docs') &&
@@ -461,7 +465,7 @@ export default function App() {
         }
       });
     }
-  }, [activeTab, user, docsLoaded, activityLoaded]);
+  }, [activeTab, user, docsLoaded, activityLoaded, refreshDocsOnly]);
 
   useEffect(() => {
     if (!user || !getSessionToken()) return;
@@ -529,7 +533,7 @@ export default function App() {
       handleConflict(
         task.title,
         res.message,
-        (res.data as { latest_updated_at?: string } | null)?.latest_updated_at
+        (res.data as { latestRecord?: TaskRecord; latest_updated_at?: string } | null)?.latestRecord?.updated_at || (res.data as { latest_updated_at?: string } | null)?.latest_updated_at
       );
     } else {
       notify({ variant: 'error', title: 'Gagal memindahkan tugas', description: res.message });
@@ -562,7 +566,8 @@ export default function App() {
       progress_pct: rev.progress_pct,
       tahap_berikutnya: rev.tahap_berikutnya,
       validasi_status: rev.validasi_status,
-      peringatan_deadline: rev.peringatan_deadline
+      peringatan_deadline: rev.peringatan_deadline,
+      gdocs_url: task.gdocs_url || ''
     });
     if (isEnvelopeOk(res)) {
       const updated = res.data?.item;
@@ -709,22 +714,25 @@ export default function App() {
 
   return (
     <div className="flex min-h-screen flex-col bg-light-background text-light-on-background transition-colors duration-300 dark:bg-dark-background dark:text-dark-on-background">
-      {/* ==================== DESKTOP SLIM TOP BAR (h-11, Simplified Logo-as-Menu) ==================== */}
-      <header className="sticky top-0 z-30 hidden h-11 w-full items-center justify-between border-b-2 border-light-outline bg-light-primary px-4 text-light-on-primary dark:border-dark-outline dark:bg-dark-forest lg:flex">
+      {/* ==================== DESKTOP SLIM INTEGRATED TOP BAR (Aligned to right of full-height Sidebar) ==================== */}
+      <header
+        className={`sticky top-0 z-30 hidden h-12 w-full items-center justify-between border-b-2 border-light-outline bg-light-primary pr-4 text-light-on-primary transition-[padding] duration-200 dark:border-dark-outline dark:bg-dark-forest lg:flex ${
+          sidebarPinned ? 'lg:pl-[272px]' : 'lg:pl-[84px]'
+        }`}
+      >
         <div className="flex items-center gap-2.5">
+          <span className="font-display text-sm font-bold tracking-tight text-white">
+            {navItems.find((n) => n.id === activeTab)?.label || 'Beranda'}
+          </span>
           <button
             type="button"
             onClick={() => setSidebarOpen((v) => !v)}
-            aria-label={sidebarOpen ? 'Sembunyikan menu navigasi' : 'Buka menu navigasi (⌘B)'}
-            aria-expanded={sidebarOpen}
-            title="Menu Navigasi Hikmahku Hub (Ctrl+B / ⌘B)"
-            className="group inline-flex h-8 items-center gap-2 rounded-[10px] border border-white/20 bg-white/10 pl-1 pr-2.5 text-white transition-colors hover:border-accent/80 hover:bg-white/20"
+            aria-label={sidebarExpanded ? 'Sembunyikan menu navigasi' : 'Buka menu navigasi (⌘B)'}
+            aria-expanded={sidebarExpanded}
+            title="Buka / Tutup Sidebar (Ctrl+B / ⌘B)"
+            className="inline-flex h-6 items-center gap-1 rounded-md border border-white/20 bg-white/10 px-1.5 font-mono text-[10px] font-bold text-accent transition-colors hover:border-accent/80 hover:bg-white/20"
           >
-            <span className="flex h-6 w-6 items-center justify-center rounded-[7px] border border-light-outline bg-white text-blue-700 transition-transform group-hover:scale-105">
-              <BrandLogo className="h-4 w-4" color="#1D4ED8" />
-            </span>
-            <span className="font-display text-xs font-bold tracking-tight text-white">Hikmahku Hub</span>
-            <kbd className="rounded bg-black/35 px-1.5 py-0.5 font-mono text-[10px] text-accent">⌘B</kbd>
+            ⌘B
           </button>
 
           {isGuestMode ? (
@@ -853,51 +861,58 @@ export default function App() {
         </div>
       )}
 
-      {/* ==================== DESKTOP MINIMIZED RAIL + HOVER-TO-EXPAND OVERLAY SIDEBAR ==================== */}
+      {/* ==================== DESKTOP FULL-HEIGHT INTEGRATED SIDEBAR (Logo Terintegrasi di Dalam Sidebar) ==================== */}
       <aside
         onMouseEnter={handleSidebarMouseEnter}
         onMouseLeave={handleSidebarMouseLeave}
         aria-label="Sidebar navigasi Hikmahku Hub"
-        className={`nb-sidebar-rail fixed bottom-0 left-0 top-11 z-40 hidden flex-col overflow-hidden border-r-2 border-light-outline bg-light-surface text-light-on-surface dark:border-dark-outline dark:bg-dark-surface dark:text-dark-on-surface lg:flex ${
+        className={`nb-sidebar-rail fixed bottom-0 left-0 top-0 z-40 hidden flex-col overflow-hidden border-r-2 border-light-outline bg-light-surface text-light-on-surface dark:border-dark-outline dark:bg-dark-surface dark:text-dark-on-surface lg:flex ${
           sidebarExpanded ? 'w-64' : 'w-[68px]'
         } ${sidebarExpanded && !sidebarPinned ? 'nb-shadow-md' : ''}`}
       >
         <div
-          className={`flex h-12 shrink-0 items-center border-b-2 border-light-outline px-3 dark:border-dark-outline ${
+          className={`flex h-12 shrink-0 items-center border-b-2 border-light-outline bg-light-primary px-3 text-light-on-primary dark:border-dark-outline dark:bg-dark-forest ${
             sidebarExpanded ? 'justify-between' : 'justify-center'
           }`}
         >
           {sidebarExpanded ? (
             <>
-              <div className="flex min-w-0 items-center gap-2">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] border-2 border-light-outline bg-white text-blue-700 dark:border-dark-outline">
+              <button
+                type="button"
+                onClick={() => setActiveTab('overview')}
+                className="group flex min-w-0 items-center gap-2.5 text-left"
+              >
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] border border-light-outline bg-white text-blue-700 transition-transform group-hover:scale-105">
                   <BrandLogo className="h-4 w-4" color="#1D4ED8" />
                 </span>
-                <span className="nb-sidebar-label truncate font-display text-xs font-bold">
-                  Navigasi
+                <span className="nb-sidebar-label truncate font-display text-sm font-bold tracking-tight text-white">
+                  Hikmahku Hub
                 </span>
-              </div>
+              </button>
               <button
                 type="button"
                 onClick={toggleSidebarPin}
                 aria-label={sidebarPinned ? 'Lepas kunci sidebar (auto-minimize)' : 'Kunci sidebar agar tetap terbuka'}
                 title={sidebarPinned ? 'Lepas Pin (Auto-minimize saat kursor keluar)' : 'Pin Sidebar (Tetap terbuka)'}
-                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-light-outline transition-colors dark:border-dark-outline ${
+                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/25 transition-colors ${
                   sidebarPinned
                     ? 'bg-accent text-on-accent'
-                    : 'bg-light-surface-variant text-light-on-surface hover:bg-light-accent-soft dark:bg-dark-surface-variant dark:text-dark-on-surface'
+                    : 'bg-white/10 text-white hover:bg-white/20'
                 }`}
               >
                 {sidebarPinned ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
               </button>
             </>
           ) : (
-            <span
-              title="Arahkan kursor untuk membuka menu (atau tekan ⌘B)"
-              className="flex h-7 w-7 items-center justify-center rounded-[8px] border-2 border-light-outline bg-white text-blue-700 dark:border-dark-outline"
+            <button
+              type="button"
+              onClick={() => setSidebarOpen((v) => !v)}
+              title="Hikmahku Hub — Arahkan kursor atau tekan ⌘B"
+              aria-label="Hikmahku Hub — Buka menu navigasi"
+              className="flex h-8 w-8 items-center justify-center rounded-[9px] border border-light-outline bg-white text-blue-700 transition-transform hover:scale-105"
             >
-              <BrandLogo className="h-4 w-4" color="#1D4ED8" />
-            </span>
+              <BrandLogo className="h-5 w-5" color="#1D4ED8" />
+            </button>
           )}
         </div>
 
@@ -1128,6 +1143,8 @@ export default function App() {
         user={user}
         projects={projects}
         tasks={tasks}
+        documents={documents}
+        onForceRefreshDocs={refreshDocsOnly}
         activity={activity}
         team={team}
         loading={loading}

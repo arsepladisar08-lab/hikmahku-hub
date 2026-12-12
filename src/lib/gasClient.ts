@@ -27,7 +27,8 @@ import {
   addWorkdaysInclusive,
   computeNotionTaskMetrics,
   extractGoogleDocsUrl,
-  getDefaultDurationForJenis
+  getDefaultDurationForJenis,
+  normalizeDocUrl
 } from './notionFormulas';
 
 const SESSION_TOKEN_KEY = 'hikmahku_session_token_v1';
@@ -36,21 +37,31 @@ const RUNTIME_EXEC_URL_KEY = 'hikmahku_sim_exec_url_v1';
 const SUB_PROJECT_META_KEY = 'hikmahku_subproject_meta_v1';
 const REQUEST_TIMEOUT_MS = 20000;
 
-// shortcut: client-side fallback map for sub_projects/sub_project if remote GAS Sheet lacks those columns; remove once GAS backend persists them natively.
-function readSubProjectMeta(): { projects: Record<string, string>; tasks: Record<string, string> } {
+// Client-side resilience map for sub_projects/sub_project/gdocs_url when a remote GAS Sheet hasn't added those columns yet.
+interface LocalMetaMap {
+  projects: Record<string, string>;
+  tasks: Record<string, string>;
+  docs: Record<string, string>;
+}
+
+function readSubProjectMeta(): LocalMetaMap {
   try {
     const raw = window.localStorage.getItem(SUB_PROJECT_META_KEY);
     if (raw) {
-      const parsed = JSON.parse(raw) as { projects?: Record<string, string>; tasks?: Record<string, string> };
-      return { projects: parsed.projects || {}, tasks: parsed.tasks || {} };
+      const parsed = JSON.parse(raw) as Partial<LocalMetaMap>;
+      return {
+        projects: parsed.projects || {},
+        tasks: parsed.tasks || {},
+        docs: parsed.docs || {}
+      };
     }
   } catch {
     // Ignore storage errors
   }
-  return { projects: {}, tasks: {} };
+  return { projects: {}, tasks: {}, docs: {} };
 }
 
-function writeSubProjectMeta(meta: { projects: Record<string, string>; tasks: Record<string, string> }): void {
+function writeSubProjectMeta(meta: LocalMetaMap): void {
   try {
     window.localStorage.setItem(SUB_PROJECT_META_KEY, JSON.stringify(meta));
   } catch {
@@ -72,7 +83,7 @@ function syncSubProjectEnvelope<T>(
     if (item?.id && typeof payload.sub_projects === 'string') {
       meta.projects[item.id] = payload.sub_projects;
       writeSubProjectMeta(meta);
-      if (item.sub_projects === undefined) item.sub_projects = payload.sub_projects;
+      if (!item.sub_projects && payload.sub_projects) item.sub_projects = payload.sub_projects;
     }
   } else if (action === 'projects.list' && Array.isArray(data.items)) {
     for (const p of data.items as ProjectRecord[]) {
@@ -84,20 +95,39 @@ function syncSubProjectEnvelope<T>(
       let dirty = false;
       if (typeof payload.sub_project === 'string') {
         meta.tasks[item.id] = payload.sub_project;
-        if (item.sub_project === undefined) item.sub_project = payload.sub_project;
+        if (!item.sub_project && payload.sub_project) item.sub_project = payload.sub_project;
         dirty = true;
       }
       if (typeof payload.gdocs_url === 'string') {
-        meta.tasks[`doc:${item.id}`] = payload.gdocs_url;
-        if (item.gdocs_url === undefined) item.gdocs_url = payload.gdocs_url;
+        const norm = payload.gdocs_url.trim() ? normalizeDocUrl(payload.gdocs_url) : '';
+        meta.tasks[`doc:${item.id}`] = norm;
+        if (!item.gdocs_url && norm) item.gdocs_url = norm;
         dirty = true;
       }
       if (dirty) writeSubProjectMeta(meta);
+    }
+  } else if (action === 'tasks.get') {
+    const item = data.item as TaskRecord | undefined;
+    if (item?.id) {
+      if (!item.sub_project && meta.tasks[item.id]) item.sub_project = meta.tasks[item.id];
+      if (!item.gdocs_url && meta.tasks[`doc:${item.id}`]) item.gdocs_url = meta.tasks[`doc:${item.id}`];
     }
   } else if (action === 'tasks.list' && Array.isArray(data.items)) {
     for (const t of data.items as TaskRecord[]) {
       if (!t.sub_project && meta.tasks[t.id]) t.sub_project = meta.tasks[t.id];
       if (!t.gdocs_url && meta.tasks[`doc:${t.id}`]) t.gdocs_url = meta.tasks[`doc:${t.id}`];
+    }
+  } else if (action === 'docs.create' || action === 'docs.update') {
+    const item = data.item as DocumentRecord | undefined;
+    if (item?.id && typeof payload.gdocs_url === 'string') {
+      const norm = payload.gdocs_url.trim() ? normalizeDocUrl(payload.gdocs_url) : '';
+      meta.docs[item.id] = norm;
+      writeSubProjectMeta(meta);
+      if (!item.gdocs_url && norm) item.gdocs_url = norm;
+    }
+  } else if (action === 'docs.list' && Array.isArray(data.items)) {
+    for (const d of data.items as DocumentRecord[]) {
+      if (!d.gdocs_url && meta.docs[d.id]) d.gdocs_url = meta.docs[d.id];
     }
   }
   return envelope;
@@ -731,13 +761,13 @@ function syncSimProjectCounts(): void {
   }
 }
 
-function upsertSimDocumentFromTaskLink(task: TaskRecord, rawUrl: string, actor: SessionUser | null): void {
-  const cleanUrl = String(rawUrl || '').trim();
-  if (!cleanUrl.startsWith('https://docs.google.com/') && !cleanUrl.startsWith('https://drive.google.com/')) return;
-  const exists = simDb.documents.some(
-    (d) => !d.is_archived && String(d.gdocs_url || '').trim().toLowerCase() === cleanUrl.toLowerCase()
+function upsertSimDocumentFromTaskLink(task: TaskRecord, rawUrl: string, actor: SessionUser | null): DocumentRecord | null {
+  const cleanUrl = normalizeDocUrl(rawUrl);
+  if (!cleanUrl) return null;
+  const existing = simDb.documents.find(
+    (d) => !d.is_archived && normalizeDocUrl(d.gdocs_url).toLowerCase() === cleanUrl.toLowerCase()
   );
-  if (exists) return;
+  if (existing) return existing;
   const docRec: DocumentRecord = {
     id: 'DOC-SIM-' + (simDb.documents.length + 1),
     project_id: task.project_id,
@@ -774,6 +804,7 @@ function upsertSimDocumentFromTaskLink(task: TaskRecord, rawUrl: string, actor: 
     created_at: simNowIso(),
     is_seed: false
   });
+  return docRec;
 }
 
 function simOk<T>(data: T, message: string): GasEnvelope<T> {
@@ -970,10 +1001,10 @@ async function runSimulationAction<T>(
         tahap_berikutnya: metrics.tahap_berikutnya,
         validasi_status: metrics.validasi_status,
         peringatan_deadline: metrics.peringatan_deadline,
-        gdocs_url: String(payload.gdocs_url || '').trim() || extractGoogleDocsUrl(String(payload.description || ''))
+        gdocs_url: normalizeDocUrl(String(payload.gdocs_url || '')) || extractGoogleDocsUrl(String(payload.description || ''))
       };
       simDb.tasks.push(rec);
-      if (rec.gdocs_url) upsertSimDocumentFromTaskLink(rec, rec.gdocs_url, actor);
+      const syncedDoc = rec.gdocs_url ? upsertSimDocumentFromTaskLink(rec, rec.gdocs_url, actor) : null;
       simDb.activity.unshift({
         id: 'ACT-SIM-' + (simDb.activity.length + 1),
         entity_type: 'TASKS',
@@ -990,7 +1021,7 @@ async function runSimulationAction<T>(
         is_seed: false
       });
       syncSimProjectCounts();
-      return simOk({ item: { ...rec } } as T, 'Tugas berhasil dibuat.');
+      return simOk({ item: { ...rec }, syncedDoc } as T, 'Tugas berhasil dibuat.');
     }
     case 'tasks.update':
     case 'tasks.moveStatus': {
@@ -1033,8 +1064,9 @@ async function runSimulationAction<T>(
       found.tahap_berikutnya = metrics.tahap_berikutnya;
       found.validasi_status = metrics.validasi_status;
       found.peringatan_deadline = metrics.peringatan_deadline;
-      const linkedDoc = String(found.gdocs_url || '').trim() || extractGoogleDocsUrl(found.description);
-      if (linkedDoc) upsertSimDocumentFromTaskLink(found, linkedDoc, actor);
+      const linkedDoc = normalizeDocUrl(found.gdocs_url) || extractGoogleDocsUrl(found.description);
+      if (linkedDoc) found.gdocs_url = linkedDoc;
+      const syncedDoc = linkedDoc ? upsertSimDocumentFromTaskLink(found, linkedDoc, actor) : null;
 
       const tracked: Array<[string, string, string, string]> = [
         ['title', 'Nama Tugas', prev.title, found.title],
