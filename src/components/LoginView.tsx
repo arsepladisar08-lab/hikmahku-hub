@@ -267,6 +267,30 @@ export const LoginView: React.FC<LoginViewProps> = ({
               </span>
             </h1>
 
+            {/* Editorial Morning Studio Photo Frame */}
+            <div className="relative overflow-hidden rounded-[18px] border-2 border-dark-outline bg-dark-surface nb-shadow-sm">
+              <img
+                src="/assets/visuals/hero-morning-studio.webp"
+                alt="Ruang kerja kreatif pagi Hikmahku Hub"
+                className="h-36 w-full object-cover object-center sm:h-44"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0E2A1E]/90 via-[#0E2A1E]/25 to-transparent"
+              />
+              <div className="absolute bottom-3 left-3.5 right-3.5 flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-white">
+                  Morning Starter Kit • Tim Multimedia &amp; Teknologi
+                </span>
+                <div className="flex items-center gap-1" aria-hidden="true">
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#D4F33D]" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#38BDF8]" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#FBBF24]" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#E9D5FF]" />
+                </div>
+              </div>
+            </div>
+
             {/* Pipeline Produksi Card (Desktop & Tablet) */}
             <div className="hidden flex-col gap-5 rounded-[18px] border-2 border-dark-outline bg-dark-surface p-6 nb-shadow-accent sm:flex">
               <div className="flex items-center justify-between gap-4">

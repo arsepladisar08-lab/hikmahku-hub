@@ -261,7 +261,7 @@ export interface DiagnosticsReport {
 }
 
 export type UiState = 'INITIAL' | 'LOADING' | 'EMPTY' | 'ERROR' | 'SAVING' | 'RECOVERY';
-export type NavTab = 'overview' | 'tracker' | 'docs' | 'activity' | 'admin';
+export type NavTab = 'overview' | 'tracker' | 'inspiration' | 'docs' | 'activity' | 'admin';
 export type TrackerViewMode = 'table' | 'kanban';
 export type KanbanColumnId = 'TODO' | 'IN_PROGRESS' | 'IN_REVIEW' | 'DONE';
 

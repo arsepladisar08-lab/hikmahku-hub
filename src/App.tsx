@@ -7,6 +7,7 @@ import {
   ShieldCheck,
   LogOut,
   SunMoon,
+  Plus,
   RefreshCw,
   Sparkles,
   Pin,
@@ -48,6 +49,7 @@ import type {
 import { LoginView } from './components/LoginView';
 import { NotionHeroOverview, NotionTrackerView } from './components/NotionTrackerView';
 import { StepUpPinModal } from './components/StepUpPinModal';
+import { InspirationBoard } from './components/InspirationBoard';
 import { ConflictRecoveryModal } from './components/ConflictRecoveryModal';
 import { ToastContainer } from './components/ToastContainer';
 import { BrandLogo } from './components/BrandLogo';
@@ -454,7 +456,7 @@ export default function App() {
       void refreshDocsOnly();
     }
     if (
-      (activeTab === 'activity' || activeTab === 'overview' || activeTab === 'tracker' || activeTab === 'docs') &&
+      (activeTab === 'activity' || activeTab === 'overview' || activeTab === 'tracker' || activeTab === 'docs' || activeTab === 'inspiration') &&
       !activityLoaded
     ) {
       void callGas<{ items: ActivityCommentRecord[] }>('activity.list', { limit: 60 }).then((res) => {
@@ -682,6 +684,14 @@ export default function App() {
       sidebarLabel: 'Task Tracker (Tabel & Kanban)',
       icon: Table2,
       chipClass: 'bg-chip-tracker'
+    },
+    {
+      id: 'inspiration',
+      label: 'Papan Inspirasi',
+      mobileLabel: 'Inspirasi',
+      sidebarLabel: 'Papan Inspirasi & Ide',
+      icon: Sparkles,
+      chipClass: 'bg-[#FDE68A]'
     },
     {
       id: 'docs',
@@ -1026,6 +1036,7 @@ export default function App() {
                 onRefreshActivity={refreshActivityOnly}
                 onNotify={notify}
                 onOpenSidebar={() => setSidebarOpen(true)}
+                onOpenInspiration={() => setActiveTab('inspiration')}
                 onStartTour={() => setShowTour(true)}
               />
             </div>
@@ -1054,6 +1065,18 @@ export default function App() {
                 onCreateTaskClick={() => setAutoOpenCreateTask(true)}
                 onMoveTaskStatus={handleMoveTaskStatus}
                 onLeaderRequestRevision={handleLeaderRequestRevision}
+              />
+            </div>
+          )}
+
+          {activeTab === 'inspiration' && (
+            <div className="mx-auto max-w-[1320px] px-3.5 py-4 sm:px-6 lg:px-8 lg:py-6">
+              <InspirationBoard
+                user={user}
+                activity={activity}
+                defaultProjectId={projects[0]?.id}
+                onRefreshActivity={refreshActivityOnly}
+                onNotify={notify}
               />
             </div>
           )}
@@ -1097,14 +1120,25 @@ export default function App() {
         </div>
       </main>
 
+      {/* ==================== MOBILE THUMB-ZONE QUICK ADD FAB (lg:hidden) ==================== */}
+      {(activeTab === 'overview' || activeTab === 'tracker') && (
+        <button
+          type="button"
+          onClick={() => setAutoOpenCreateTask(true)}
+          aria-label="Tambah tugas baru"
+          title="Tambah tugas baru"
+          className="nb-press fixed bottom-[86px] right-4 z-30 inline-flex h-13 w-13 items-center justify-center rounded-full border-2 border-light-outline bg-accent p-3.5 text-on-accent nb-shadow-md dark:border-dark-outline lg:hidden"
+        >
+          <Plus className="h-6 w-6 stroke-[2.5]" aria-hidden="true" />
+        </button>
+      )}
+
       {/* ==================== FLOATING PILL MOBILE BOTTOM NAV (Exact Stitch — All 5 Tabs Visible!) ==================== */}
       <nav
         aria-label="Navigasi bawah mobile"
-        className={`fixed inset-x-3 bottom-3 z-40 grid h-16 items-center rounded-[18px] border-2 border-light-outline bg-light-surface px-2 nb-shadow-md dark:border-dark-outline dark:bg-dark-surface lg:hidden ${
-          navItems.length === 5 ? 'grid-cols-5' : 'grid-cols-4'
-        }`}
+        className="fixed inset-x-3 bottom-3 z-40 grid h-16 grid-cols-5 items-center rounded-[18px] border-2 border-light-outline bg-light-surface px-1.5 nb-shadow-md dark:border-dark-outline dark:bg-dark-surface lg:hidden"
       >
-        {navItems.map((item) => {
+        {(navItems.length > 5 ? navItems.filter((i) => i.id !== 'inspiration') : navItems).map((item) => {
           const Icon = item.icon;
           const active = activeTab === item.id;
           return (

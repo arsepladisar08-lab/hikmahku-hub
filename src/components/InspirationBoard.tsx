@@ -342,6 +342,36 @@ export const InspirationBoard: React.FC<InspirationBoardProps> = ({
       className="flex flex-col gap-4 rounded-[20px] border-2 border-light-outline bg-light-surface p-4 nb-shadow-md dark:border-dark-outline dark:bg-dark-surface sm:p-5"
     >
       {/* Header Row */}
+      {/* Editorial Moodboard Visual Strip */}
+      <div className="relative -mx-5 -mt-5 mb-1 overflow-hidden border-b-2 border-light-outline dark:border-dark-outline">
+        <img
+          src="/assets/visuals/moodboard-creative.webp"
+          alt="Moodboard visual dan warna inspirasi tim Hikmahku Hub"
+          className="h-24 w-full object-cover object-center sm:h-28"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#2A1B45]/88 via-[#2A1B45]/50 to-transparent"
+        />
+        <div className="absolute inset-0 flex items-center justify-between px-5">
+          <div className="flex flex-col gap-1">
+            <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-white/30 bg-white/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white backdrop-blur-sm">
+              Creative Moodboard &amp; Ide Konten
+            </span>
+            <p className="text-xs font-semibold text-white/90 sm:text-sm">
+              Kumpulkan referensi visual, quotes, dan ide segar sebelum naik ke produksi.
+            </p>
+          </div>
+          <div className="hidden items-center gap-1.5 sm:flex" aria-hidden="true">
+            <span className="h-4 w-4 rounded-full border border-white/70 bg-[#D4F33D]" />
+            <span className="h-4 w-4 rounded-full border border-white/70 bg-[#F9A8D4]" />
+            <span className="h-4 w-4 rounded-full border border-white/70 bg-[#FDE68A]" />
+            <span className="h-4 w-4 rounded-full border border-white/70 bg-[#BAE6FD]" />
+            <span className="h-4 w-4 rounded-full border border-white/70 bg-[#E9D5FF]" />
+          </div>
+        </div>
+      </div>
+
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-col gap-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -716,7 +746,7 @@ export const InspirationBoard: React.FC<InspirationBoardProps> = ({
           );
         })()
       ) : (
-        <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 xl:grid-cols-3">
+        <div className="columns-1 gap-3.5 md:columns-2 xl:columns-3">
           {visibleItems.map((item) => {
             const toneStyles = getCardToneClasses(item.tone);
             const isSaved = Boolean(savedIds[item.id]);
@@ -725,7 +755,7 @@ export const InspirationBoard: React.FC<InspirationBoardProps> = ({
             return (
               <article
                 key={item.id}
-                className={`flex flex-col justify-between gap-3 rounded-[16px] border-2 border-light-outline p-4 nb-shadow-sm transition-transform hover:-translate-y-0.5 dark:border-dark-outline ${toneStyles.card}`}
+                className={`break-inside-avoid mb-3.5 flex flex-col justify-between gap-3 rounded-[16px] border-2 border-light-outline p-4 nb-shadow-sm transition-transform hover:-translate-y-0.5 dark:border-dark-outline ${toneStyles.card}`}
               >
                 <div className="flex flex-col gap-2.5">
                   <div className="flex items-center justify-between gap-2">

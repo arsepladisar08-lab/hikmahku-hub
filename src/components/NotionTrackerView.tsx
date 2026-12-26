@@ -19,11 +19,20 @@ import {
   Plus,
   Search,
   SlidersHorizontal,
+  Sparkles,
   Table2,
   Video
 } from 'lucide-react';
-import { InspirationBoard } from './InspirationBoard';
 import { useSwipeDrag } from '../hooks/useSwipeGesture';
+import { PageVisualBanner } from './PageVisualBanner';
+import {
+  getDeadlinePillMeta,
+  getMemberAvatarStyle,
+  getProgressBarClass,
+  isTaskAssignedToUser,
+  KANBAN_LANE_THEMES
+} from '../lib/visualPalette';
+import { deriveInspirationBoard } from '../lib/inspirationStore';
 import {
   ENUMS,
   type AllowlistMember,
@@ -192,6 +201,7 @@ interface NotionHeroOverviewProps {
   onCreateTaskClick: () => void;
   onRefreshActivity?: () => Promise<void>;
   onNotify?: (toast: Omit<import('../types/contract').ToastItem, 'id'>) => void;
+  onOpenInspiration?: () => void;
   onOpenSidebar?: () => void;
   onStartTour?: () => void;
 }
@@ -205,10 +215,10 @@ export const NotionHeroOverview: React.FC<NotionHeroOverviewProps> = ({
   onOpenTrackerFilter,
   onSelectTask,
   onCreateTaskClick,
-  onRefreshActivity,
-  onNotify
+  onOpenInspiration
 }) => {
   const greetingLabel = useMemo(() => getTimeGreeting(), []);
+  const [focusScope, setFocusScope] = useState<'mine' | 'team'>('mine');
   const [focusViewMode, setFocusViewMode] = useState<'stack' | 'list'>('stack');
   const [stackIndex, setStackIndex] = useState(0);
   const [stackHovered, setStackHovered] = useState(false);
@@ -286,7 +296,31 @@ export const NotionHeroOverview: React.FC<NotionHeroOverviewProps> = ({
     };
   }, [tasks, team]);
 
-  const priorityDeckLen = Math.min(5, Math.max(1, stats.priorityQueue.length));
+  const myNameLower = user.full_name.trim().toLowerCase();
+
+  const myFocusStats = useMemo(() => {
+    const mineAll = tasks.filter((t) => isTaskAssignedToUser(t, user.full_name, user.email));
+    const mineActive = stats.priorityQueue.filter((t) => isTaskAssignedToUser(t, user.full_name, user.email));
+    const mineDone = mineAll.length - mineActive.length;
+    return { total: mineAll.length, active: mineActive, done: mineDone };
+  }, [tasks, stats.priorityQueue, user.full_name, user.email]);
+
+  const inspirationTeaser = useMemo(() => {
+    const snap = deriveInspirationBoard({
+      activityRecords: activity,
+      currentUserEmail: user.email,
+      currentUserRole: user.role
+    });
+    const sorted = [...snap.items].sort((a, b) => b.likesCount - a.likesCount);
+    return {
+      topItem: sorted[0] || null,
+      totalItems: snap.items.length,
+      participantsCount: snap.participants.length
+    };
+  }, [activity, user.email, user.role]);
+
+  const activeFocusQueue = focusScope === 'mine' ? myFocusStats.active : stats.priorityQueue;
+  const priorityDeckLen = Math.min(5, Math.max(1, activeFocusQueue.length));
   const {
     state: prioritySwipe,
     bind: prioritySwipeBind,
@@ -313,61 +347,68 @@ export const NotionHeroOverview: React.FC<NotionHeroOverviewProps> = ({
     { name: 'Simulasi Interaktif', icon: Cpu, chipClass: 'bg-chip-tracker' }
   ];
 
-  const myNameLower = user.full_name.trim().toLowerCase();
-
   return (
     <div className="flex flex-col gap-6">
-      {/* 1. Personal Greeting Header (Exact Stitch Desktop & Mobile) */}
-      <section aria-label="Sambutan personal workspace" className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex flex-col gap-2.5">
-          <div>
-            <span className="inline-flex items-center gap-2 rounded-full border border-light-outline bg-light-primary px-3 py-1 text-xs font-bold text-light-on-primary dark:border-dark-outline dark:bg-dark-forest">
+      {/* 1. Editorial Morning Studio Hero Banner */}
+      <PageVisualBanner
+        imageSrc="/assets/visuals/hero-morning-studio.webp"
+        imageAlt="Suasana ruang kerja kreatif pagi Hikmahku Hub"
+        tone="pine"
+        badge={
+          <>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3 py-1 text-[11px] font-bold text-white backdrop-blur-sm">
+              <span className="h-2 w-2 rounded-full bg-accent" aria-hidden="true" />
               Multimedia &amp; Teknologi • {user.role}
             </span>
-          </div>
-
-          <h1 className="font-display text-[28px] font-bold leading-[34px] tracking-tight text-light-on-background dark:text-dark-on-background sm:text-[36px] sm:leading-[42px]">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#BAE6FD]/40 bg-[#075985]/45 px-2.5 py-1 font-mono text-[11px] font-bold text-[#BAE6FD] backdrop-blur-sm">
+              Tugas Saya: {myFocusStats.active.length} aktif
+            </span>
+          </>
+        }
+        title={
+          <>
             {greetingLabel},{' '}
             <span className="inline-block rounded-[8px] border-2 border-light-outline bg-accent px-3 py-0.5 text-on-accent nb-shadow-sm">
               {user.full_name}.
             </span>
-          </h1>
-
-          <p className="text-[15px] font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            <span className="tabular-nums font-mono font-bold text-light-on-background dark:text-dark-on-background">
-              {stats.done}
-            </span>{' '}
-            dari{' '}
-            <span className="tabular-nums font-mono font-bold text-light-on-background dark:text-dark-on-background">
-              {stats.total}
-            </span>{' '}
-            tugas selesai •{' '}
-            <span className="tabular-nums font-mono font-bold text-light-on-background dark:text-dark-on-background">
-              {stats.active}
-            </span>{' '}
-            tugas aktif.
-          </p>
-        </div>
-
-        <div data-tour="dashboard-actions" className="flex shrink-0 flex-wrap items-center gap-2.5 sm:gap-3">
-          <button
-            type="button"
-            onClick={() => onOpenTrackerFilter({})}
-            className="nb-press inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-full border-2 border-light-outline bg-accent px-5 py-2 text-sm font-bold text-on-accent nb-shadow-sm"
-          >
-            <span>Buka Task Tracker</span>
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            onClick={onCreateTaskClick}
-            className="nb-press inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-full border-2 border-light-outline bg-light-surface px-5 py-2 text-sm font-bold text-light-on-surface nb-shadow-sm hover:bg-light-accent-soft dark:border-dark-outline dark:bg-dark-surface dark:text-dark-on-surface dark:hover:bg-dark-accent-soft"
-          >
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            <span>Tambah Tugas</span>
-          </button>
-        </div>
-      </section>
+          </>
+        }
+        subtitle={
+          <span>
+            <strong className="tabular-nums font-mono text-white">{stats.done}</strong> dari{' '}
+            <strong className="tabular-nums font-mono text-white">{stats.total}</strong> tugas tim selesai •{' '}
+            <strong className="tabular-nums font-mono text-accent">{stats.active}</strong> tugas sedang berjalan.
+          </span>
+        }
+        actions={
+          <div data-tour="dashboard-actions" className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => onOpenTrackerFilter({ assignee: user.full_name })}
+              className="nb-press inline-flex min-h-[42px] items-center gap-2 whitespace-nowrap rounded-full border-2 border-light-outline bg-accent px-4 py-2 text-xs font-bold text-on-accent nb-shadow-sm sm:text-sm"
+            >
+              <span>Fokus Tugas Saya ({myFocusStats.active.length})</span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => onOpenTrackerFilter({})}
+              className="nb-press hidden min-h-[42px] items-center gap-2 whitespace-nowrap rounded-full border-2 border-white/30 bg-white/12 px-4 py-2 text-xs font-bold text-white backdrop-blur-sm hover:bg-white/20 sm:inline-flex sm:text-sm"
+            >
+              <span>Semua Tracker</span>
+            </button>
+            <button
+              type="button"
+              onClick={onCreateTaskClick}
+              className="nb-press inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-full border-2 border-light-outline bg-white px-3.5 py-1.5 text-xs font-bold text-[#0E2A1E] nb-shadow-sm hover:bg-light-accent-soft sm:min-h-[42px] sm:px-4 sm:py-2 sm:text-sm"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              <span className="sm:hidden">Tugas</span>
+              <span className="hidden sm:inline">Tambah Tugas</span>
+            </button>
+          </div>
+        }
+      />
 
       {/* 2. Full-Width (12-col) Featured Card — Fokus Produksi Saat Ini */}
       <article
@@ -375,8 +416,31 @@ export const NotionHeroOverview: React.FC<NotionHeroOverviewProps> = ({
         aria-label="Fokus Produksi Saat Ini"
         className="grid grid-cols-1 overflow-hidden rounded-[18px] border-2 border-light-outline bg-light-surface nb-shadow-md dark:border-dark-outline dark:bg-dark-surface lg:grid-cols-12"
       >
-        {/* Left 4 Cols: Dot-Grid Progress Ring Panel */}
-        <div className="dot-grid-bg flex flex-col items-center justify-center gap-4 border-b-2 border-light-outline bg-light-surface-variant p-6 dark:border-dark-outline dark:bg-dark-surface-variant lg:col-span-4 lg:border-b-0 lg:border-r-2">
+        {/* Mobile Compact Horizontal Progress Strip (< lg) so first task card stays above the fold */}
+        <div className="flex flex-col gap-2 border-b-2 border-light-outline bg-light-surface-variant px-4 py-3 dark:border-dark-outline dark:bg-dark-surface-variant lg:hidden">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="tabular-nums font-mono text-base font-extrabold text-light-on-surface dark:text-dark-on-surface">
+                {stats.pctAll}%
+              </span>
+              <span className="text-xs font-bold text-light-helper dark:text-dark-helper">
+                progres tim ({stats.done}/{stats.total})
+              </span>
+            </div>
+            <span className="tabular-nums rounded-full border border-light-outline bg-accent px-2.5 py-0.5 font-mono text-[11px] font-bold text-on-accent">
+              Saya: {myFocusStats.active.length} aktif
+            </span>
+          </div>
+          <div className="h-2 w-full overflow-hidden rounded-full border border-light-outline/40 bg-light-surface dark:border-dark-outline dark:bg-dark-surface">
+            <div
+              className={`h-full rounded-full transition-all ${getProgressBarClass(stats.pctAll)}`}
+              style={{ width: `${stats.pctAll}%` }}
+            />
+          </div>
+        </div>
+
+        {/* Desktop Left 4 Cols: Full Dot-Grid Progress Ring Panel (lg+) */}
+        <div className="dot-grid-bg hidden flex-col items-center justify-center gap-4 border-b-2 border-light-outline bg-light-surface-variant p-6 dark:border-dark-outline dark:bg-dark-surface-variant lg:col-span-4 lg:flex lg:border-b-0 lg:border-r-2">
           <span className="inline-block -rotate-2 rounded-full border-2 border-light-outline bg-light-primary px-3 py-1 text-xs font-bold text-light-on-primary nb-shadow-sm dark:border-dark-outline dark:bg-dark-forest">
             Total Selesai
           </span>
@@ -423,19 +487,62 @@ export const NotionHeroOverview: React.FC<NotionHeroOverviewProps> = ({
             </div>
           </div>
 
-          <p className="tabular-nums font-mono text-xs font-semibold text-light-helper dark:text-dark-helper">
-            {stats.done}/{stats.total} • {stats.pctAll}% selesai
-          </p>
+          <div className="flex flex-wrap items-center justify-center gap-1.5">
+            <span className="tabular-nums rounded-full border border-light-outline/30 bg-light-surface px-2.5 py-0.5 font-mono text-[11px] font-bold text-light-on-surface dark:border-dark-outline dark:bg-dark-surface dark:text-dark-on-surface">
+              Tim: {stats.done}/{stats.total}
+            </span>
+            <span className="tabular-nums rounded-full border border-light-outline bg-accent px-2.5 py-0.5 font-mono text-[11px] font-bold text-on-accent">
+              Saya: {myFocusStats.active.length} aktif
+            </span>
+          </div>
         </div>
 
-        {/* Right 8 Cols: Active Priority Tasks (Interactive Peek Stack + List Toggle) */}
+        {/* Right 8 Cols: Unified Focus Card — Tugas Saya vs Prioritas Tim */}
         <div className="flex flex-col gap-4 p-5 sm:p-6 lg:col-span-8">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-display text-lg font-bold text-light-on-surface dark:text-dark-on-surface">
-              Fokus Produksi Saat Ini
-            </h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <div
+                role="tablist"
+                aria-label="Cakupan fokus tugas"
+                className="inline-flex rounded-full border-2 border-light-outline bg-light-surface-variant p-0.5 text-xs font-bold dark:border-dark-outline dark:bg-dark-surface-variant"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={focusScope === 'mine'}
+                  onClick={() => {
+                    setFocusScope('mine');
+                    setStackIndex(0);
+                  }}
+                  className={`rounded-full px-3 py-1 transition-colors ${
+                    focusScope === 'mine'
+                      ? 'bg-light-primary text-accent dark:bg-dark-forest'
+                      : 'text-light-on-surface-variant hover:text-light-on-surface dark:text-dark-on-surface-variant'
+                  }`}
+                >
+                  Tugas Saya ({myFocusStats.active.length})
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={focusScope === 'team'}
+                  onClick={() => {
+                    setFocusScope('team');
+                    setStackIndex(0);
+                  }}
+                  className={`rounded-full px-3 py-1 transition-colors ${
+                    focusScope === 'team'
+                      ? 'bg-light-primary text-accent dark:bg-dark-forest'
+                      : 'text-light-on-surface-variant hover:text-light-on-surface dark:text-dark-on-surface-variant'
+                  }`}
+                >
+                  Prioritas Tim ({stats.priorityQueue.length})
+                </button>
+              </div>
+            </div>
+
             <div className="flex items-center gap-2">
-              {stats.priorityQueue.length > 1 && (
+              {activeFocusQueue.length > 1 && (
                 <div className="inline-flex rounded-full border-2 border-light-outline bg-light-surface-variant p-0.5 text-[11px] font-bold dark:border-dark-outline dark:bg-dark-surface-variant">
                   <button
                     type="button"
@@ -461,20 +568,52 @@ export const NotionHeroOverview: React.FC<NotionHeroOverviewProps> = ({
                   </button>
                 </div>
               )}
-              <span className="tabular-nums rounded-full border border-light-outline bg-light-surface-variant px-2.5 py-0.5 font-mono text-xs font-semibold text-light-on-surface dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface">
-                {stats.active} aktif
-              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  onOpenTrackerFilter(focusScope === 'mine' ? { assignee: user.full_name } : {})
+                }
+                className="inline-flex items-center gap-1 rounded-full border border-light-outline bg-light-surface-variant px-2.5 py-1 text-[11px] font-bold text-light-on-surface hover:bg-light-accent-soft dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface"
+              >
+                <span>Semua</span>
+                <ArrowRight className="h-3 w-3" aria-hidden="true" />
+              </button>
             </div>
           </div>
 
-          {stats.priorityQueue.length === 0 ? (
-            <div className="flex items-center gap-3 rounded-[14px] border-2 border-dashed border-light-outline p-5 text-xs font-semibold text-light-helper dark:border-dark-outline dark:text-dark-helper">
-              <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />
-              <span>Semua tugas tim sudah selesai! Klik &ldquo;Tambah Tugas&rdquo; untuk memulai produksi baru.</span>
+          {activeFocusQueue.length === 0 ? (
+            <div className="flex flex-col items-center gap-4 rounded-[14px] border-2 border-dashed border-light-outline/35 bg-light-surface-variant/50 p-4 dark:border-dark-outline dark:bg-dark-surface-variant/50 sm:flex-row">
+              <img
+                src="/assets/visuals/calm-focus-done.webp"
+                alt="Ilustrasi meja tenang tanda semua tugas selesai"
+                className="h-24 w-32 shrink-0 rounded-[12px] border-2 border-light-outline object-cover nb-shadow-sm dark:border-dark-outline"
+              />
+              <div className="flex flex-col gap-1.5 text-center sm:text-left">
+                <span className="font-display text-sm font-bold text-light-on-surface dark:text-dark-on-surface">
+                  {focusScope === 'mine'
+                    ? 'Semua tugas milikmu sedang beres!'
+                    : 'Semua tugas tim sudah selesai!'}
+                </span>
+                <p className="text-xs font-medium text-light-helper dark:text-dark-helper">
+                  {focusScope === 'mine'
+                    ? `Kamu sudah menuntaskan ${myFocusStats.done} tugas. Cek prioritas tim jika siap membantu rekan lain.`
+                    : 'Klik "Tambah Tugas" untuk memulai produksi baru.'}
+                </p>
+                {focusScope === 'mine' && stats.priorityQueue.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setFocusScope('team')}
+                    className="mt-1 inline-flex w-fit items-center gap-1 self-center rounded-full border border-light-outline bg-accent px-3 py-1 text-xs font-bold text-on-accent sm:self-start"
+                  >
+                    <span>Lihat Prioritas Tim ({stats.priorityQueue.length})</span>
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
             </div>
-          ) : focusViewMode === 'stack' && stats.priorityQueue.length > 1 ? (
+          ) : focusViewMode === 'stack' && activeFocusQueue.length > 1 ? (
             (() => {
-              const deck = stats.priorityQueue.slice(0, 5);
+              const deck = activeFocusQueue.slice(0, 5);
               const safeIdx = stackIndex % deck.length;
               const visibleCount = Math.min(3, deck.length);
               const layers = Array.from({ length: visibleCount }, (_, offset) => ({
@@ -706,98 +845,167 @@ export const NotionHeroOverview: React.FC<NotionHeroOverviewProps> = ({
         </div>
       </article>
 
-      {/* 3. Compact 4-Card Row (Jenis Tugas Shortcuts — 2x2 Mobile, 4-col Desktop) */}
-      <section data-tour="jenis-cards" aria-label="Pintasan 4 Jenis Tugas" className="grid grid-cols-2 items-stretch gap-3.5 sm:gap-4 lg:grid-cols-4">
-        {jenisCards.map((card, idx) => {
-          const Icon = card.icon;
-          const st = stats.byJenis[card.name] || { total: 0, done: 0, active: 0 };
-          return (
-            <button
-              key={card.name}
-              type="button"
-              onClick={() => onOpenTrackerFilter({ jenis: card.name })}
-              style={{ '--stagger-index': idx } as React.CSSProperties}
-              className="nb-card-stack nb-stagger-item flex h-full flex-col justify-between gap-3 rounded-[16px] border-2 border-light-outline bg-light-surface p-4 text-left nb-shadow-sm hover:bg-light-accent-soft dark:border-dark-outline dark:bg-dark-surface dark:hover:bg-dark-accent-soft"
-            >
-              <div className="flex w-full items-center justify-between">
-                <span
-                  className={`inline-flex h-8 w-8 items-center justify-center rounded-[8px] border-[1.5px] border-light-outline text-light-on-surface ${card.chipClass}`}
+      {/* ZONA 2: Calm 2-Column Bento — Beban Kerja Tim (7 cols) + Pintasan Jenis Produksi (5 cols) */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        {/* Left 7 Cols: Ringkasan Beban Kerja Tim dengan Identitas Warna per Anggota */}
+        <section
+          data-tour="workload-summary"
+          aria-label="Ringkasan Beban Kerja Tim"
+          className="flex flex-col gap-3.5 rounded-[18px] border-2 border-light-outline bg-light-surface p-5 nb-shadow-sm dark:border-dark-outline dark:bg-dark-surface lg:col-span-7"
+        >
+          <header className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="font-display text-base font-bold text-light-on-surface dark:text-dark-on-surface">
+                Beban Kerja Tim
+              </h2>
+              <p className="text-[11px] font-semibold text-light-helper dark:text-dark-helper">
+                Klik anggota untuk memfilter Task Tracker ke tugas miliknya.
+              </p>
+            </div>
+            <span className="tabular-nums rounded-full border border-light-outline bg-light-surface-variant px-2.5 py-0.5 font-mono text-[11px] font-bold dark:border-dark-outline dark:bg-dark-surface-variant">
+              {stats.workloadList.length} aktif
+            </span>
+          </header>
+
+          <div className="no-scrollbar flex snap-x snap-mandatory gap-2.5 overflow-x-auto pb-1 sm:grid sm:grid-cols-2 sm:overflow-visible sm:pb-0">
+            {stats.workloadList.map((member) => {
+              const isMe = member.name.trim().toLowerCase() === myNameLower;
+              const pct = member.total > 0 ? Math.round((member.done / member.total) * 100) : 0;
+              const av = getMemberAvatarStyle(member.name);
+              return (
+                <button
+                  key={member.name}
+                  type="button"
+                  onClick={() => onOpenTrackerFilter({ assignee: member.name })}
+                  className={`flex min-w-[210px] shrink-0 snap-start flex-col gap-2 rounded-[12px] border border-light-outline/40 border-l-[4px] p-3 text-left transition-colors hover:bg-light-accent-soft/60 dark:border-dark-outline dark:hover:bg-dark-accent-soft/40 sm:min-w-0 ${av.borderLeftClass} ${
+                    isMe
+                      ? 'bg-light-accent-soft/50 dark:bg-dark-accent-soft/35'
+                      : 'bg-light-surface-variant/65 dark:bg-dark-surface-variant/75'
+                  }`}
                 >
-                  <Icon className="h-4 w-4" aria-hidden="true" />
-                </span>
-                <span className="tabular-nums font-mono text-xs font-semibold text-light-helper dark:text-dark-helper">
-                  {st.done}/{st.total}
-                </span>
-              </div>
-              <span className="text-[15px] font-bold text-light-on-surface dark:text-dark-on-surface">
-                {card.name}
-              </span>
-            </button>
-          );
-        })}
-      </section>
+                  <div className="flex w-full items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span
+                        className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-light-outline font-mono text-[10px] font-extrabold dark:border-dark-outline ${av.bgClass} ${av.textClass}`}
+                      >
+                        {getInitials(member.name)}
+                      </span>
+                      <span className="truncate text-xs font-bold text-light-on-surface dark:text-dark-on-surface">
+                        {member.name}
+                      </span>
+                      {isMe && (
+                        <span className="shrink-0 rounded-full border border-light-outline bg-accent px-1.5 py-0.2 text-[9px] font-extrabold text-on-accent">
+                          Saya
+                        </span>
+                      )}
+                    </div>
+                    <span className="tabular-nums shrink-0 font-mono text-[11px] font-bold text-light-helper dark:text-dark-helper">
+                      {member.active} aktif • {pct}%
+                    </span>
+                  </div>
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-light-surface dark:bg-dark-surface">
+                    <div
+                      className={`h-full rounded-full transition-all ${getProgressBarClass(pct)}`}
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
 
-      {/* 4. Media Hiburan & Quotes Motivasi (Real-Time Collaborative Board) */}
-      <InspirationBoard
-        user={user}
-        activity={activity}
-        defaultProjectId={projects[0]?.id}
-        onRefreshActivity={onRefreshActivity}
-        onNotify={onNotify}
-      />
+        {/* Right 5 Cols: Compact 2x2 Jenis Produksi Micro-Tiles */}
+        <section
+          data-tour="jenis-cards"
+          aria-label="Pintasan 4 Jenis Tugas"
+          className="flex flex-col gap-3.5 rounded-[18px] border-2 border-light-outline bg-light-surface p-5 nb-shadow-sm dark:border-dark-outline dark:bg-dark-surface lg:col-span-5"
+        >
+          <header className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="font-display text-base font-bold text-light-on-surface dark:text-dark-on-surface">
+                Jenis Produksi
+              </h2>
+              <p className="text-[11px] font-semibold text-light-helper dark:text-dark-helper">
+                Lompat cepat ke kategori tugas tertentu.
+              </p>
+            </div>
+          </header>
 
-      {/* 5. Bottom Secondary Section: Ringkasan Beban Kerja Tim */}
+          <div className="grid flex-1 grid-cols-2 gap-3">
+            {jenisCards.map((card, idx) => {
+              const Icon = card.icon;
+              const st = stats.byJenis[card.name] || { total: 0, done: 0, active: 0 };
+              return (
+                <button
+                  key={card.name}
+                  type="button"
+                  onClick={() => onOpenTrackerFilter({ jenis: card.name })}
+                  style={{ '--stagger-index': idx } as React.CSSProperties}
+                  className="nb-card-stack nb-stagger-item flex flex-col justify-between gap-2.5 rounded-[14px] border-2 border-light-outline bg-light-surface-variant/65 p-3.5 text-left nb-shadow-sm hover:bg-light-accent-soft dark:border-dark-outline dark:bg-dark-surface-variant dark:hover:bg-dark-accent-soft"
+                >
+                  <div className="flex w-full items-center justify-between">
+                    <span
+                      className={`inline-flex h-8 w-8 items-center justify-center rounded-[8px] border-[1.5px] border-light-outline text-light-on-surface ${card.chipClass}`}
+                    >
+                      <Icon className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    <span className="tabular-nums font-mono text-xs font-bold text-light-helper dark:text-dark-helper">
+                      {st.done}/{st.total}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="block text-sm font-bold text-light-on-surface dark:text-dark-on-surface">
+                      {card.name}
+                    </span>
+                    <span className="text-[11px] font-semibold text-light-helper dark:text-dark-helper">
+                      {st.active} berjalan
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      </div>
+
+      {/* ZONA 3: Compact 1-Row Inspiration Teaser (Membuka Tab Papan Inspirasi Khusus) */}
       <section
-        data-tour="workload-summary"
-        aria-label="Ringkasan Beban Kerja Tim"
-        className="flex flex-col gap-4 rounded-[18px] border-2 border-light-outline bg-light-surface p-5 nb-shadow-sm dark:border-dark-outline dark:bg-dark-surface"
+        aria-label="Cuplikan Papan Inspirasi"
+        className="flex flex-col items-stretch justify-between gap-4 overflow-hidden rounded-[18px] border-2 border-light-outline bg-light-surface p-4 nb-shadow-sm dark:border-dark-outline dark:bg-dark-surface sm:flex-row sm:items-center sm:p-5"
       >
-        <header className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-display text-lg font-bold text-light-on-surface dark:text-dark-on-surface">
-            Ringkasan Beban Kerja Tim
-          </h2>
-          <span className="tabular-nums rounded-full border border-light-outline bg-light-surface-variant px-2.5 py-0.5 font-mono text-xs font-semibold dark:border-dark-outline dark:bg-dark-surface-variant">
-            {stats.workloadList.length} anggota aktif
-          </span>
-        </header>
-
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
-          {stats.workloadList.map((member) => {
-            const isMe = member.name.trim().toLowerCase() === myNameLower;
-            const pct = member.total > 0 ? Math.round((member.done / member.total) * 100) : 0;
-            return (
-              <button
-                key={member.name}
-                type="button"
-                onClick={() => onOpenTrackerFilter({ assignee: member.name })}
-                className={`flex flex-col gap-2 rounded-[12px] border border-light-outline p-3 text-left transition-colors hover:bg-light-accent-soft dark:border-dark-outline dark:hover:bg-dark-accent-soft ${
-                  isMe
-                    ? 'bg-light-accent-soft dark:bg-dark-accent-soft'
-                    : 'bg-light-surface-variant dark:bg-dark-surface-variant'
-                }`}
-              >
-                <div className="flex w-full items-center justify-between gap-2">
-                  <span className="truncate text-xs font-bold text-light-on-surface dark:text-dark-on-surface">
-                    {member.name}
-                  </span>
-                  <span
-                    className={`tabular-nums shrink-0 font-mono text-xs font-semibold ${
-                      isMe
-                        ? 'text-light-on-surface dark:text-dark-on-surface'
-                        : 'text-light-helper dark:text-dark-helper'
-                    }`}
-                  >
-                    {member.done}/{member.total}
-                  </span>
-                </div>
-                {/* Thin progress bar visible on mobile cards (Exact Stitch code_eb5fcf48.html) */}
-                <div className="h-1.5 w-full overflow-hidden rounded-full border border-light-outline/40 bg-light-surface dark:bg-dark-surface lg:hidden">
-                  <div className="h-full rounded-full bg-accent" style={{ width: `${pct}%` }} />
-                </div>
-              </button>
-            );
-          })}
+        <div className="flex items-center gap-4">
+          <img
+            src="/assets/visuals/moodboard-creative.webp"
+            alt="Cuplikan moodboard inspirasi Hikmahku Hub"
+            className="hidden h-16 w-24 shrink-0 rounded-[12px] border-2 border-light-outline object-cover nb-shadow-sm dark:border-dark-outline sm:block"
+          />
+          <div className="flex flex-col gap-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1 rounded-full border border-light-outline bg-[#FDE68A] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-[#78350F]">
+                <Sparkles className="h-3 w-3" aria-hidden="true" />
+                Papan Inspirasi
+              </span>
+              <span className="text-[11px] font-semibold text-light-helper dark:text-dark-helper">
+                {inspirationTeaser.totalItems} kartu • {inspirationTeaser.participantsCount} rekan berkontribusi
+              </span>
+            </div>
+            <p className="line-clamp-1 font-display text-sm font-bold text-light-on-surface dark:text-dark-on-surface sm:text-base">
+              {inspirationTeaser.topItem
+                ? `“${inspirationTeaser.topItem.title}” — ${inspirationTeaser.topItem.author_name}`
+                : 'Kumpulkan referensi visual, quotes, dan ide segar tim hari ini.'}
+            </p>
+          </div>
         </div>
+
+        <button
+          type="button"
+          onClick={() => onOpenInspiration?.()}
+          className="nb-press inline-flex min-h-[40px] shrink-0 items-center justify-center gap-2 rounded-full border-2 border-light-outline bg-accent px-4 py-2 text-xs font-bold text-on-accent nb-shadow-sm sm:text-sm"
+        >
+          <span>Buka Papan Inspirasi</span>
+          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        </button>
       </section>
     </div>
   );
@@ -979,6 +1187,40 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
   const [filterModul, setFilterModul] = useState('');
   const [filterWarn, setFilterWarn] = useState(initialWarn);
   const [sortBy, setSortBy] = useState<TrackerSortOption>('start_desc');
+  const [groupBy, setGroupBy] = useState<'none' | 'personel' | 'jenis'>('none');
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+
+  const activeAdvancedFilterCount = useMemo(() => {
+    let n = 0;
+    if (filterAssignee) n += 1;
+    if (filterJenis) n += 1;
+    if (filterSubProject) n += 1;
+    if (filterPriority) n += 1;
+    if (filterModul) n += 1;
+    if (filterWarn) n += 1;
+    if (sortBy !== 'start_desc') n += 1;
+    return n;
+  }, [filterAssignee, filterJenis, filterSubProject, filterPriority, filterModul, filterWarn, sortBy]);
+
+  const teamAvatarStrip = useMemo(() => {
+    const counts = new Map<string, { name: string; active: number }>();
+    for (const m of team) {
+      if (m.status === 'ACTIVE') {
+        counts.set(m.full_name.trim().toLowerCase(), { name: m.full_name.trim(), active: 0 });
+      }
+    }
+    for (const t of tasks) {
+      const name = String(t.assignee_name || '').trim();
+      if (!name) continue;
+      const key = name.toLowerCase();
+      if (!counts.has(key)) counts.set(key, { name, active: 0 });
+      const pct = Number(t.progress_pct ?? (t.status === 'DONE' ? 100 : 0));
+      if (pct < 100 && t.status !== 'DONE') {
+        counts.get(key)!.active += 1;
+      }
+    }
+    return Array.from(counts.values()).sort((a, b) => b.active - a.active || a.name.localeCompare(b.name, 'id'));
+  }, [team, tasks]);
 
   const personelOptions = useMemo(
     () => getSortedPersonelNames(team.map((m) => m.full_name), tasks),
@@ -1234,16 +1476,34 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
             onSelectTask(task);
           }
         }}
-        className={`nb-card-stack flex w-full cursor-pointer flex-col gap-2 rounded-[14px] border-2 border-light-outline p-3 text-left nb-shadow-sm dark:border-dark-outline ${
+        className={`nb-card-stack flex w-full cursor-pointer flex-col gap-2 rounded-[14px] border-2 border-light-outline border-l-[5px] p-3 text-left nb-shadow-sm transition-all hover:-translate-y-0.5 dark:border-dark-outline ${
+          getMemberAvatarStyle(assigneeDisplay).borderLeftClass
+        } ${
           isOverdueInProgress
             ? 'bg-light-danger-soft dark:bg-dark-danger-soft'
-            : 'bg-light-surface-variant dark:bg-dark-surface-variant'
+            : isTaskAssignedToUser(task, user.full_name, user.email)
+            ? 'bg-light-surface ring-2 ring-accent/70 dark:bg-dark-surface'
+            : 'bg-light-surface dark:bg-dark-surface'
         }`}
       >
         <div className="flex items-center justify-between gap-2">
-          <span className="truncate text-xs font-bold text-light-on-surface dark:text-dark-on-surface">
-            {assigneeDisplay}
-          </span>
+          <div className="flex min-w-0 items-center gap-1.5">
+            <span
+              className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-light-outline font-mono text-[9px] font-extrabold dark:border-dark-outline ${
+                getMemberAvatarStyle(assigneeDisplay).bgClass
+              } ${getMemberAvatarStyle(assigneeDisplay).textClass}`}
+            >
+              {getInitials(assigneeDisplay)}
+            </span>
+            <span className="truncate text-xs font-bold text-light-on-surface dark:text-dark-on-surface">
+              {assigneeDisplay}
+            </span>
+            {isTaskAssignedToUser(task, user.full_name, user.email) && (
+              <span className="shrink-0 rounded-full border border-light-outline bg-accent px-1.5 py-0.2 text-[9px] font-extrabold text-on-accent">
+                Saya
+              </span>
+            )}
+          </div>
           <span
             className={`shrink-0 rounded-full border border-light-outline px-2 py-0.5 text-[11px] font-bold dark:border-dark-outline ${getPriorityPillClass(
               autoPrio
@@ -1296,15 +1556,39 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
           >
             {task.jenis_tugas || 'Produksi'}
           </span>
-          <span
-            title={task.due_date ? `Deadline pengerjaan: ${formatDateOnly(task.due_date)}` : undefined}
-            className="tabular-nums font-mono text-[11px] font-semibold text-light-helper dark:text-dark-helper"
-          >
-            {hasRevisi && task.due_date
-              ? `DL: ${formatDateOnly(task.due_date)}`
-              : formatDateOnly(task.due_date || task.tanggal_digunakan)}
-          </span>
+          {(() => {
+            const dlMeta = getDeadlinePillMeta(
+              task.due_date || task.tanggal_digunakan,
+              pct >= 100 || colId === 'DONE',
+              task.peringatan_deadline
+            );
+            return (
+              <span
+                title={task.due_date ? `Deadline pengerjaan: ${formatDateOnly(task.due_date)}` : undefined}
+                className={`tabular-nums inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold ${dlMeta.className}`}
+              >
+                <span>
+                  {hasRevisi && task.due_date
+                    ? `DL ${formatDateOnly(task.due_date)}`
+                    : formatDateOnly(task.due_date || task.tanggal_digunakan)}
+                </span>
+                {dlMeta.tag && <span className="opacity-85">• {dlMeta.tag}</span>}
+              </span>
+            );
+          })()}
         </div>
+
+        {/* Always-visible 3px semantic micro progress bar for instant momentum read */}
+        {kanbanDensity === 'compact' && (
+          <div className="flex items-center gap-2 pt-0.5">
+            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-light-surface-variant dark:bg-dark-surface-variant">
+              <div className={`h-full rounded-full ${getProgressBarClass(pct)}`} style={{ width: `${pct}%` }} />
+            </div>
+            <span className="tabular-nums font-mono text-[10px] font-bold text-light-helper dark:text-dark-helper">
+              {pct}%
+            </span>
+          </div>
+        )}
 
         <div className="flex flex-wrap items-center justify-between gap-1.5 border-t border-light-outline/15 pt-1.5 dark:border-dark-outline/40">
           <div className="flex items-center gap-1.5">
@@ -1393,100 +1677,104 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
   return (
     <div className="flex flex-col gap-4">
       {/* 1. Top Page Header & View Mode Switcher */}
-      <section className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
-        <div className="flex items-center gap-3">
-          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border-2 border-light-outline bg-chip-tracker text-light-on-surface nb-shadow-sm">
-            <Table2 className="h-5 w-5" aria-hidden="true" />
-          </span>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="font-display text-2xl font-bold tracking-tight text-light-on-background dark:text-dark-on-background sm:text-[28px]">
-              Task Tracker
-            </h1>
-            <span className="tabular-nums rounded-full border-2 border-light-outline bg-light-surface px-3 py-1 font-mono text-xs font-bold text-light-on-surface dark:border-dark-outline dark:bg-dark-surface dark:text-dark-on-surface">
-              {filtered.length} tugas
+      {/* 1. Unified Tracker Editorial Banner with 4-Color Workflow Palette & Focus Switch */}
+      <PageVisualBanner
+        imageSrc="/assets/visuals/tracker-workflow.webp"
+        imageAlt="Visual alur kerja teratur Task Tracker Hikmahku Hub"
+        tone="sky"
+        badge={
+          <>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/12 px-3 py-1 text-[11px] font-bold text-white backdrop-blur-sm">
+              <Table2 className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+              Task Tracker • {filtered.length} tugas tampil
             </span>
+            <span className="hidden items-center gap-2 rounded-full border border-white/20 bg-black/25 px-3 py-1 text-[10px] font-bold text-white/90 backdrop-blur-sm sm:inline-flex">
+              <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-[#38BDF8]" />To Do</span>
+              <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-[#FBBF24]" />Progress</span>
+              <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-[#C084FC]" />Review</span>
+              <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-[#34D399]" />Done</span>
+            </span>
+          </>
+        }
+        title="Task Tracker & Papan Kanban"
+        subtitle="Pilih mode Tugas Saya untuk fokus penuh pada tanggung jawabmu, atau Semua Tim untuk pantauan kolaborasi."
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Segmented View Mode Toggle */}
+            <div
+              role="group"
+              aria-label="Mode tampilan Task Tracker"
+              className="inline-flex rounded-full border-2 border-light-outline bg-white/95 p-1 nb-shadow-sm dark:border-dark-outline dark:bg-dark-surface"
+            >
+              <button
+                type="button"
+                aria-pressed={viewMode === 'table'}
+                onClick={() => setViewMode('table')}
+                className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-bold transition-colors ${
+                  viewMode === 'table'
+                    ? 'bg-light-primary text-accent dark:bg-dark-forest'
+                    : 'text-light-on-surface hover:bg-light-surface-variant dark:text-dark-on-surface dark:hover:bg-dark-surface-variant'
+                }`}
+              >
+                <Table2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Tabel</span>
+              </button>
+              <button
+                type="button"
+                aria-pressed={viewMode === 'kanban'}
+                onClick={() => setViewMode('kanban')}
+                className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-bold transition-colors ${
+                  viewMode === 'kanban'
+                    ? 'bg-light-primary text-accent dark:bg-dark-forest'
+                    : 'text-light-on-surface hover:bg-light-surface-variant dark:text-dark-on-surface dark:hover:bg-dark-surface-variant'
+                }`}
+              >
+                <Kanban className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Kanban</span>
+              </button>
+            </div>
+
+            {viewMode === 'table' ? (
+              <button
+                type="button"
+                aria-expanded={colBarOpen}
+                onClick={() => setColBarOpen((v) => !v)}
+                className="hidden min-h-[38px] items-center gap-1.5 rounded-full border-2 border-white/30 bg-white/12 px-3.5 py-1.5 text-xs font-bold text-white backdrop-blur-sm hover:bg-white/20 md:inline-flex"
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Kolom</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setKanbanDensity((d) => (d === 'compact' ? 'detail' : 'compact'))}
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border-2 border-white/30 bg-white/12 px-3.5 py-1.5 text-xs font-bold text-white backdrop-blur-sm hover:bg-white/20"
+              >
+                <Layers className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{kanbanDensity === 'compact' ? 'Ringkas' : 'Detail'}</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={handleCsvExport}
+              className="hidden min-h-[38px] items-center gap-1.5 rounded-full border-2 border-white/30 bg-white/12 px-3.5 py-1.5 text-xs font-bold text-white backdrop-blur-sm hover:bg-white/20 sm:inline-flex"
+            >
+              <FileSpreadsheet className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>CSV</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onCreateTaskClick}
+              className="nb-press inline-flex min-h-[38px] items-center gap-1.5 whitespace-nowrap rounded-full border-2 border-light-outline bg-accent px-4 py-1.5 text-xs font-bold text-on-accent nb-shadow-sm sm:text-sm"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              <span>Tambah Tugas</span>
+            </button>
           </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Segmented View Mode Toggle */}
-          <div
-            role="group"
-            aria-label="Mode tampilan Task Tracker"
-            className="inline-flex rounded-full border-2 border-light-outline bg-light-surface p-1 nb-shadow-sm dark:border-dark-outline dark:bg-dark-surface"
-          >
-            <button
-              type="button"
-              aria-pressed={viewMode === 'table'}
-              onClick={() => setViewMode('table')}
-              className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-4 py-1 text-xs font-bold transition-colors ${
-                viewMode === 'table'
-                  ? 'bg-light-primary text-accent dark:bg-dark-forest'
-                  : 'text-light-on-surface hover:bg-light-surface-variant dark:text-dark-on-surface dark:hover:bg-dark-surface-variant'
-              }`}
-            >
-              <Table2 className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Tabel</span>
-            </button>
-            <button
-              type="button"
-              aria-pressed={viewMode === 'kanban'}
-              onClick={() => setViewMode('kanban')}
-              className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-4 py-1 text-xs font-bold transition-colors ${
-                viewMode === 'kanban'
-                  ? 'bg-light-primary text-accent dark:bg-dark-forest'
-                  : 'text-light-on-surface hover:bg-light-surface-variant dark:text-dark-on-surface dark:hover:bg-dark-surface-variant'
-              }`}
-            >
-              <Kanban className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Kanban</span>
-            </button>
-          </div>
-
-          {viewMode === 'table' ? (
-            <button
-              type="button"
-              aria-expanded={colBarOpen}
-              onClick={() => setColBarOpen((v) => !v)}
-              className={`inline-flex min-h-[40px] items-center gap-2 rounded-full border-2 border-light-outline px-4 py-2 text-xs font-bold nb-shadow-sm transition-colors dark:border-dark-outline ${
-                colBarOpen
-                  ? 'bg-light-accent-soft text-light-on-surface dark:bg-dark-accent-soft dark:text-accent'
-                  : 'bg-light-surface text-light-on-surface hover:bg-light-surface-variant dark:bg-dark-surface dark:text-dark-on-surface dark:hover:bg-dark-surface-variant'
-              }`}
-            >
-              <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-              <span>Kolom</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setKanbanDensity((d) => (d === 'compact' ? 'detail' : 'compact'))}
-              className="inline-flex min-h-[40px] items-center gap-2 rounded-full border-2 border-light-outline bg-light-surface px-4 py-2 text-xs font-bold text-light-on-surface nb-shadow-sm hover:bg-light-surface-variant dark:border-dark-outline dark:bg-dark-surface dark:text-dark-on-surface dark:hover:bg-dark-surface-variant"
-            >
-              <Layers className="h-4 w-4" aria-hidden="true" />
-              <span>{kanbanDensity === 'compact' ? 'Mode: Ringkas' : 'Mode: Detail'}</span>
-            </button>
-          )}
-
-          <button
-            type="button"
-            onClick={handleCsvExport}
-            className="inline-flex min-h-[40px] items-center gap-2 rounded-full border-2 border-light-outline bg-light-surface px-4 py-2 text-xs font-bold text-light-on-surface nb-shadow-sm hover:bg-light-surface-variant dark:border-dark-outline dark:bg-dark-surface dark:text-dark-on-surface dark:hover:bg-dark-surface-variant"
-          >
-            <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
-            <span>CSV</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onCreateTaskClick}
-            className="nb-press inline-flex min-h-[40px] items-center gap-2 whitespace-nowrap rounded-full border-2 border-light-outline bg-accent px-5 py-2 text-sm font-bold text-on-accent nb-shadow-sm"
-          >
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            <span>Tambah Tugas</span>
-          </button>
-        </div>
-      </section>
+        }
+      />
 
       {/* Column Visibility Bar (Visible in Table Mode when toggled) */}
       {viewMode === 'table' && colBarOpen && (
@@ -1519,11 +1807,99 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
         </section>
       )}
 
-      {/* 2. Shared Quick Presets & Precision Filter Toolbar */}
+      {/* 2. Shared Quick Presets, Colored Avatar Filter Strip & Precision Filter Toolbar */}
       <section
         aria-label="Preset dan filter tugas"
         className="flex flex-col gap-3 rounded-[18px] border-2 border-light-outline bg-light-surface p-4 nb-shadow-sm dark:border-dark-outline dark:bg-dark-surface"
       >
+        {/* Quick Colored Avatar Filter Strip — 1-Tap Filter per Anggota Tim */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-light-outline/15 pb-3 dark:border-dark-outline/60">
+          <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto py-0.5">
+            <span className="mr-1 shrink-0 text-[11px] font-extrabold uppercase tracking-wider text-light-helper dark:text-dark-helper">
+              Tim:
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setPage(1);
+                setFilterAssignee('');
+              }}
+              className={`inline-flex min-h-[32px] shrink-0 items-center rounded-full border-2 px-3 text-xs font-bold transition-colors ${
+                !filterAssignee
+                  ? 'border-light-outline bg-light-primary text-accent dark:border-dark-outline dark:bg-dark-forest'
+                  : 'border-light-outline/30 bg-light-surface-variant text-light-on-surface hover:border-light-outline dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface'
+              }`}
+            >
+              Semua Tim
+            </button>
+            {teamAvatarStrip.map((member) => {
+              const av = getMemberAvatarStyle(member.name);
+              const isSelected = filterAssignee.trim().toLowerCase() === member.name.toLowerCase();
+              const isMe = member.name.toLowerCase() === user.full_name.trim().toLowerCase();
+              return (
+                <button
+                  key={member.name}
+                  type="button"
+                  onClick={() => {
+                    setPage(1);
+                    setFilterAssignee((prev) =>
+                      prev.trim().toLowerCase() === member.name.toLowerCase() ? '' : member.name
+                    );
+                  }}
+                  className={`inline-flex min-h-[32px] shrink-0 items-center gap-1.5 rounded-full border-2 py-0.5 pl-1 pr-2.5 text-xs font-bold transition-all ${
+                    isSelected
+                      ? `border-light-outline bg-light-primary text-accent ring-2 ${av.ringClass} dark:border-dark-outline dark:bg-dark-forest`
+                      : 'border-light-outline/25 bg-light-surface text-light-on-surface hover:border-light-outline dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface'
+                  }`}
+                >
+                  <span
+                    className={`inline-flex h-5 w-5 items-center justify-center rounded-full border border-light-outline/60 font-mono text-[9px] font-extrabold ${av.bgClass} ${av.textClass}`}
+                  >
+                    {getInitials(member.name)}
+                  </span>
+                  <span className="max-w-[96px] truncate">
+                    {isMe ? 'Saya' : member.name.split(' ')[0]}
+                  </span>
+                  <span
+                    className={`tabular-nums rounded-full px-1.5 font-mono text-[10px] ${
+                      isSelected ? 'bg-white/15 text-accent' : 'bg-light-surface-variant text-light-helper dark:bg-dark-surface dark:text-dark-helper'
+                    }`}
+                  >
+                    {member.active}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {viewMode === 'table' && (
+            <div className="flex shrink-0 items-center gap-1.5">
+              <span className="text-[11px] font-bold text-light-helper dark:text-dark-helper">Grup:</span>
+              <div className="inline-flex rounded-full border border-light-outline/40 bg-light-surface-variant p-0.5 text-[11px] font-bold dark:border-dark-outline dark:bg-dark-surface-variant">
+                {(
+                  [
+                    ['none', 'Datar'],
+                    ['personel', 'Personel'],
+                    ['jenis', 'Jenis']
+                  ] as const
+                ).map(([gId, gLabel]) => (
+                  <button
+                    key={gId}
+                    type="button"
+                    onClick={() => setGroupBy(gId)}
+                    className={`rounded-full px-2.5 py-0.5 transition-colors ${
+                      groupBy === gId
+                        ? 'bg-light-primary text-accent dark:bg-dark-forest'
+                        : 'text-light-helper hover:text-light-on-surface dark:text-dark-helper'
+                    }`}
+                  >
+                    {gLabel}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-0.5">
             {(
@@ -1565,8 +1941,46 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-12">
-          <div className="relative flex items-center sm:col-span-2 lg:col-span-3">
+        {/* Mobile Compact Search + Collapsible Filter Toggle Row (< md) */}
+        <div className="flex items-center gap-2 md:hidden">
+          <div className="relative flex flex-1 items-center">
+            <Search
+              className="pointer-events-none absolute left-3 h-4 w-4 text-light-helper dark:text-dark-helper"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Cari tugas atau personel..."
+              className="min-h-[40px] w-full rounded-[12px] border-2 border-light-outline bg-light-surface py-1.5 pl-9 pr-3 text-xs font-semibold text-light-on-surface placeholder:text-light-helper dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface dark:placeholder:text-dark-helper"
+            />
+          </div>
+          <button
+            type="button"
+            aria-expanded={mobileFiltersOpen}
+            onClick={() => setMobileFiltersOpen((v) => !v)}
+            className={`inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-[12px] border-2 border-light-outline px-3 text-xs font-bold transition-colors dark:border-dark-outline ${
+              mobileFiltersOpen || activeAdvancedFilterCount > 0
+                ? 'bg-light-primary text-accent dark:bg-dark-forest'
+                : 'bg-light-surface-variant text-light-on-surface dark:bg-dark-surface-variant dark:text-dark-on-surface'
+            }`}
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Filter</span>
+            {activeAdvancedFilterCount > 0 && (
+              <span className="tabular-nums rounded-full bg-accent px-1.5 font-mono text-[10px] font-extrabold text-on-accent">
+                {activeAdvancedFilterCount}
+              </span>
+            )}
+          </button>
+        </div>
+
+        <div className={`${mobileFiltersOpen ? 'grid' : 'hidden md:grid'} grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-12`}>
+          <div className="relative hidden items-center sm:col-span-2 md:flex lg:col-span-3">
             <Search
               className="pointer-events-none absolute left-3 h-4 w-4 text-light-helper dark:text-dark-helper"
               aria-hidden="true"
@@ -1701,94 +2115,160 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
                     </td>
                   </tr>
                 ) : (
-                  pageTasks.map((t) => {
-                    const assigneeDisplay = t.assignee_name || t.assignee_email || 'Belum ditentukan';
-                    const pct = Number(t.progress_pct ?? (t.status === 'DONE' ? 100 : 0));
-                    const autoPrio = computeAutoPriority(t);
-                    const docsUrl = String(t.gdocs_url || '').trim() || extractGoogleDocsUrl(t.description);
-                    return (
-                      <tr
-                        key={t.id}
-                        onClick={() => onSelectTask(t)}
-                        className="cursor-pointer transition-colors hover:bg-light-accent-soft/60 dark:hover:bg-dark-accent-soft/40"
-                      >
-                        {visibleCols.personel && (
-                          <td className="whitespace-nowrap px-4 py-3">
-                            <div className="flex items-center gap-2.5">
-                              <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-light-outline bg-light-primary font-mono text-xs font-bold text-accent">
-                                {getInitials(assigneeDisplay)}
-                              </span>
-                              <span className="text-xs font-bold text-light-on-surface dark:text-dark-on-surface">
-                                {assigneeDisplay}
-                              </span>
-                            </div>
-                          </td>
-                        )}
-                        {visibleCols.nama && (
-                          <td className="px-4 py-3">
-                            <div className="flex flex-col gap-0.5">
-                              <span className="text-[15px] font-bold text-light-on-surface dark:text-dark-on-surface">
-                                {t.title}
-                              </span>
-                              <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-light-helper dark:text-dark-helper">
-                                <span>
-                                  {t.sub_project || 'Umum'} • Modul: {t.modul ? 'Ya' : 'Tidak'}
-                                </span>
-                                {docsUrl && (
-                                  <a
-                                    href={docsUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    onClick={(e) => e.stopPropagation()}
-                                    className="inline-flex items-center gap-1 rounded-full border border-light-outline bg-light-accent-soft px-2 py-0.5 text-[10px] font-bold text-light-on-surface hover:bg-accent hover:text-on-accent dark:border-dark-outline dark:bg-dark-accent-soft dark:text-accent"
-                                  >
-                                    <FileText className="h-2.5 w-2.5" />
-                                    <span>Docs</span>
-                                    <ExternalLink className="h-2.5 w-2.5" />
-                                  </a>
-                                )}
-                              </div>
-                            </div>
-                          </td>
-                        )}
-                        {visibleCols.jenis && (
-                          <td className="whitespace-nowrap px-4 py-3">
-                            <span
-                              className={`inline-flex rounded-full border border-light-outline px-2.5 py-0.5 text-xs font-bold text-light-on-surface ${getJenisChipClass(
-                                t.jenis_tugas
-                              )}`}
-                            >
-                              {t.jenis_tugas || 'Produksi'}
-                            </span>
-                          </td>
-                        )}
-                        {visibleCols.progress && (
-                          <td className="whitespace-nowrap px-4 py-3">
-                            <div className="flex w-28 items-center gap-2">
-                              <div className="h-2.5 flex-1 overflow-hidden rounded-full border border-light-outline bg-light-surface-variant dark:border-dark-outline dark:bg-dark-surface-variant">
-                                <div className="nb-progress-fill h-full bg-accent" style={{ width: `${pct}%` }} />
-                              </div>
-                              <span className="tabular-nums font-mono text-xs font-bold">{pct}%</span>
-                            </div>
-                          </td>
-                        )}
-                        {visibleCols.tahap && (
-                          <td className="whitespace-nowrap px-4 py-3 text-xs font-semibold text-light-on-surface dark:text-dark-on-surface">
-                            {t.tahap_berikutnya || (pct >= 100 ? 'Tugas selesai' : 'Mulai')}
-                          </td>
-                        )}
-                        {visibleCols.tenggat && (
-                          <td
-                            className="tabular-nums whitespace-nowrap px-4 py-3 font-mono text-xs font-semibold text-light-on-surface dark:text-dark-on-surface"
-                            title={
-                              Number(t.hold_hari_kerja || 0) > 0 || Number(t.durasi_revisi || 0) > 0
-                                ? `Tenggat otomatis (Hold +${Number(t.hold_hari_kerja || 0)}h, Revisi +${Number(t.durasi_revisi || 0)}h)`
-                                : undefined
-                            }
+                  (() => {
+                    const orderedRows =
+                      groupBy === 'personel'
+                        ? [...pageTasks].sort((a, b) =>
+                            String(a.assignee_name || 'ZZZ').localeCompare(String(b.assignee_name || 'ZZZ'), 'id')
+                          )
+                        : groupBy === 'jenis'
+                        ? [...pageTasks].sort((a, b) =>
+                            String(a.jenis_tugas || 'ZZZ').localeCompare(String(b.jenis_tugas || 'ZZZ'), 'id')
+                          )
+                        : pageTasks;
+
+                    let lastGroupKey = '';
+                    return orderedRows.map((t) => {
+                      const assigneeDisplay = t.assignee_name || t.assignee_email || 'Belum ditentukan';
+                      const av = getMemberAvatarStyle(assigneeDisplay);
+                      const isMine = isTaskAssignedToUser(t, user.full_name, user.email);
+                      const pct = Number(t.progress_pct ?? (t.status === 'DONE' ? 100 : 0));
+                      const autoPrio = computeAutoPriority(t);
+                      const docsUrl = String(t.gdocs_url || '').trim() || extractGoogleDocsUrl(t.description);
+                      const dlMeta = getDeadlinePillMeta(
+                        t.due_date || t.tanggal_digunakan,
+                        pct >= 100 || t.status === 'DONE',
+                        t.peringatan_deadline
+                      );
+                      const groupKey =
+                        groupBy === 'personel'
+                          ? assigneeDisplay
+                          : groupBy === 'jenis'
+                          ? t.jenis_tugas || 'Produksi'
+                          : '';
+                      const showGroupHeader = Boolean(groupKey && groupKey !== lastGroupKey);
+                      if (groupKey) lastGroupKey = groupKey;
+
+                      return (
+                        <React.Fragment key={t.id}>
+                          {showGroupHeader && (
+                            <tr className="bg-light-surface-variant/90 dark:bg-dark-surface-variant/90">
+                              <td colSpan={8} className="px-4 py-2">
+                                <div className="flex items-center gap-2">
+                                  <span
+                                    className={`h-2.5 w-2.5 rounded-full border border-light-outline/60 ${
+                                      groupBy === 'personel' ? av.dotClass : 'bg-accent'
+                                    }`}
+                                  />
+                                  <span className="font-display text-xs font-extrabold uppercase tracking-wider text-light-on-surface dark:text-dark-on-surface">
+                                    {groupKey}
+                                  </span>
+                                </div>
+                              </td>
+                            </tr>
+                          )}
+                          <tr
+                            onClick={() => onSelectTask(t)}
+                            className={`cursor-pointer border-l-[4px] transition-colors hover:bg-light-accent-soft/60 dark:hover:bg-dark-accent-soft/40 ${av.borderLeftClass} ${
+                              isMine ? 'bg-light-accent-soft/35 dark:bg-dark-accent-soft/20' : ''
+                            }`}
                           >
-                            {formatDateOnly(t.due_date || t.tanggal_digunakan)}
-                          </td>
-                        )}
+                            {visibleCols.personel && (
+                              <td className="whitespace-nowrap px-4 py-3">
+                                <div className="flex items-center gap-2">
+                                  <span
+                                    className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-light-outline font-mono text-[11px] font-extrabold dark:border-dark-outline ${av.bgClass} ${av.textClass}`}
+                                  >
+                                    {getInitials(assigneeDisplay)}
+                                  </span>
+                                  <div className="flex items-center gap-1.5">
+                                    <span className="text-xs font-bold text-light-on-surface dark:text-dark-on-surface">
+                                      {assigneeDisplay}
+                                    </span>
+                                    {isMine && (
+                                      <span className="rounded-full border border-light-outline bg-accent px-1.5 py-0.2 text-[9px] font-extrabold text-on-accent">
+                                        Saya
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+                              </td>
+                            )}
+                            {visibleCols.nama && (
+                              <td className="px-4 py-3">
+                                <div className="flex flex-col gap-0.5">
+                                  <span className="text-[15px] font-bold text-light-on-surface dark:text-dark-on-surface">
+                                    {t.title}
+                                  </span>
+                                  <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-light-helper dark:text-dark-helper">
+                                    <span>
+                                      {t.sub_project || 'Umum'} • Modul: {t.modul ? 'Ya' : 'Tidak'}
+                                    </span>
+                                    {docsUrl && (
+                                      <a
+                                        href={docsUrl}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        onClick={(e) => e.stopPropagation()}
+                                        className="inline-flex items-center gap-1 rounded-full border border-light-outline bg-light-accent-soft px-2 py-0.5 text-[10px] font-bold text-light-on-surface hover:bg-accent hover:text-on-accent dark:border-dark-outline dark:bg-dark-accent-soft dark:text-accent"
+                                      >
+                                        <FileText className="h-2.5 w-2.5" />
+                                        <span>Docs</span>
+                                        <ExternalLink className="h-2.5 w-2.5" />
+                                      </a>
+                                    )}
+                                  </div>
+                                </div>
+                              </td>
+                            )}
+                            {visibleCols.jenis && (
+                              <td className="whitespace-nowrap px-4 py-3">
+                                <span
+                                  className={`inline-flex rounded-full border border-light-outline px-2.5 py-0.5 text-xs font-bold text-light-on-surface ${getJenisChipClass(
+                                    t.jenis_tugas
+                                  )}`}
+                                >
+                                  {t.jenis_tugas || 'Produksi'}
+                                </span>
+                              </td>
+                            )}
+                            {visibleCols.progress && (
+                              <td className="whitespace-nowrap px-4 py-3">
+                                <div className="flex w-28 items-center gap-2">
+                                  <div className="h-2.5 flex-1 overflow-hidden rounded-full border border-light-outline/60 bg-light-surface-variant dark:border-dark-outline dark:bg-dark-surface-variant">
+                                    <div
+                                      className={`nb-progress-fill h-full ${getProgressBarClass(pct)}`}
+                                      style={{ width: `${pct}%` }}
+                                    />
+                                  </div>
+                                  <span className="tabular-nums font-mono text-xs font-bold">{pct}%</span>
+                                </div>
+                              </td>
+                            )}
+                            {visibleCols.tahap && (
+                              <td className="whitespace-nowrap px-4 py-3">
+                                <span className="inline-flex rounded-full border border-light-outline/25 bg-light-surface-variant px-2.5 py-0.5 text-[11px] font-bold text-light-on-surface dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface">
+                                  {t.tahap_berikutnya || (pct >= 100 ? 'Tugas selesai' : 'Mulai')}
+                                </span>
+                              </td>
+                            )}
+                            {visibleCols.tenggat && (
+                              <td
+                                className="whitespace-nowrap px-4 py-3"
+                                title={
+                                  Number(t.hold_hari_kerja || 0) > 0 || Number(t.durasi_revisi || 0) > 0
+                                    ? `Tenggat otomatis (Hold +${Number(t.hold_hari_kerja || 0)}h, Revisi +${Number(t.durasi_revisi || 0)}h)`
+                                    : undefined
+                                }
+                              >
+                                <span
+                                  className={`tabular-nums inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-bold ${dlMeta.className}`}
+                                >
+                                  <span>{formatDateOnly(t.due_date || t.tanggal_digunakan)}</span>
+                                  {dlMeta.tag && <span className="opacity-85">• {dlMeta.tag}</span>}
+                                </span>
+                              </td>
+                            )}
                         {visibleCols.prioritas && (
                           <td className="whitespace-nowrap px-4 py-3">
                             <span
@@ -1800,23 +2280,25 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
                             </span>
                           </td>
                         )}
-                        <td className="whitespace-nowrap px-3 py-3 text-right">
-                          <button
-                            type="button"
-                            aria-label={`Buka komentar ${t.title}`}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onOpenTaskComments?.(t);
-                            }}
-                            className="inline-flex min-h-[30px] items-center gap-1 rounded-full border-2 border-light-outline bg-light-surface-variant px-2.5 text-xs font-bold text-light-on-surface transition-colors hover:bg-accent hover:text-on-accent dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface"
-                          >
-                            <MessageSquare className="h-3 w-3" />
-                            <span className="tabular-nums font-mono text-[11px]">{t.comment_count || 0}</span>
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })
+                            <td className="whitespace-nowrap px-3 py-3 text-right">
+                              <button
+                                type="button"
+                                aria-label={`Buka komentar ${t.title}`}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onOpenTaskComments?.(t);
+                                }}
+                                className="inline-flex min-h-[30px] items-center gap-1 rounded-full border-2 border-light-outline bg-light-surface-variant px-2.5 text-xs font-bold text-light-on-surface transition-colors hover:bg-accent hover:text-on-accent dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface"
+                              >
+                                <MessageSquare className="h-3 w-3" />
+                                <span className="tabular-nums font-mono text-[11px]">{t.comment_count || 0}</span>
+                              </button>
+                            </td>
+                          </tr>
+                        </React.Fragment>
+                      );
+                    });
+                  })()
                 )}
               </tbody>
             </table>
@@ -1824,16 +2306,36 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
 
           {/* Mobile Task Cards (< md, Exact Stitch code_566f9aac.html) */}
           <div className="flex flex-col divide-y-2 divide-light-surface-variant dark:divide-dark-outline md:hidden">
+            {pageTasks.length > 0 && (
+              <div className="flex items-center justify-between bg-light-surface-variant/75 px-4 py-1.5 text-[10px] font-bold text-light-helper dark:bg-dark-surface-variant/70 dark:text-dark-helper">
+                <span>← Geser kiri: Komentar</span>
+                <span>Geser kanan: Detail →</span>
+              </div>
+            )}
             {pageTasks.length === 0 ? (
-              <div className="p-8 text-center text-xs font-semibold text-light-helper dark:text-dark-helper">
-                Tidak ada tugas yang cocok dengan filter saat ini.
+              <div className="flex flex-col items-center gap-3 p-6 text-center">
+                <img
+                  src="/assets/visuals/calm-focus-done.webp"
+                  alt="Tidak ada tugas aktif pada filter ini"
+                  className="h-24 w-32 rounded-[12px] border-2 border-light-outline object-cover nb-shadow-sm dark:border-dark-outline"
+                />
+                <p className="text-xs font-bold text-light-helper dark:text-dark-helper">
+                  Tidak ada tugas yang cocok dengan filter saat ini.
+                </p>
               </div>
             ) : (
               pageTasks.map((t) => {
                 const assigneeDisplay = t.assignee_name || t.assignee_email || 'Belum ditentukan';
+                const av = getMemberAvatarStyle(assigneeDisplay);
+                const isMine = isTaskAssignedToUser(t, user.full_name, user.email);
                 const pct = Number(t.progress_pct ?? (t.status === 'DONE' ? 100 : 0));
                 const autoPrio = computeAutoPriority(t);
                 const docsUrl = String(t.gdocs_url || '').trim() || extractGoogleDocsUrl(t.description);
+                const dlMeta = getDeadlinePillMeta(
+                  t.due_date || t.tanggal_digunakan,
+                  pct >= 100 || t.status === 'DONE',
+                  t.peringatan_deadline
+                );
                 return (
                   <SwipeableMobileTaskRow
                     key={t.id}
@@ -1841,79 +2343,95 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
                     onSelect={onSelectTask}
                     onComments={onOpenTaskComments}
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-light-outline bg-light-primary font-mono text-[10px] font-bold text-accent">
-                          {getInitials(assigneeDisplay)}
-                        </span>
-                        <span className="text-xs font-bold text-light-on-surface dark:text-dark-on-surface">
-                          {assigneeDisplay}
-                        </span>
-                      </div>
-                      <span
-                        className={`rounded-full border border-light-outline px-2 py-0.5 text-[11px] font-bold dark:border-dark-outline ${getPriorityPillClass(
-                          autoPrio
-                        )}`}
-                      >
-                        {autoPrio}
-                      </span>
-                    </div>
-
-                    <span className="text-[15px] font-bold leading-snug text-light-on-surface dark:text-dark-on-surface">
-                      {t.title}
-                    </span>
-
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span
-                        className={`rounded-full border border-light-outline px-2 py-0.5 text-[11px] font-bold text-light-on-surface ${getJenisChipClass(
-                          t.jenis_tugas
-                        )}`}
-                      >
-                        {t.jenis_tugas || 'Produksi'}
-                      </span>
-                      {t.sub_project && (
-                        <span className="rounded-full border border-light-outline bg-light-surface-variant px-2 py-0.5 text-[11px] font-semibold dark:border-dark-outline dark:bg-dark-surface-variant">
-                          {t.sub_project}
-                        </span>
-                      )}
-                      {docsUrl && (
-                        <a
-                          href={docsUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          onClick={(e) => e.stopPropagation()}
-                          className="inline-flex items-center gap-1 rounded-full border border-light-outline bg-light-accent-soft px-2 py-0.5 text-[11px] font-bold text-light-on-surface dark:border-dark-outline dark:bg-dark-accent-soft dark:text-accent"
-                        >
-                          <FileText className="h-3 w-3" />
-                          <span>Docs</span>
-                        </a>
-                      )}
-                      {onOpenTaskComments && (
-                        <button
-                          type="button"
-                          aria-label={`Buka komentar ${t.title}`}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onOpenTaskComments(t);
-                          }}
-                          className="inline-flex items-center gap-1 rounded-full border border-light-outline bg-light-surface-variant px-2 py-0.5 text-[11px] font-bold text-light-on-surface dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface"
-                        >
-                          <MessageSquare className="h-3 w-3" />
-                          <span>{t.comment_count || 0}</span>
-                        </button>
-                      )}
-                    </div>
-
-                    <div className="flex items-center justify-between gap-3 pt-0.5">
-                      <div className="flex flex-1 items-center gap-2">
-                        <div className="h-2 flex-1 overflow-hidden rounded-full border border-light-outline bg-light-surface-variant dark:border-dark-outline dark:bg-dark-surface-variant">
-                          <div className="h-full bg-accent" style={{ width: `${pct}%` }} />
+                    <div
+                      className={`-mx-4 -my-3.5 flex flex-col gap-2.5 border-l-[5px] px-4 py-3.5 ${av.borderLeftClass} ${
+                        isMine ? 'bg-light-accent-soft/30 dark:bg-dark-accent-soft/20' : ''
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex min-w-0 items-center gap-2">
+                          <span
+                            className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-light-outline font-mono text-[10px] font-extrabold dark:border-dark-outline ${av.bgClass} ${av.textClass}`}
+                          >
+                            {getInitials(assigneeDisplay)}
+                          </span>
+                          <span className="truncate text-xs font-bold text-light-on-surface dark:text-dark-on-surface">
+                            {assigneeDisplay}
+                          </span>
+                          {isMine && (
+                            <span className="shrink-0 rounded-full border border-light-outline bg-accent px-1.5 py-0.2 text-[9px] font-extrabold text-on-accent">
+                              Saya
+                            </span>
+                          )}
                         </div>
-                        <span className="tabular-nums font-mono text-xs font-bold">{pct}%</span>
+                        <span
+                          className={`shrink-0 rounded-full border border-light-outline px-2 py-0.5 text-[11px] font-bold dark:border-dark-outline ${getPriorityPillClass(
+                            autoPrio
+                          )}`}
+                        >
+                          {autoPrio}
+                        </span>
                       </div>
-                      <span className="tabular-nums font-mono text-xs font-semibold text-light-helper dark:text-dark-helper">
-                        {formatDateOnly(t.due_date || t.tanggal_digunakan)}
+
+                      <span className="text-[15px] font-bold leading-snug text-light-on-surface dark:text-dark-on-surface">
+                        {t.title}
                       </span>
+
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span
+                          className={`rounded-full border border-light-outline px-2 py-0.5 text-[11px] font-bold text-light-on-surface ${getJenisChipClass(
+                            t.jenis_tugas
+                          )}`}
+                        >
+                          {t.jenis_tugas || 'Produksi'}
+                        </span>
+                        {t.sub_project && (
+                          <span className="rounded-full border border-light-outline/40 bg-light-surface-variant px-2 py-0.5 text-[11px] font-semibold dark:border-dark-outline dark:bg-dark-surface-variant">
+                            {t.sub_project}
+                          </span>
+                        )}
+                        {docsUrl && (
+                          <a
+                            href={docsUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={(e) => e.stopPropagation()}
+                            className="inline-flex items-center gap-1 rounded-full border border-light-outline bg-light-accent-soft px-2 py-0.5 text-[11px] font-bold text-light-on-surface dark:border-dark-outline dark:bg-dark-accent-soft dark:text-accent"
+                          >
+                            <FileText className="h-3 w-3" />
+                            <span>Docs</span>
+                          </a>
+                        )}
+                        {onOpenTaskComments && (
+                          <button
+                            type="button"
+                            aria-label={`Buka komentar ${t.title}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onOpenTaskComments(t);
+                            }}
+                            className="inline-flex items-center gap-1 rounded-full border border-light-outline/40 bg-light-surface-variant px-2 py-0.5 text-[11px] font-bold text-light-on-surface dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface"
+                          >
+                            <MessageSquare className="h-3 w-3" />
+                            <span>{t.comment_count || 0}</span>
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2.5 pt-0.5">
+                        <div className="flex flex-1 items-center gap-2">
+                          <div className="h-2 flex-1 overflow-hidden rounded-full border border-light-outline/50 bg-light-surface-variant dark:border-dark-outline dark:bg-dark-surface-variant">
+                            <div className={`h-full ${getProgressBarClass(pct)}`} style={{ width: `${pct}%` }} />
+                          </div>
+                          <span className="tabular-nums font-mono text-xs font-bold">{pct}%</span>
+                        </div>
+                        <span
+                          className={`tabular-nums inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold ${dlMeta.className}`}
+                        >
+                          <span>{formatDateOnly(t.due_date || t.tanggal_digunakan)}</span>
+                          {dlMeta.tag && <span className="opacity-85">• {dlMeta.tag}</span>}
+                        </span>
+                      </div>
                     </div>
                   </SwipeableMobileTaskRow>
                 );
@@ -1954,27 +2472,40 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
       {/* 4. VIEW MODE B — COMPACT KANBAN VIEW (4 COLUMNS ONLY, FIXED HEIGHT) */}
       {viewMode === 'kanban' && (
         <div className="flex flex-col gap-3">
-          {/* Mobile Column Selector Pills (< md) */}
-          <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1 md:hidden">
-            {KANBAN_COLUMNS.map((col) => {
-              const count = kanbanBuckets[col.id].length;
-              const active = mobileKanbanCol === col.id;
-              return (
-                <button
-                  key={col.id}
-                  type="button"
-                  onClick={() => setMobileKanbanCol(col.id)}
-                  className={`inline-flex min-h-[36px] items-center gap-1.5 whitespace-nowrap rounded-full border-2 border-light-outline px-3 py-1 text-xs font-bold dark:border-dark-outline ${
-                    active
-                      ? 'bg-light-primary text-accent dark:bg-dark-forest'
-                      : 'bg-light-surface text-light-on-surface dark:bg-dark-surface dark:text-dark-on-surface'
-                  }`}
-                >
-                  <span>{col.title}</span>
-                  <span className="tabular-nums rounded-full bg-white/20 px-1.5 font-mono text-[11px]">{count}</span>
-                </button>
-              );
-            })}
+          {/* Sticky Colored Mobile Column Switcher (< md) */}
+          <div className="sticky top-14 z-20 -mx-3.5 border-b border-light-outline/20 bg-light-background/95 px-3.5 py-2 backdrop-blur-md dark:border-dark-outline/60 dark:bg-dark-background/95 md:hidden">
+            <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-0.5">
+              {KANBAN_COLUMNS.map((col) => {
+                const count = kanbanBuckets[col.id].length;
+                const active = mobileKanbanCol === col.id;
+                const theme = KANBAN_LANE_THEMES[col.id];
+                return (
+                  <button
+                    key={col.id}
+                    type="button"
+                    onClick={() => setMobileKanbanCol(col.id)}
+                    className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border-2 border-light-outline px-3 py-1 text-xs font-bold transition-all dark:border-dark-outline ${
+                      active
+                        ? 'bg-light-primary text-accent nb-shadow-sm dark:bg-dark-forest'
+                        : 'bg-light-surface text-light-on-surface dark:bg-dark-surface dark:text-dark-on-surface'
+                    }`}
+                  >
+                    <span className={`h-2 w-2 rounded-full ${theme.dotColor}`} aria-hidden="true" />
+                    <span>{col.title}</span>
+                    <span
+                      className={`tabular-nums rounded-full px-1.5 font-mono text-[11px] ${
+                        active ? 'bg-white/15 text-accent' : 'bg-light-surface-variant text-light-helper dark:bg-dark-surface-variant dark:text-dark-helper'
+                      }`}
+                    >
+                      {count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <p className="mt-1 text-center text-[10px] font-bold text-light-helper dark:text-dark-helper">
+              ← Geser papan kiri / kanan untuk pindah fase →
+            </p>
           </div>
 
           <section
@@ -1996,25 +2527,30 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
               return (
                 <div
                   key={col.id}
-                  className={`flex max-h-[calc(100vh-270px)] min-h-[320px] flex-col overflow-hidden rounded-[18px] border-2 border-light-outline bg-light-surface nb-shadow-md dark:border-dark-outline dark:bg-dark-surface ${
+                  className={`flex min-h-[260px] flex-col overflow-hidden rounded-[18px] border-2 border-light-outline bg-light-surface nb-shadow-md dark:border-dark-outline dark:bg-dark-surface md:max-h-[calc(100vh-270px)] md:min-h-[320px] ${
                     mobileKanbanCol !== col.id ? 'hidden md:flex' : 'flex'
                   }`}
                 >
                   <div
-                    className={`flex shrink-0 items-center justify-between gap-2 border-b-2 border-light-outline px-3.5 py-3 dark:border-dark-outline ${col.headerBg}`}
+                    className={`flex shrink-0 items-center justify-between gap-2 border-b-2 border-light-outline px-3.5 py-3 dark:border-dark-outline ${KANBAN_LANE_THEMES[col.id].headerBg}`}
                   >
-                    <div className="flex items-center gap-2">
-                      <span className={`h-2.5 w-2.5 rounded-full border border-light-outline ${col.dotBg}`} />
-                      <h2 className="font-display text-sm font-bold text-light-on-surface dark:text-dark-on-surface">
-                        {col.title}
-                      </h2>
+                    <div className="flex flex-col">
+                      <div className="flex items-center gap-2">
+                        <span className={`h-2.5 w-2.5 rounded-full border border-light-outline ${KANBAN_LANE_THEMES[col.id].dotColor}`} />
+                        <h2 className="font-display text-sm font-bold text-light-on-surface dark:text-dark-on-surface">
+                          {col.title}
+                        </h2>
+                      </div>
+                      <span className="pl-4 text-[10px] font-semibold text-light-on-surface-variant/80 dark:text-dark-on-surface-variant/80">
+                        {KANBAN_LANE_THEMES[col.id].subtitle}
+                      </span>
                     </div>
-                    <span className="tabular-nums rounded-full border border-light-outline bg-light-surface px-2 py-0.5 font-mono text-xs font-bold text-light-on-surface dark:border-dark-outline dark:bg-dark-surface dark:text-dark-on-surface">
+                    <span className={`tabular-nums rounded-full border border-light-outline px-2.5 py-0.5 font-mono text-xs font-bold dark:border-dark-outline ${KANBAN_LANE_THEMES[col.id].badgeBg}`}>
                       {allItems.length}
                     </span>
                   </div>
 
-                  <div className="flex flex-1 flex-col gap-2.5 overflow-y-auto p-3">
+                  <div className={`flex flex-1 flex-col gap-2.5 p-3 md:overflow-y-auto ${KANBAN_LANE_THEMES[col.id].bodyBg}`}>
                     {shownItems.length === 0 ? (
                       <div className="rounded-[12px] border border-dashed border-light-outline/40 p-4 text-center text-xs font-semibold text-light-helper dark:border-dark-outline dark:text-dark-helper">
                         Belum ada tugas di kolom {col.title}

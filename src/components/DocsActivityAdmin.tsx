@@ -43,6 +43,8 @@ import {
 } from '../types/contract';
 import { SlideOverDrawer } from './SlideOverDrawer';
 import { PrivateFileUploader } from './PrivateFileUploader';
+import { PageVisualBanner } from './PageVisualBanner';
+import { getMemberAvatarStyle } from '../lib/visualPalette';
 
 function docStatusPillClass(status: DocStatus): string {
   if (status === 'PUBLISHED') {
@@ -235,8 +237,47 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
     }
   }
 
+  const privateDocsCount = useMemo(
+    () => documents.filter((d) => Boolean(d.file_id || d.file_url)).length,
+    [documents]
+  );
+
   return (
     <div className="flex flex-col gap-5">
+      {/* Editorial Documents & Private Vault Banner */}
+      <PageVisualBanner
+        imageSrc="/assets/visuals/docs-vault.webp"
+        imageAlt="Visual arsip dokumen tim dan brankas privat Hikmahku Hub"
+        tone="vault"
+        badge={
+          <>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E9D5FF]/40 bg-[#581C87]/55 px-2.5 py-0.5 text-[11px] font-bold text-[#E9D5FF] backdrop-blur-sm">
+              <FileText className="h-3 w-3" aria-hidden="true" />
+              {documents.length} Dokumen Tim
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#FDE68A]/45 bg-[#78350F]/55 px-2.5 py-0.5 text-[11px] font-bold text-[#FDE68A] backdrop-blur-sm">
+              <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+              {privateDocsCount} Lampiran Brankas Privat
+            </span>
+          </>
+        }
+        title="Pusat Dokumen &amp; Brankas Privat"
+        subtitle="Semua SOP, brief, link Google Docs dari tugas, serta berkas Drive privat ber-PIN tersusun rapi dalam satu tempat."
+        actions={
+          <button
+            type="button"
+            onClick={() => {
+              setNewProjId(projects[0]?.id || '');
+              setCreateOpen(true);
+            }}
+            className="nb-press inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-full border-2 border-light-outline bg-accent px-4 py-1.5 text-xs font-bold text-on-accent nb-shadow-sm sm:text-sm"
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            <span>Dokumen Baru</span>
+          </button>
+        }
+      />
+
       {/* Mobile Compact Document Picker (< lg, Exact Stitch code_6435d53d.html) */}
       <section className="flex flex-col gap-3 rounded-[18px] border-2 border-light-outline bg-light-surface p-4 nb-shadow-sm dark:border-dark-outline dark:bg-dark-surface lg:hidden">
         <div className="flex items-center justify-between gap-2">
@@ -718,8 +759,17 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({
                   </div>
                 </div>
 
-                {/* Compact Private Drive Attachment (5 cols) */}
-                <div className="rounded-[14px] border border-light-outline/30 bg-light-accent-soft/60 p-3.5 dark:border-dark-outline dark:bg-dark-accent-soft/50 xl:col-span-5">
+                {/* Compact Private Drive Attachment — Brankas Privat Vault Surface (5 cols) */}
+                <div className="relative overflow-hidden rounded-[16px] border-2 border-[#0E2A1E] bg-gradient-to-br from-[#F2FCD0]/70 via-[#E9EFE8] to-[#D1FAE5]/70 p-3.5 nb-shadow-sm dark:border-[#425E51] dark:from-[#12251D] dark:via-[#183328] dark:to-[#1E4032] xl:col-span-5">
+                  <div className="mb-2.5 flex items-center justify-between gap-2 border-b border-light-outline/20 pb-2 dark:border-white/15">
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-light-outline bg-[#0E2A1E] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wide text-accent dark:border-dark-outline">
+                      <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                      Brankas Privat
+                    </span>
+                    <span className="text-[10px] font-bold text-light-helper dark:text-[#A7F3D0]">
+                      Hapus dilindungi PIN
+                    </span>
+                  </div>
                   <PrivateFileUploader
                     entity="documents"
                     entityId={selectedDoc.id}
@@ -1030,28 +1080,30 @@ export const ActivityView: React.FC<ActivityViewProps> = ({
 
   return (
     <div className="flex flex-col gap-5">
-      {/* 1. Header */}
-      <section className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border-2 border-light-outline bg-chip-aktivitas text-light-on-surface nb-shadow-sm">
-            <Activity className="h-5 w-5" aria-hidden="true" />
+      {/* 1. Editorial Activity Pulse Banner */}
+      <PageVisualBanner
+        imageSrc="/assets/visuals/activity-pulse.webp"
+        imageAlt="Visual linimasa aktivitas prisma kaca Hikmahku Hub"
+        tone="amber"
+        badge={
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#FDE68A]/45 bg-[#78350F]/55 px-3 py-1 font-mono text-[11px] font-bold text-[#FDE68A] backdrop-blur-sm">
+            <Activity className="h-3.5 w-3.5" aria-hidden="true" />
+            {filtered.length} jejak aktivitas terekam
           </span>
-          <div>
-            <h1 className="font-display text-2xl font-bold tracking-tight sm:text-[28px]">Aktivitas Tim</h1>
-            <p className="text-xs font-semibold text-light-helper dark:text-dark-helper">
-              Riwayat lengkap siapa yang mengedit, bagian apa yang diubah, dan diskusi tim secara kronologis.
-            </p>
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={() => void onRefreshAll()}
-          className="nb-press inline-flex min-h-[40px] items-center gap-2 rounded-full border-2 border-light-outline bg-light-surface px-4 py-1.5 text-xs font-bold nb-shadow-sm hover:bg-light-accent-soft dark:border-dark-outline dark:bg-dark-surface"
-        >
-          <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>Muat Ulang</span>
-        </button>
-      </section>
+        }
+        title="Linimasa Aktivitas Tim"
+        subtitle="Pantau siapa yang memperbarui tugas, mengunggah dokumen, atau berdiskusi secara kronologis dan transparan."
+        actions={
+          <button
+            type="button"
+            onClick={() => void onRefreshAll()}
+            className="nb-press inline-flex min-h-[40px] items-center gap-2 rounded-full border-2 border-light-outline bg-accent px-4 py-1.5 text-xs font-bold text-on-accent nb-shadow-sm"
+          >
+            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Muat Ulang</span>
+          </button>
+        }
+      />
 
       {/* 2. Filter Bar (Proyek, Pelaku, Tipe Entitas, Jenis Entri) */}
       <section
@@ -1367,31 +1419,35 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
   return (
     <div className="flex flex-col gap-5">
-      {/* Header */}
-      <section className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border-2 border-light-outline bg-chip-admin text-light-on-surface nb-shadow-sm">
-            <ShieldCheck className="h-5 w-5" aria-hidden="true" />
-          </span>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="font-display text-2xl font-bold tracking-tight sm:text-[28px]">
-              Admin &amp; Pengaturan Sistem
-            </h1>
-            <span className="rounded-full border border-light-outline bg-chip-admin px-2.5 py-0.5 font-mono text-xs font-bold text-light-on-surface">
+      {/* Editorial Admin & Security Control Banner */}
+      <PageVisualBanner
+        imageSrc="/assets/visuals/docs-vault.webp"
+        imageAlt="Visual pusat kendali keamanan Admin Hikmahku Hub"
+        tone="vault"
+        badge={
+          <>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#A7F3D0]/45 bg-[#064E3B]/65 px-2.5 py-0.5 font-mono text-[11px] font-bold text-[#A7F3D0] backdrop-blur-sm">
+              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
               ADMIN ONLY
             </span>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => openMemberDrawer()}
-          className="nb-press inline-flex min-h-[40px] items-center gap-2 whitespace-nowrap rounded-full border-2 border-light-outline bg-accent px-5 py-2 text-sm font-bold text-on-accent nb-shadow-sm"
-        >
-          <UserPlus className="h-4 w-4" aria-hidden="true" />
-          <span>Tambah Anggota</span>
-        </button>
-      </section>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-2.5 py-0.5 font-mono text-[11px] font-bold text-white backdrop-blur-sm">
+              {team.filter((m) => m.status === 'ACTIVE').length} anggota aktif
+            </span>
+          </>
+        }
+        title="Pusat Kendali Admin &amp; Keamanan"
+        subtitle="Kelola daftar anggota, rotasi PIN &amp; passphrase, serta diagnostik sinkronisasi Google Sheets dari satu panel."
+        actions={
+          <button
+            type="button"
+            onClick={() => openMemberDrawer()}
+            className="nb-press inline-flex min-h-[40px] items-center gap-2 whitespace-nowrap rounded-full border-2 border-light-outline bg-accent px-5 py-2 text-sm font-bold text-on-accent nb-shadow-sm"
+          >
+            <UserPlus className="h-4 w-4" aria-hidden="true" />
+            <span>Tambah Anggota</span>
+          </button>
+        }
+      />
 
       {/* 3 Pill Tabs */}
       <nav aria-label="Tab Pengaturan Admin" className="no-scrollbar flex items-center gap-2.5 overflow-x-auto pb-1" role="tablist">
