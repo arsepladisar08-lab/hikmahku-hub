@@ -99,6 +99,7 @@ function getActionRegistry_() {
 
     'team.list':           { method: 'POST', minRole: 'MEMBER', requireIdem: false, rateLimited: false, handler: handleTeamList_ },
     'team.upsert':         { method: 'POST', minRole: 'ADMIN',  requireIdem: true,  rateLimited: false, handler: handleTeamUpsert_ },
+    'profile.update':      { method: 'POST', minRole: 'MEMBER', requireIdem: false, rateLimited: false, handler: handleProfileUpdate_ },
     'admin.diagnostics':   { method: 'POST', minRole: 'ADMIN',  requireIdem: false, rateLimited: false, handler: handleAdminDiagnostics_ },
     'admin.purgeSeed':     { method: 'POST', minRole: 'ADMIN',  requireIdem: true,  rateLimited: false, handler: handleAdminPurgeSeed_ }
   };
@@ -2659,6 +2660,73 @@ function handleTeamUpsert_(req) {
     };
     ctx.sheet.appendRow(buildRowFromObject_(ctx.headers, newRec));
     return createResponse_('success', { item: newRec }, 'Anggota tim baru berhasil ditambahkan.', 'OK');
+  });
+}
+
+function handleProfileUpdate_(req) {
+  var p = req.payload || {};
+  var sessionEmail = String((req.session && req.session.email) || '').trim().toLowerCase();
+  if (!sessionEmail) {
+    return createResponse_('error', null, 'Sesi pengguna tidak ditemukan.', 'UNAUTHORIZED');
+  }
+
+  var rawAvatarUrl = p.avatar_url === undefined || p.avatar_url === null ? '' : String(p.avatar_url).trim();
+  if (rawAvatarUrl) {
+    var isDataImg = /^data:image\/(webp|jpeg|jpg|png);base64,[A-Za-z0-9+/=]+$/.test(rawAvatarUrl);
+    var isHttpsUrl = /^https:\/\//i.test(rawAvatarUrl) && rawAvatarUrl.length <= 1024;
+    if (!isDataImg && !isHttpsUrl) {
+      return createResponse_('error', null, 'Format foto profil tidak didukung (gunakan JPG/PNG/WebP atau URL HTTPS).', 'VALIDATION_ERROR');
+    }
+    if (rawAvatarUrl.length > 45000) {
+      return createResponse_('error', null, 'Ukuran foto profil terlalu besar untuk disimpan. Silakan pilih gambar yang lebih kecil.', 'VALIDATION_ERROR');
+    }
+  }
+
+  var allowedStyles = ['auto', 'glasses', 'headphones', 'beret', 'sprout', 'star', 'hoodie'];
+  var avatarStyle = String(p.avatar_style || 'auto').trim().toLowerCase();
+  if (allowedStyles.indexOf(avatarStyle) === -1) {
+    avatarStyle = 'auto';
+  }
+
+  var tagline = String(p.tagline || '').trim();
+  if (tagline.length > 60) {
+    tagline = tagline.slice(0, 60);
+  }
+
+  return withScriptLock_(req.action, req.idem, function() {
+    var ctx = getSheetContext_('ALLOWLIST');
+    ensureSheetColumn_(ctx, 'avatar_url');
+    ensureSheetColumn_(ctx, 'avatar_style');
+    ensureSheetColumn_(ctx, 'tagline');
+
+    var rows = readSheetObjects_('ALLOWLIST');
+    var targetRowNumber = -1;
+    var rec = null;
+    for (var i = 0; i < rows.length; i++) {
+      var rowEmail = String(rows[i].email || '').trim().toLowerCase();
+      var altEmail = String(rows[i].alt_email || '').trim().toLowerCase();
+      if (rowEmail === sessionEmail || (altEmail && altEmail === sessionEmail)) {
+        targetRowNumber = i + 2;
+        rec = rows[i];
+        break;
+      }
+    }
+
+    if (!rec || targetRowNumber < 2) {
+      return createResponse_('error', null, 'Profil anggota tidak ditemukan pada ALLOWLIST.', 'NOT_FOUND');
+    }
+
+    var nowIso = formatIsoOffset_(new Date());
+    rec.avatar_url = rawAvatarUrl;
+    rec.avatar_style = avatarStyle;
+    rec.tagline = escapeFormula_(tagline);
+    rec.updated_at = nowIso;
+
+    ctx.sheet.getRange(targetRowNumber, 1, 1, ctx.headers.length).setValues([buildRowFromObject_(ctx.headers, rec)]);
+    if (typeof invalidateSheetCache_ === 'function') {
+      invalidateSheetCache_('ALLOWLIST');
+    }
+    return createResponse_('success', { item: rec }, 'Profil & avatar berhasil disimpan ke Google Sheets.', 'OK');
   });
 }
 

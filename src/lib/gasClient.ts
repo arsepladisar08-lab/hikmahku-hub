@@ -1206,6 +1206,18 @@ async function runSimulationAction<T>(
       }
       return simOk({ deleted: true } as T, 'Lampiran dihapus (simulasi).');
     }
+    case 'profile.update': {
+      const email = String(getSessionUser()?.email || '').trim().toLowerCase();
+      const member = simDb.allowlist.find((m) => String(m.email || '').trim().toLowerCase() === email);
+      if (member) {
+        member.avatar_url = String(payload.avatar_url || '').trim();
+        member.avatar_style = String(payload.avatar_style || 'auto').trim();
+        member.tagline = String(payload.tagline || '').trim();
+        member.updated_at = simNowIso();
+      }
+      return simOk({ item: member || null } as T, 'Profil & avatar berhasil disimpan (mode simulasi).');
+    }
+
     case 'team.list': {
       const items = simDb.allowlist.map((u) => ({ ...u }));
       return simOk({ items, total: items.length } as T, 'Daftar tim dimuat.');

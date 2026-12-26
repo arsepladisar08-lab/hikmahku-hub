@@ -56,6 +56,7 @@ export type GasAction =
   | 'file.delete'
   | 'team.list'
   | 'team.upsert'
+  | 'profile.update'
   | 'admin.diagnostics'
   | 'admin.purgeSeed';
 
@@ -230,6 +231,9 @@ export interface AllowlistMember {
   role: Role;
   department: string;
   status: AllowlistStatus;
+  avatar_url?: string;
+  avatar_style?: string;
+  tagline?: string;
   created_at: string;
   updated_at: string;
   is_seed: boolean;

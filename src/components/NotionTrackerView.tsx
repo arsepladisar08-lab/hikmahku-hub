@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { useSwipeDrag } from '../hooks/useSwipeGesture';
 import { PageVisualBanner } from './PageVisualBanner';
+import { MemberAvatar } from './MemberAvatar';
 import {
   getDeadlinePillMeta,
   getMemberAvatarStyle,
@@ -49,8 +50,6 @@ import {
   filterAndSortTrackerTasks,
   formatDateOnly,
   getKanbanColumn,
-  getSortedPersonelNames,
-  getSubProjectOptions,
   type TrackerSortOption
 } from '../lib/notionFormulas';
 
@@ -885,11 +884,7 @@ export const NotionHeroOverview: React.FC<NotionHeroOverviewProps> = ({
                 >
                   <div className="flex w-full items-center justify-between gap-2">
                     <div className="flex min-w-0 items-center gap-2">
-                      <span
-                        className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-light-outline font-mono text-[10px] font-extrabold dark:border-dark-outline ${av.bgClass} ${av.textClass}`}
-                      >
-                        {getInitials(member.name)}
-                      </span>
+<MemberAvatar name={member.name} size="sm" />
                       <span className="truncate text-xs font-bold text-light-on-surface dark:text-dark-on-surface">
                         {member.name}
                       </span>
@@ -1188,19 +1183,7 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
   const [filterWarn, setFilterWarn] = useState(initialWarn);
   const [sortBy, setSortBy] = useState<TrackerSortOption>('start_desc');
   const [groupBy, setGroupBy] = useState<'none' | 'personel' | 'jenis'>('none');
-  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
-  const activeAdvancedFilterCount = useMemo(() => {
-    let n = 0;
-    if (filterAssignee) n += 1;
-    if (filterJenis) n += 1;
-    if (filterSubProject) n += 1;
-    if (filterPriority) n += 1;
-    if (filterModul) n += 1;
-    if (filterWarn) n += 1;
-    if (sortBy !== 'start_desc') n += 1;
-    return n;
-  }, [filterAssignee, filterJenis, filterSubProject, filterPriority, filterModul, filterWarn, sortBy]);
 
   const teamAvatarStrip = useMemo(() => {
     const counts = new Map<string, { name: string; active: number }>();
@@ -1222,15 +1205,7 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
     return Array.from(counts.values()).sort((a, b) => b.active - a.active || a.name.localeCompare(b.name, 'id'));
   }, [team, tasks]);
 
-  const personelOptions = useMemo(
-    () => getSortedPersonelNames(team.map((m) => m.full_name), tasks),
-    [team, tasks]
-  );
 
-  const subProjectOptions = useMemo(() => {
-    const projectSubs = projects.flatMap((p) => (p.sub_projects ? [p.sub_projects] : [])).join(',');
-    return getSubProjectOptions(filterJenis, projectSubs, tasks);
-  }, [filterJenis, projects, tasks]);
 
   const filtered = useMemo(
     () =>
@@ -1488,13 +1463,7 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
       >
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-1.5">
-            <span
-              className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-light-outline font-mono text-[9px] font-extrabold dark:border-dark-outline ${
-                getMemberAvatarStyle(assigneeDisplay).bgClass
-              } ${getMemberAvatarStyle(assigneeDisplay).textClass}`}
-            >
-              {getInitials(assigneeDisplay)}
-            </span>
+<MemberAvatar name={assigneeDisplay} email={task.assignee_email} size="xs" />
             <span className="truncate text-xs font-bold text-light-on-surface dark:text-dark-on-surface">
               {assigneeDisplay}
             </span>
@@ -1807,15 +1776,95 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
         </section>
       )}
 
-      {/* 2. Shared Quick Presets, Colored Avatar Filter Strip & Precision Filter Toolbar */}
+      {/* 2. Clean Zero-Dropdown Focus & Filter Bar (Desktop & Mobile) */}
       <section
-        aria-label="Preset dan filter tugas"
-        className="flex flex-col gap-3 rounded-[18px] border-2 border-light-outline bg-light-surface p-4 nb-shadow-sm dark:border-dark-outline dark:bg-dark-surface"
+        aria-label="Pencarian dan filter cepat tugas"
+        className="flex flex-col gap-3 rounded-[18px] border-2 border-light-outline bg-light-surface p-3.5 nb-shadow-sm dark:border-dark-outline dark:bg-dark-surface sm:p-4"
       >
-        {/* Quick Colored Avatar Filter Strip — 1-Tap Filter per Anggota Tim */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-light-outline/15 pb-3 dark:border-dark-outline/60">
+        {/* Row 1: Search + Quick Presets + Jenis Pills (Zero Dropdowns!) */}
+        <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="relative flex w-full items-center lg:max-w-xs">
+            <Search
+              className="pointer-events-none absolute left-3 h-4 w-4 text-light-helper dark:text-dark-helper"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Cari nama tugas atau personel..."
+              className="min-h-[38px] w-full rounded-full border-2 border-light-outline bg-light-surface-variant/60 py-1.5 pl-9 pr-3 text-xs font-semibold text-light-on-surface placeholder:text-light-helper focus:bg-light-surface dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface dark:placeholder:text-dark-helper"
+            />
+          </div>
+
+          <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
+            {(
+              [
+                ['mine', 'Tugas Saya'],
+                ['urgent', 'Urgent'],
+                ['active', 'Berjalan'],
+                ['all', 'Semua']
+              ] as Array<['mine' | 'urgent' | 'active' | 'all', string]>
+            ).map(([presetId, label]) => {
+              const isAct = activePreset === presetId;
+              return (
+                <button
+                  key={presetId}
+                  type="button"
+                  onClick={() => applyPreset(presetId)}
+                  className={`min-h-[34px] shrink-0 whitespace-nowrap rounded-full border-2 border-light-outline px-3 py-1 text-xs font-bold transition-colors dark:border-dark-outline ${
+                    isAct
+                      ? 'bg-light-primary text-accent dark:bg-dark-forest'
+                      : 'bg-light-surface text-light-on-surface hover:bg-light-surface-variant dark:bg-dark-surface-variant dark:text-dark-on-surface'
+                  }`}
+                >
+                  {label}
+                </button>
+              );
+            })}
+
+            <span className="mx-0.5 h-5 w-px shrink-0 bg-light-outline/20 dark:bg-dark-outline" aria-hidden="true" />
+
+            {ENUMS.JENIS_TUGAS.map((jenis) => {
+              const active = filterJenis === jenis;
+              return (
+                <button
+                  key={jenis}
+                  type="button"
+                  onClick={() => {
+                    setPage(1);
+                    setFilterJenis((prev) => (prev === jenis ? '' : jenis));
+                  }}
+                  className={`min-h-[34px] shrink-0 whitespace-nowrap rounded-full border-2 px-3 py-1 text-xs font-bold transition-all ${
+                    active
+                      ? `border-light-outline text-light-on-surface nb-shadow-sm ${getJenisChipClass(jenis)}`
+                      : 'border-light-outline/25 bg-light-surface-variant/70 text-light-on-surface-variant hover:border-light-outline dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface-variant'
+                  }`}
+                >
+                  {jenis}
+                </button>
+              );
+            })}
+
+            {(search || filterAssignee || filterJenis || filterPriority || filterWarn || filterSubProject || filterModul) && (
+              <button
+                type="button"
+                onClick={resetAllFilters}
+                className="ml-1 shrink-0 rounded-full px-2.5 py-1 text-xs font-bold text-rose-600 underline underline-offset-4 hover:text-rose-700 dark:text-rose-300"
+              >
+                Reset
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Row 2: Colored Team Avatar Filter Strip + Optional Desktop Group-By */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-light-outline/15 pt-2.5 dark:border-dark-outline/60">
           <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto py-0.5">
-            <span className="mr-1 shrink-0 text-[11px] font-extrabold uppercase tracking-wider text-light-helper dark:text-dark-helper">
+            <span className="mr-0.5 shrink-0 text-[11px] font-extrabold uppercase tracking-wider text-light-helper dark:text-dark-helper">
               Tim:
             </span>
             <button
@@ -1852,17 +1901,15 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
                       : 'border-light-outline/25 bg-light-surface text-light-on-surface hover:border-light-outline dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface'
                   }`}
                 >
-                  <span
-                    className={`inline-flex h-5 w-5 items-center justify-center rounded-full border border-light-outline/60 font-mono text-[9px] font-extrabold ${av.bgClass} ${av.textClass}`}
-                  >
-                    {getInitials(member.name)}
-                  </span>
+                  <MemberAvatar name={member.name} size="xs" />
                   <span className="max-w-[96px] truncate">
                     {isMe ? 'Saya' : member.name.split(' ')[0]}
                   </span>
                   <span
                     className={`tabular-nums rounded-full px-1.5 font-mono text-[10px] ${
-                      isSelected ? 'bg-white/15 text-accent' : 'bg-light-surface-variant text-light-helper dark:bg-dark-surface dark:text-dark-helper'
+                      isSelected
+                        ? 'bg-white/15 text-accent'
+                        : 'bg-light-surface-variant text-light-helper dark:bg-dark-surface dark:text-dark-helper'
                     }`}
                   >
                     {member.active}
@@ -1873,7 +1920,7 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
           </div>
 
           {viewMode === 'table' && (
-            <div className="flex shrink-0 items-center gap-1.5">
+            <div className="hidden shrink-0 items-center gap-1.5 md:flex">
               <span className="text-[11px] font-bold text-light-helper dark:text-dark-helper">Grup:</span>
               <div className="inline-flex rounded-full border border-light-outline/40 bg-light-surface-variant p-0.5 text-[11px] font-bold dark:border-dark-outline dark:bg-dark-surface-variant">
                 {(
@@ -1899,185 +1946,6 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
               </div>
             </div>
           )}
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-0.5">
-            {(
-              [
-                ['mine', 'Tugas Saya'],
-                ['urgent', 'Urgent'],
-                ['active', 'Sedang Berjalan'],
-                ['all', 'Semua']
-              ] as Array<['mine' | 'urgent' | 'active' | 'all', string]>
-            ).map(([presetId, label]) => {
-              const isAct = activePreset === presetId;
-              return (
-                <button
-                  key={presetId}
-                  type="button"
-                  onClick={() => applyPreset(presetId)}
-                  className={`min-h-[36px] whitespace-nowrap rounded-full border-2 border-light-outline px-3.5 py-1 text-xs font-bold transition-colors dark:border-dark-outline ${
-                    isAct
-                      ? 'bg-light-primary text-accent dark:bg-dark-forest'
-                      : 'bg-light-surface text-light-on-surface hover:bg-light-surface-variant dark:bg-dark-surface-variant dark:text-dark-on-surface'
-                  }`}
-                >
-                  {label}
-                </button>
-              );
-            })}
-          </div>
-          <div className="flex items-center gap-3">
-            <span className="hidden text-[11px] font-semibold text-light-helper dark:text-dark-helper md:inline">
-              Klik judul kolom tabel untuk mengurutkan
-            </span>
-            <button
-              type="button"
-              onClick={resetAllFilters}
-              className="text-xs font-bold text-light-helper underline underline-offset-4 hover:text-light-on-background dark:text-dark-helper dark:hover:text-dark-on-background"
-            >
-              Reset Filter
-            </button>
-          </div>
-        </div>
-
-        {/* Mobile Compact Search + Collapsible Filter Toggle Row (< md) */}
-        <div className="flex items-center gap-2 md:hidden">
-          <div className="relative flex flex-1 items-center">
-            <Search
-              className="pointer-events-none absolute left-3 h-4 w-4 text-light-helper dark:text-dark-helper"
-              aria-hidden="true"
-            />
-            <input
-              type="search"
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
-              placeholder="Cari tugas atau personel..."
-              className="min-h-[40px] w-full rounded-[12px] border-2 border-light-outline bg-light-surface py-1.5 pl-9 pr-3 text-xs font-semibold text-light-on-surface placeholder:text-light-helper dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface dark:placeholder:text-dark-helper"
-            />
-          </div>
-          <button
-            type="button"
-            aria-expanded={mobileFiltersOpen}
-            onClick={() => setMobileFiltersOpen((v) => !v)}
-            className={`inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-[12px] border-2 border-light-outline px-3 text-xs font-bold transition-colors dark:border-dark-outline ${
-              mobileFiltersOpen || activeAdvancedFilterCount > 0
-                ? 'bg-light-primary text-accent dark:bg-dark-forest'
-                : 'bg-light-surface-variant text-light-on-surface dark:bg-dark-surface-variant dark:text-dark-on-surface'
-            }`}
-          >
-            <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Filter</span>
-            {activeAdvancedFilterCount > 0 && (
-              <span className="tabular-nums rounded-full bg-accent px-1.5 font-mono text-[10px] font-extrabold text-on-accent">
-                {activeAdvancedFilterCount}
-              </span>
-            )}
-          </button>
-        </div>
-
-        <div className={`${mobileFiltersOpen ? 'grid' : 'hidden md:grid'} grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-12`}>
-          <div className="relative hidden items-center sm:col-span-2 md:flex lg:col-span-3">
-            <Search
-              className="pointer-events-none absolute left-3 h-4 w-4 text-light-helper dark:text-dark-helper"
-              aria-hidden="true"
-            />
-            <input
-              type="search"
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
-              placeholder="Cari nama tugas atau personel..."
-              className="min-h-[40px] w-full rounded-[12px] border-2 border-light-outline bg-light-surface py-1.5 pl-9 pr-3 text-xs font-semibold text-light-on-surface placeholder:text-light-helper dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface dark:placeholder:text-dark-helper"
-            />
-          </div>
-
-          <select
-            aria-label="Filter Personel"
-            value={filterAssignee}
-            onChange={(e) => {
-              setFilterAssignee(e.target.value);
-              setPage(1);
-            }}
-            className="min-h-[40px] rounded-[12px] border-2 border-light-outline bg-light-surface px-2.5 py-1.5 text-xs font-semibold text-light-on-surface dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface lg:col-span-2"
-          >
-            <option value="">Semua Personel (A–Z)</option>
-            {personelOptions.map((p) => (
-              <option key={p} value={p}>
-                {p}
-              </option>
-            ))}
-          </select>
-
-          <select
-            aria-label="Filter Jenis Tugas"
-            value={filterJenis}
-            onChange={(e) => {
-              setFilterJenis(e.target.value);
-              setFilterSubProject('');
-              setPage(1);
-            }}
-            className="min-h-[40px] rounded-[12px] border-2 border-light-outline bg-light-surface px-2.5 py-1.5 text-xs font-semibold text-light-on-surface dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface lg:col-span-2"
-          >
-            <option value="">Semua Jenis</option>
-            {ENUMS.JENIS_TUGAS.map((j) => (
-              <option key={j} value={j}>
-                {j}
-              </option>
-            ))}
-          </select>
-
-          <select
-            aria-label="Filter Sub Project"
-            value={filterSubProject}
-            onChange={(e) => {
-              setFilterSubProject(e.target.value);
-              setPage(1);
-            }}
-            className="min-h-[40px] rounded-[12px] border-2 border-light-outline bg-light-surface px-2.5 py-1.5 text-xs font-semibold text-light-on-surface dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface lg:col-span-2"
-          >
-            <option value="">Semua Sub Project</option>
-            {subProjectOptions.map((sp) => (
-              <option key={sp} value={sp}>
-                {sp}
-              </option>
-            ))}
-          </select>
-
-          <select
-            aria-label="Filter Prioritas Otomatis"
-            value={filterPriority}
-            onChange={(e) => {
-              setFilterPriority(e.target.value);
-              setPage(1);
-            }}
-            className="min-h-[40px] rounded-[12px] border-2 border-light-outline bg-light-surface px-2.5 py-1.5 text-xs font-semibold text-light-on-surface dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface lg:col-span-2"
-          >
-            <option value="">Semua Prioritas</option>
-            <option value="URGENT">URGENT</option>
-            <option value="HIGH">HIGH</option>
-            <option value="MEDIUM">MEDIUM</option>
-            <option value="LOW">LOW</option>
-          </select>
-
-          <select
-            aria-label="Filter Modul"
-            value={filterModul}
-            onChange={(e) => {
-              setFilterModul(e.target.value);
-              setPage(1);
-            }}
-            className="min-h-[40px] rounded-[12px] border-2 border-light-outline bg-light-surface px-2 py-1.5 text-xs font-semibold text-light-on-surface dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface lg:col-span-1"
-          >
-            <option value="">Modul</option>
-            <option value="Ya">Ya</option>
-            <option value="Tidak">Tidak</option>
-          </select>
         </div>
       </section>
 
@@ -2176,11 +2044,7 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
                             {visibleCols.personel && (
                               <td className="whitespace-nowrap px-4 py-3">
                                 <div className="flex items-center gap-2">
-                                  <span
-                                    className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-light-outline font-mono text-[11px] font-extrabold dark:border-dark-outline ${av.bgClass} ${av.textClass}`}
-                                  >
-                                    {getInitials(assigneeDisplay)}
-                                  </span>
+<MemberAvatar name={assigneeDisplay} email={t.assignee_email} size="md" />
                                   <div className="flex items-center gap-1.5">
                                     <span className="text-xs font-bold text-light-on-surface dark:text-dark-on-surface">
                                       {assigneeDisplay}
@@ -2350,11 +2214,7 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
                     >
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex min-w-0 items-center gap-2">
-                          <span
-                            className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-light-outline font-mono text-[10px] font-extrabold dark:border-dark-outline ${av.bgClass} ${av.textClass}`}
-                          >
-                            {getInitials(assigneeDisplay)}
-                          </span>
+<MemberAvatar name={assigneeDisplay} email={t.assignee_email} size="sm" />
                           <span className="truncate text-xs font-bold text-light-on-surface dark:text-dark-on-surface">
                             {assigneeDisplay}
                           </span>

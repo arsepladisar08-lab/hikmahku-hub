@@ -50,6 +50,9 @@ import { LoginView } from './components/LoginView';
 import { NotionHeroOverview, NotionTrackerView } from './components/NotionTrackerView';
 import { StepUpPinModal } from './components/StepUpPinModal';
 import { InspirationBoard } from './components/InspirationBoard';
+import { MemberAvatar } from './components/MemberAvatar';
+import { ProfileSettingsModal } from './components/ProfileSettingsModal';
+import { getMemberProfileCustomization, hydrateTeamProfilesFromServer, useProfileAvatarVersion } from './lib/profileAvatarStore';
 import { ConflictRecoveryModal } from './components/ConflictRecoveryModal';
 import { ToastContainer } from './components/ToastContainer';
 import { BrandLogo } from './components/BrandLogo';
@@ -166,6 +169,8 @@ export default function App() {
 
   const sidebarExpanded = sidebarPinned || sidebarHovered || sidebarOpen;
   const [showTour, setShowTour] = useState(false);
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
+  useProfileAvatarVersion();
 
   const handleToggleTheme = useCallback(
     (e?: React.MouseEvent<HTMLButtonElement>) => {
@@ -246,6 +251,12 @@ export default function App() {
   const [documents, setDocuments] = useState<DocumentRecord[]>([]);
   const [activity, setActivity] = useState<ActivityCommentRecord[]>([]);
   const [team, setTeam] = useState<AllowlistMember[]>([]);
+
+  useEffect(() => {
+    if (team.length > 0) {
+      hydrateTeamProfilesFromServer(team);
+    }
+  }, [team]);
   const [selectedProjectId, setSelectedProjectId] = useState('');
   const [trackerPreset, setTrackerPreset] = useState<{ jenis?: string; assignee?: string; warn?: string }>({});
   const [autoOpenCreateTask, setAutoOpenCreateTask] = useState(false);
@@ -840,6 +851,15 @@ export default function App() {
           >
             <SunMoon className="h-4 w-4" />
           </button>
+          <button
+            type="button"
+            onClick={() => setProfileModalOpen(true)}
+            aria-label="Kustomisasi profil dan foto"
+            title="Kustomisasi profil & foto"
+            className="rounded-full transition-transform active:scale-95"
+          >
+            <MemberAvatar name={user.full_name} email={user.email} size="md" className="h-9 w-9 border-2" />
+          </button>
         </div>
       </header>
 
@@ -967,12 +987,21 @@ export default function App() {
         <div className="border-t-2 border-light-outline p-2.5 dark:border-dark-outline">
           {sidebarExpanded ? (
             <>
-              <div className="mb-2.5 rounded-[12px] border-2 border-light-outline bg-light-surface-variant p-2.5 dark:border-dark-outline dark:bg-dark-surface-variant">
-                <div className="truncate text-xs font-bold">{user.full_name}</div>
-                <div className="truncate font-mono text-[11px] text-light-helper dark:text-dark-helper">
-                  {isGuestMode ? 'PREVIEW TAMU • MOCK DATA' : `${user.role} • P4`}
+              <button
+                type="button"
+                onClick={() => setProfileModalOpen(true)}
+                title="Klik untuk kustomisasi foto & profil"
+                className="mb-2.5 flex w-full items-center gap-2.5 rounded-[12px] border-2 border-light-outline bg-light-surface-variant p-2 text-left transition-colors hover:bg-light-accent-soft dark:border-dark-outline dark:bg-dark-surface-variant dark:hover:bg-dark-accent-soft"
+              >
+                <MemberAvatar name={user.full_name} email={user.email} size="lg" className="h-9 w-9 border-2" />
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-xs font-bold">{user.full_name}</div>
+                  <div className="truncate font-mono text-[10px] text-light-helper dark:text-dark-helper">
+                    {getMemberProfileCustomization(user.full_name, user.email)?.tagline ||
+                      (isGuestMode ? 'PREVIEW TAMU • Ubah Profil' : `${user.role} • Ubah Profil`)}
+                  </div>
                 </div>
-              </div>
+              </button>
               <PWAInstallButton
                 variant="sidebar"
                 onInstalledToast={(msg) => notify({ variant: 'success', title: msg })}
@@ -988,16 +1017,15 @@ export default function App() {
             </>
           ) : (
             <div className="flex flex-col items-center gap-2">
-              <span
-                title={`${user.full_name} (${user.role})`}
-                className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-light-outline bg-light-primary font-mono text-[11px] font-bold text-accent dark:border-dark-outline dark:bg-dark-forest"
+              <button
+                type="button"
+                onClick={() => setProfileModalOpen(true)}
+                title={`${user.full_name} — Klik untuk ubah foto & profil`}
+                aria-label="Ubah profil dan foto"
+                className="rounded-full transition-transform hover:scale-105"
               >
-                {(user.full_name || user.email || 'HH')
-                  .split(/\s+/)
-                  .slice(0, 2)
-                  .map((p) => p[0]?.toUpperCase() || '')
-                  .join('')}
-              </span>
+                <MemberAvatar name={user.full_name} email={user.email} size="md" className="h-9 w-9 border-2" />
+              </button>
               <button
                 type="button"
                 onClick={() => void handleLogout()}
@@ -1209,6 +1237,13 @@ export default function App() {
           />
         </Suspense>
       )}
+
+      <ProfileSettingsModal
+        open={profileModalOpen}
+        user={user}
+        onClose={() => setProfileModalOpen(false)}
+        onSaved={(msg) => notify({ variant: 'success', title: msg })}
+      />
 
       <StepUpPinModal
         open={stepUpState.open}
