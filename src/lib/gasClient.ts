@@ -21,7 +21,9 @@ import { ENUMS } from '../types/contract';
 import {
   isSimulationEnv,
   resolveExecUrl,
-  resolveGoogleClientId
+  resolveGoogleClientId,
+  resolveSupabaseAnonKey,
+  resolveSupabaseMirrorUrl
 } from './envConfig';
 import {
   addWorkdaysInclusive,
@@ -36,6 +38,23 @@ const SESSION_USER_KEY = 'hikmahku_session_user_v1';
 const RUNTIME_EXEC_URL_KEY = 'hikmahku_sim_exec_url_v1';
 const SUB_PROJECT_META_KEY = 'hikmahku_subproject_meta_v1';
 const REQUEST_TIMEOUT_MS = 20000;
+const MIRROR_TIMEOUT_MS = 4000;
+const MIRROR_COOLDOWN_MS = 30000;
+
+const MIRROR_READ_ACTIONS: ReadonlySet<GasAction> = new Set([
+  'projects.list',
+  'projects.get',
+  'tasks.list',
+  'tasks.get',
+  'docs.list',
+  'docs.get',
+  'activity.list',
+  'team.list'
+]);
+
+let mirrorCooldownUntil = 0;
+let lastReadSource: 'supabase-mirror' | 'gas' | 'simulation' = 'gas';
+let lastMirrorSyncedAt: string | null = null;
 
 // Client-side resilience map for sub_projects/sub_project/gdocs_url when a remote GAS Sheet hasn't added those columns yet.
 interface LocalMetaMap {
@@ -208,6 +227,99 @@ export function getGoogleClientId(): string {
   return resolveGoogleClientId(import.meta.env.VITE_GOOGLE_CLIENT_ID);
 }
 
+export function getConfiguredSupabaseMirrorUrl(): string {
+  return resolveSupabaseMirrorUrl(import.meta.env.VITE_SUPABASE_MIRROR_URL);
+}
+
+export function getConfiguredSupabaseAnonKey(): string {
+  return resolveSupabaseAnonKey(import.meta.env.VITE_SUPABASE_ANON_KEY);
+}
+
+export function getReadMirrorStatus(): {
+  configured: boolean;
+  lastSource: 'supabase-mirror' | 'gas' | 'simulation';
+  lastSyncedAt: string | null;
+  inCooldown: boolean;
+} {
+  return {
+    configured: Boolean(getConfiguredSupabaseMirrorUrl()),
+    lastSource: lastReadSource,
+    lastSyncedAt: lastMirrorSyncedAt,
+    inCooldown: Date.now() < mirrorCooldownUntil
+  };
+}
+
+export async function syncSupabaseMirrorNow(): Promise<GasEnvelope<Record<string, unknown>>> {
+  mirrorCooldownUntil = 0;
+  return callGas<Record<string, unknown>>('admin.syncSupabase', {});
+}
+
+async function tryReadFromSupabaseMirror<T>(
+  action: GasAction,
+  payload: Record<string, unknown>,
+  auth: string | null
+): Promise<GasEnvelope<T> | null> {
+  if (!auth || !MIRROR_READ_ACTIONS.has(action)) return null;
+  const mirrorUrl = getConfiguredSupabaseMirrorUrl();
+  if (!mirrorUrl) return null;
+  if (Date.now() < mirrorCooldownUntil) return null;
+
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), MIRROR_TIMEOUT_MS);
+
+  try {
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json'
+    };
+    const anonKey = getConfiguredSupabaseAnonKey();
+    if (anonKey) {
+      headers['apikey'] = anonKey;
+      headers['Authorization'] = `Bearer ${anonKey}`;
+    }
+
+    const res = await fetch(mirrorUrl, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ action, v: 1, auth, payload }),
+      signal: controller.signal
+    });
+    window.clearTimeout(timer);
+
+    const rawText = await res.text();
+    let envelope: GasEnvelope<T>;
+    try {
+      envelope = JSON.parse(rawText) as GasEnvelope<T>;
+    } catch {
+      mirrorCooldownUntil = Date.now() + MIRROR_COOLDOWN_MS;
+      return null;
+    }
+
+    // Jika sesi benar-benar kedaluwarsa, perlakukan sama dengan respons GAS
+    if (envelope.code === 'FORBIDDEN' && envelope.meta?.sessionExpired === true) {
+      clearSession();
+      return envelope;
+    }
+
+    if (res.ok && isEnvelopeOk(envelope)) {
+      lastReadSource = 'supabase-mirror';
+      if (envelope.meta?.syncedAt) {
+        lastMirrorSyncedAt = envelope.meta.syncedAt;
+      }
+      return syncSubProjectEnvelope(action, payload, envelope);
+    }
+
+    // Mirror cold / error / 5xx -> aktifkan cooldown singkat & fallback ke GAS
+    if (res.status >= 500 || (envelope.code as string) === 'MIRROR_COLD') {
+      mirrorCooldownUntil = Date.now() + MIRROR_COOLDOWN_MS;
+    }
+    return null;
+  } catch {
+    window.clearTimeout(timer);
+    mirrorCooldownUntil = Date.now() + MIRROR_COOLDOWN_MS;
+    return null;
+  }
+}
+
 export const GUEST_PREVIEW_TOKEN = 'guest-preview-session-v1';
 
 export function isGuestPreviewSession(): boolean {
@@ -313,7 +425,16 @@ export async function callGas<T = Record<string, unknown>>(
 
   // Guest Preview Mode OR Simulation fallback when no /exec URL is configured
   if (auth === GUEST_PREVIEW_TOKEN || isGuestPreviewSession() || (!execUrl && isSimulationMode())) {
+    lastReadSource = 'simulation';
     return runSimulationAction<T>(action, payload, auth);
+  }
+
+  // Fast Read Path via Supabase Read-Mirror (otomatis fallback diam-diam ke GAS /exec bila gagal/cold)
+  if (!requireIdem && MIRROR_READ_ACTIONS.has(action)) {
+    const mirrorEnvelope = await tryReadFromSupabaseMirror<T>(action, payload, auth);
+    if (mirrorEnvelope) {
+      return mirrorEnvelope;
+    }
   }
 
   const bodyString = JSON.stringify({
@@ -367,6 +488,9 @@ export async function callGas<T = Record<string, unknown>>(
         continue;
       }
 
+      if (!requireIdem && MIRROR_READ_ACTIONS.has(action) && isEnvelopeOk(envelope)) {
+        lastReadSource = 'gas';
+      }
       return syncSubProjectEnvelope(action, payload, envelope);
     } catch (err) {
       window.clearTimeout(timer);
@@ -1273,6 +1397,21 @@ async function runSimulationAction<T>(
       simDb.documents = simDb.documents.filter((d) => !d.is_seed);
       simDb.activity = simDb.activity.filter((a) => !a.is_seed);
       return simOk({ removed: { PROJECTS: 2, TASKS: 5, DOCUMENTS: 2, ACTIVITY_COMMENTS: 1 } } as T, 'Data seed dibersihkan.');
+    case 'admin.syncSupabase':
+      return simOk(
+        {
+          ok: true,
+          syncedAt: simNowIso(),
+          results: {
+            ALLOWLIST: { ok: true, rowCount: simDb.allowlist.length },
+            PROJECTS: { ok: true, rowCount: simDb.projects.length },
+            TASKS: { ok: true, rowCount: simDb.tasks.length },
+            DOCUMENTS: { ok: true, rowCount: simDb.documents.length },
+            ACTIVITY_COMMENTS: { ok: true, rowCount: simDb.activity.length }
+          }
+        } as T,
+        'Sinkronisasi Supabase Read-Mirror (mode simulasi) berhasil.'
+      );
     default:
       return simErr('Action tidak dikenal.', 'NOT_FOUND');
   }

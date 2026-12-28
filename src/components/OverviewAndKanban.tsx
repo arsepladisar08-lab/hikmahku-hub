@@ -53,6 +53,7 @@ import {
   type ToastItem
 } from '../types/contract';
 import { SlideOverDrawer } from './SlideOverDrawer';
+import { MemberAvatar } from './MemberAvatar';
 import { TaskCommentsModal } from './TaskCommentsModal';
 
 interface SharedWorkspaceProps {
@@ -693,6 +694,7 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
   const activeTask = useMemo(() => tasks.find((t) => t.id === activeTaskId) || null, [tasks, activeTaskId]);
   const commentTask = useMemo(() => tasks.find((t) => t.id === commentTaskId) || null, [tasks, commentTaskId]);
   const [editTitle, setEditTitle] = useState('');
+  const [editAssignee, setEditAssignee] = useState('');
   const [editDesc, setEditDesc] = useState('');
   const [editGdocsUrl, setEditGdocsUrl] = useState('');
   const [editDueDate, setEditDueDate] = useState('');
@@ -891,6 +893,7 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
   function openTaskDetail(t: TaskRecord) {
     setActiveTaskId(t.id);
     setEditTitle(t.title || '');
+    setEditAssignee(String(t.assignee_email || '').trim().toLowerCase());
     setEditDesc(t.description || '');
     setEditGdocsUrl(String(t.gdocs_url || '').trim() || extractGoogleDocsUrl(t.description));
     setEditDueDate(String(t.due_date || '').slice(0, 10));
@@ -1233,7 +1236,7 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
         gdocs_url: cleanDocUrl,
         priority: editAutoPriority,
         status: editAutoStatus,
-        assignee_email: activeTask.assignee_email,
+        assignee_email: editAssignee,
         due_date: effectiveDue,
         auto_deadline_rule: effectiveRule,
         jenis_tugas: editJenisTugas,
@@ -1857,6 +1860,51 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
                   className="min-h-[42px] w-full rounded-[10px] border-2 px-3 text-[15px] font-bold"
                   style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
                 />
+              </div>
+
+              <div>
+                <div className="mb-1.5 flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold" style={{ color: 'var(--text-secondary)' }}>
+                    Penanggung Jawab (Personel)
+                  </span>
+                  <span className="text-[10px] font-semibold" style={{ color: 'var(--text-helper)' }}>
+                    Seluruh tim dapat mengoreksi jika salah pilih
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {team
+                    .filter((m) => m.status === 'ACTIVE')
+                    .map((member) => {
+                      const mEmail = member.email.trim().toLowerCase();
+                      const selected = editAssignee.trim().toLowerCase() === mEmail;
+                      return (
+                        <button
+                          key={member.id || mEmail}
+                          type="button"
+                          onClick={() => setEditAssignee(mEmail)}
+                          className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full border-2 py-0.5 pl-1 pr-2.5 text-xs font-bold transition-all ${
+                            selected
+                              ? 'border-light-outline bg-light-primary text-accent nb-shadow-sm dark:border-dark-outline dark:bg-dark-forest'
+                              : 'border-light-outline/30 bg-light-surface text-light-on-surface hover:border-light-outline dark:border-dark-outline dark:bg-dark-surface dark:text-dark-on-surface'
+                          }`}
+                        >
+                          <MemberAvatar name={member.full_name} email={member.email} size="xs" />
+                          <span>{member.full_name}</span>
+                        </button>
+                      );
+                    })}
+                  <button
+                    type="button"
+                    onClick={() => setEditAssignee('')}
+                    className={`inline-flex min-h-[34px] items-center rounded-full border-2 px-2.5 py-0.5 text-[11px] font-bold transition-colors ${
+                      !editAssignee
+                        ? 'border-light-outline bg-light-primary text-accent dark:border-dark-outline dark:bg-dark-forest'
+                        : 'border-dashed border-light-outline/40 bg-transparent text-light-helper hover:border-light-outline dark:border-dark-outline dark:text-dark-helper'
+                    }`}
+                  >
+                    Belum ditugaskan
+                  </button>
+                </div>
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

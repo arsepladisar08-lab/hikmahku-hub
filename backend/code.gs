@@ -101,7 +101,8 @@ function getActionRegistry_() {
     'team.upsert':         { method: 'POST', minRole: 'ADMIN',  requireIdem: true,  rateLimited: false, handler: handleTeamUpsert_ },
     'profile.update':      { method: 'POST', minRole: 'MEMBER', requireIdem: false, rateLimited: false, handler: handleProfileUpdate_ },
     'admin.diagnostics':   { method: 'POST', minRole: 'ADMIN',  requireIdem: false, rateLimited: false, handler: handleAdminDiagnostics_ },
-    'admin.purgeSeed':     { method: 'POST', minRole: 'ADMIN',  requireIdem: true,  rateLimited: false, handler: handleAdminPurgeSeed_ }
+    'admin.purgeSeed':     { method: 'POST', minRole: 'ADMIN',  requireIdem: true,  rateLimited: false, handler: handleAdminPurgeSeed_ },
+    'admin.syncSupabase':  { method: 'POST', minRole: 'ADMIN',  requireIdem: false, rateLimited: true,  handler: handleAdminSyncSupabase_ }
   };
 }
 
@@ -816,6 +817,9 @@ function withScriptLock_(action, idemKey, fn) {
     var result = fn();
     SpreadsheetApp.flush();
     invalidateSheetCache_();
+    if (result && result.status === 'success' && typeof syncAffectedSheetsToSupabase_ === 'function') {
+      syncAffectedSheetsToSupabase_(action);
+    }
     if (idemKey && result && result.status === 'success') {
       saveIdempotentResponse_(action, idemKey, result);
     }
@@ -2780,6 +2784,7 @@ function buildDiagnosticsReport_() {
     googleClientIdSet: Boolean(props.getProperty('GOOGLE_CLIENT_ID')),
     adminPassphraseReady: Boolean(props.getProperty('ADMIN_PASSPHRASE_HASH')),
     adminPinReady: Boolean(props.getProperty('ADMIN_PIN_HASH')),
+    supabaseMirrorConfigured: isSupabaseMirrorConfigured_(),
     totalSeedRows: totalSeedRows,
     sheets: sheetChecks
   };
@@ -2828,3 +2833,231 @@ function handleAdminPurgeSeed_(req) {
     return createResponse_('success', { removed: removed }, 'Data sampel (seed) berhasil dibersihkan.', 'OK');
   });
 }
+
+/* ============================================================================
+ * 10. SUPABASE READ-MIRROR SYNC ENGINE (Google Sheets = 100% Source of Truth)
+ * ============================================================================
+ * ScriptProperties yang dibutuhkan (diatur di Project Settings -> Script Properties):
+ * - SUPABASE_URL              : https://<project-ref>.supabase.co
+ * - SUPABASE_SERVICE_ROLE_KEY : service_role key (HANYA di Apps Script & Edge Function)
+ * - SUPABASE_MIRROR_ENABLED   : 'true' (opsional; otomatis aktif jika 2 properti di atas terisi)
+ * ============================================================================ */
+
+var SUPABASE_MIRROR_SHEETS_ = ['ALLOWLIST', 'PROJECTS', 'TASKS', 'DOCUMENTS', 'ACTIVITY_COMMENTS'];
+
+function getSupabaseMirrorConfig_() {
+  var props = PropertiesService.getScriptProperties();
+  var url = String(props.getProperty('SUPABASE_URL') || '').trim().replace(/\/+$/, '');
+  var serviceKey = String(props.getProperty('SUPABASE_SERVICE_ROLE_KEY') || '').trim();
+  var enabledFlag = String(props.getProperty('SUPABASE_MIRROR_ENABLED') || 'true').trim().toLowerCase();
+  var enabled = enabledFlag !== 'false' && enabledFlag !== '0' && Boolean(url) && Boolean(serviceKey);
+  return {
+    enabled: enabled,
+    url: url,
+    serviceKey: serviceKey
+  };
+}
+
+function isSupabaseMirrorConfigured_() {
+  return getSupabaseMirrorConfig_().enabled;
+}
+
+function toSafeInt_(val, fallback) {
+  var n = Number(val);
+  return isNaN(n) || !isFinite(n) ? (fallback || 0) : Math.round(n);
+}
+
+function normalizeRowForSupabase_(sheetName, raw) {
+  var obj = {};
+  var keys = Object.keys(raw || {});
+  for (var i = 0; i < keys.length; i++) {
+    var k = keys[i];
+    var v = raw[k];
+    if (v instanceof Date) {
+      obj[k] = formatIsoOffset_(v);
+    } else if (v === null || v === undefined) {
+      obj[k] = '';
+    } else {
+      obj[k] = v;
+    }
+  }
+
+  // Normalisasi tipe boolean & integer agar RPC Postgres tidak gagal casting
+  if (sheetName === 'ALLOWLIST') {
+    obj.is_seed = isTruthyBool_(obj.is_seed);
+    obj.alt_emails = String(obj.alt_emails || obj.alt_email || '');
+  } else if (sheetName === 'PROJECTS') {
+    obj.task_count = toSafeInt_(obj.task_count, 0);
+    obj.completed_task_count = toSafeInt_(obj.completed_task_count, 0);
+    obj.is_archived = isTruthyBool_(obj.is_archived);
+    obj.is_seed = isTruthyBool_(obj.is_seed);
+  } else if (sheetName === 'TASKS') {
+    obj.sla_days = toSafeInt_(obj.sla_days, 5);
+    obj.board_order = toSafeInt_(obj.board_order, 0);
+    obj.comment_count = toSafeInt_(obj.comment_count, 0);
+    obj.is_archived = isTruthyBool_(obj.is_archived);
+    obj.is_seed = isTruthyBool_(obj.is_seed);
+    obj.modul = isTruthyBool_(obj.modul);
+    obj.durasi_pengerjaan = toSafeInt_(obj.durasi_pengerjaan, 0);
+    obj.durasi_revisi = toSafeInt_(obj.durasi_revisi, 0);
+    obj.hold_hari_kerja = toSafeInt_(obj.hold_hari_kerja, 0);
+    obj.progress_pct = toSafeInt_(obj.progress_pct, 0);
+  } else if (sheetName === 'DOCUMENTS') {
+    obj.is_archived = isTruthyBool_(obj.is_archived);
+    obj.is_seed = isTruthyBool_(obj.is_seed);
+  } else if (sheetName === 'ACTIVITY_COMMENTS') {
+    obj.is_seed = isTruthyBool_(obj.is_seed);
+  }
+
+  return obj;
+}
+
+function mapActionToAffectedSheets_(action) {
+  var a = String(action || '').trim();
+  if (a.indexOf('projects.') === 0) {
+    return a === 'projects.delete'
+      ? ['PROJECTS', 'TASKS', 'ACTIVITY_COMMENTS']
+      : ['PROJECTS', 'ACTIVITY_COMMENTS'];
+  }
+  if (a.indexOf('tasks.') === 0) {
+    return ['TASKS', 'PROJECTS', 'DOCUMENTS', 'ACTIVITY_COMMENTS'];
+  }
+  if (a.indexOf('docs.') === 0) {
+    return ['DOCUMENTS', 'ACTIVITY_COMMENTS'];
+  }
+  if (a === 'comments.create') {
+    return ['ACTIVITY_COMMENTS', 'TASKS', 'PROJECTS', 'DOCUMENTS'];
+  }
+  if (a.indexOf('file.') === 0) {
+    return ['TASKS', 'DOCUMENTS', 'ACTIVITY_COMMENTS'];
+  }
+  if (a === 'team.upsert' || a === 'profile.update') {
+    return ['ALLOWLIST'];
+  }
+  if (a === 'admin.purgeSeed') {
+    return SUPABASE_MIRROR_SHEETS_.slice();
+  }
+  return [];
+}
+
+function syncSheetToSupabase_(sheetName, source, action) {
+  var cfg = getSupabaseMirrorConfig_();
+  if (!cfg.enabled) {
+    return { ok: false, skipped: true, reason: 'Supabase mirror belum dikonfigurasi.' };
+  }
+  try {
+    var rows = readSheetObjects_(sheetName);
+    var normalized = [];
+    for (var i = 0; i < rows.length; i++) {
+      if (!rows[i] || !rows[i].id) continue;
+      normalized.push(normalizeRowForSupabase_(sheetName, rows[i]));
+    }
+
+    var endpoint = cfg.url + '/rest/v1/rpc/hikmahku_replace_sheet_mirror';
+    var res = UrlFetchApp.fetch(endpoint, {
+      method: 'post',
+      contentType: 'application/json',
+      headers: {
+        apikey: cfg.serviceKey,
+        Authorization: 'Bearer ' + cfg.serviceKey
+      },
+      payload: JSON.stringify({
+        p_sheet_name: sheetName,
+        p_rows: normalized,
+        p_source: source || 'gas-write-through',
+        p_action: action || ''
+      }),
+      muteHttpExceptions: true
+    });
+
+    var code = res.getResponseCode();
+    var text = res.getContentText();
+    if (code >= 200 && code < 300) {
+      return { ok: true, sheet: sheetName, rowCount: normalized.length, response: text };
+    }
+    console.warn('Supabase sync failed [' + sheetName + '] HTTP ' + code + ': ' + text);
+    return { ok: false, sheet: sheetName, httpStatus: code, error: text };
+  } catch (err) {
+    console.warn('Supabase sync exception [' + sheetName + ']: ' + (err && err.message ? err.message : err));
+    return { ok: false, sheet: sheetName, error: String(err && err.message ? err.message : err) };
+  }
+}
+
+function syncAffectedSheetsToSupabase_(action) {
+  if (!isSupabaseMirrorConfigured_()) return;
+  var sheets = mapActionToAffectedSheets_(action);
+  for (var i = 0; i < sheets.length; i++) {
+    syncSheetToSupabase_(sheets[i], 'gas-write-through', action);
+  }
+}
+
+/**
+ * Sinkronisasi penuh seluruh 5 sheet dari Google Sheets -> Supabase.
+ * Dapat dijalankan manual dari editor Apps Script atau lewat time-driven trigger.
+ * Google Sheets selalu menjadi sumber kebenaran utama (Sheets wins).
+ */
+function syncAllToSupabase() {
+  var cfg = getSupabaseMirrorConfig_();
+  if (!cfg.enabled) {
+    return {
+      ok: false,
+      message: 'SUPABASE_URL dan SUPABASE_SERVICE_ROLE_KEY belum diisi di Script Properties.'
+    };
+  }
+  var results = {};
+  var allOk = true;
+  for (var i = 0; i < SUPABASE_MIRROR_SHEETS_.length; i++) {
+    var sheetName = SUPABASE_MIRROR_SHEETS_[i];
+    var r = syncSheetToSupabase_(sheetName, 'gas-reconcile', 'syncAllToSupabase');
+    results[sheetName] = { ok: r.ok, rowCount: r.rowCount || 0, error: r.error || '' };
+    if (!r.ok) allOk = false;
+  }
+  return {
+    ok: allOk,
+    syncedAt: formatIsoOffset_(new Date()),
+    results: results
+  };
+}
+
+/**
+ * Memasang trigger rekonsiliasi otomatis setiap 5 menit (idempoten).
+ * Jalankan sekali dari editor Apps Script agar edit manual di Spreadsheet tetap sinkron.
+ */
+function installSupabaseSyncTrigger() {
+  removeSupabaseSyncTrigger();
+  ScriptApp.newTrigger('syncAllToSupabase')
+    .timeBased()
+    .everyMinutes(5)
+    .create();
+  return 'Trigger rekonsiliasi Supabase (setiap 5 menit) berhasil dipasang.';
+}
+
+/**
+ * Menghapus trigger rekonsiliasi Supabase.
+ */
+function removeSupabaseSyncTrigger() {
+  var triggers = ScriptApp.getProjectTriggers();
+  for (var i = 0; i < triggers.length; i++) {
+    if (triggers[i].getHandlerFunction() === 'syncAllToSupabase') {
+      ScriptApp.deleteTrigger(triggers[i]);
+    }
+  }
+  return 'Trigger rekonsiliasi Supabase dihapus.';
+}
+
+function handleAdminSyncSupabase_(req) {
+  if (!isSupabaseMirrorConfigured_()) {
+    return createResponse_(
+      'error',
+      null,
+      'SUPABASE_URL dan SUPABASE_SERVICE_ROLE_KEY belum dikonfigurasi di Script Properties Apps Script.',
+      'VALIDATION_ERROR'
+    );
+  }
+  var report = syncAllToSupabase();
+  if (!report.ok) {
+    return createResponse_('error', report, 'Sebagian sheet gagal disinkronkan ke Supabase. Periksa log Apps Script.', 'INTERNAL_ERROR');
+  }
+  return createResponse_('success', report, 'Seluruh data Google Sheets berhasil disinkronkan ke Supabase Read-Mirror.', 'OK');
+}
+

@@ -52,6 +52,26 @@ export function resolveGoogleClientId(envClientId: string | undefined): string {
 }
 
 /**
+ * Resolves the optional Supabase Read-Mirror Edge Function URL.
+ * Returns empty string if unset or placeholder so reads go directly to GAS /exec.
+ */
+export function resolveSupabaseMirrorUrl(envMirrorUrl: string | undefined): string {
+  const clean = String(envMirrorUrl ?? '').trim().replace(/\/+$/, '');
+  if (isPlaceholderValue(clean)) return '';
+  if (!/^https?:\/\//i.test(clean)) return '';
+  return clean;
+}
+
+/**
+ * Resolves the optional Supabase anon key (used only as Edge Function gateway apikey header).
+ */
+export function resolveSupabaseAnonKey(envAnonKey: string | undefined): string {
+  const clean = String(envAnonKey ?? '').trim();
+  if (isPlaceholderValue(clean)) return '';
+  return clean;
+}
+
+/**
  * Computes Notion-style progress percentage and next stage from task status and stages.
  */
 export function computeTaskProgress(params: {

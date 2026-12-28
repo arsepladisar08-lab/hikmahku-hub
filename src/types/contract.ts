@@ -58,7 +58,8 @@ export type GasAction =
   | 'team.upsert'
   | 'profile.update'
   | 'admin.diagnostics'
-  | 'admin.purgeSeed';
+  | 'admin.purgeSeed'
+  | 'admin.syncSupabase';
 
 export type StepUpAction =
   | 'projects.delete'
@@ -116,6 +117,8 @@ export interface GasEnvelope<T = unknown> {
     retryAfterSeconds?: number;
     sessionExpired?: boolean;
     requiresAlternateConfirm?: boolean;
+    source?: 'supabase-mirror' | 'gas';
+    syncedAt?: string;
   };
 }
 
@@ -251,6 +254,7 @@ export interface DiagnosticsReport {
   googleClientIdSet: boolean;
   adminPassphraseReady: boolean;
   adminPinReady: boolean;
+  supabaseMirrorConfigured?: boolean;
   totalSeedRows: number;
   sheets: Record<
     string,

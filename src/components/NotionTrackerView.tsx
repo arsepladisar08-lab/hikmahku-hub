@@ -1183,6 +1183,7 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
   const [filterWarn, setFilterWarn] = useState(initialWarn);
   const [sortBy, setSortBy] = useState<TrackerSortOption>('start_desc');
   const [groupBy, setGroupBy] = useState<'none' | 'personel' | 'jenis'>('none');
+  const [showCompletedRows, setShowCompletedRows] = useState(false);
 
 
   const teamAvatarStrip = useMemo(() => {
@@ -1327,13 +1328,28 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
     );
   };
 
-  // Pagination calculations
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  // Separate unfinished (active) tasks from completed (DONE) tasks in Tracker Table & Mobile List
+  const { unfinishedTasks, completedTasks } = useMemo(() => {
+    const active: TaskRecord[] = [];
+    const done: TaskRecord[] = [];
+    for (const t of filtered) {
+      const pct = Number(t.progress_pct ?? (t.status === 'DONE' ? 100 : 0));
+      if (pct >= 100 || t.status === 'DONE') {
+        done.push(t);
+      } else {
+        active.push(t);
+      }
+    }
+    return { unfinishedTasks: active, completedTasks: done };
+  }, [filtered]);
+
+  // Pagination calculations (applied to unfinished tasks; completed tasks rendered in their own separated section below)
+  const totalPages = Math.max(1, Math.ceil(unfinishedTasks.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
   const startIdx = (safePage - 1) * PAGE_SIZE;
-  const pageTasks = filtered.slice(startIdx, startIdx + PAGE_SIZE);
-  const showStart = filtered.length === 0 ? 0 : startIdx + 1;
-  const showEnd = Math.min(startIdx + PAGE_SIZE, filtered.length);
+  const pageTasks = unfinishedTasks.slice(startIdx, startIdx + PAGE_SIZE);
+  const showStart = unfinishedTasks.length === 0 ? 0 : startIdx + 1;
+  const showEnd = Math.min(startIdx + PAGE_SIZE, unfinishedTasks.length);
 
   // Kanban Buckets (4 Clean Columns: TO DO [termasuk Hold], IN PROGRESS, IN REVIEW [Finishing / Revisi], DONE)
   const kanbanBuckets = useMemo(() => {
@@ -1949,12 +1965,24 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
         </div>
       </section>
 
-      {/* 3. VIEW MODE A — TABLE VIEW (DEFAULT) */}
+      {/* 3. VIEW MODE A — TABLE VIEW (TERPISAH: BELUM SELESAI vs SUDAH SELESAI) */}
       {viewMode === 'table' && (
+        <div className="flex flex-col gap-5">
         <section
-          aria-label="Tabel Task Tracker"
+          aria-label="Tabel Tugas Belum Selesai"
           className="flex flex-col overflow-hidden rounded-[18px] border-2 border-light-outline bg-light-surface nb-shadow-md dark:border-dark-outline dark:bg-dark-surface"
         >
+          <div className="flex items-center justify-between gap-2 border-b-2 border-light-outline bg-[#FEF3C7]/70 px-4 py-2.5 dark:border-dark-outline dark:bg-[#4A2B11]/45">
+            <div className="flex items-center gap-2">
+              <span className="h-2.5 w-2.5 rounded-full bg-[#D97706] dark:bg-[#FBBF24]" aria-hidden="true" />
+              <h2 className="font-display text-sm font-bold text-light-on-surface dark:text-dark-on-surface">
+                Tugas Belum Selesai
+              </h2>
+            </div>
+            <span className="tabular-nums rounded-full border border-light-outline bg-light-surface px-2.5 py-0.5 font-mono text-xs font-bold text-light-on-surface dark:border-dark-outline dark:bg-dark-surface dark:text-dark-on-surface">
+              {unfinishedTasks.length} aktif
+            </span>
+          </div>
           {/* Desktop Table */}
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full border-collapse text-left">
@@ -2302,7 +2330,7 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
           {/* 25-row Pagination Footer */}
           <footer className="flex flex-wrap items-center justify-between gap-3 border-t-2 border-light-outline bg-light-surface-variant px-4 py-3.5 dark:border-dark-outline dark:bg-dark-surface-variant sm:px-5">
             <span className="tabular-nums font-mono text-xs font-semibold text-light-helper dark:text-dark-helper">
-              Menampilkan {showStart}–{showEnd} dari {filtered.length} tugas (25 baris/halaman)
+              Menampilkan {showStart}–{showEnd} dari {unfinishedTasks.length} tugas aktif (25 baris/halaman)
             </span>
             <div className="flex items-center gap-2">
               <button
@@ -2327,6 +2355,153 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
             </div>
           </footer>
         </section>
+
+        {/* Separated Completed Tasks Section (Tugas Sudah Selesai) */}
+        {completedTasks.length > 0 && (
+          <section
+            aria-label="Tabel Tugas Sudah Selesai"
+            className="flex flex-col overflow-hidden rounded-[18px] border-2 border-light-outline bg-light-surface nb-shadow-sm dark:border-dark-outline dark:bg-dark-surface"
+          >
+            <button
+              type="button"
+              onClick={() => setShowCompletedRows((v) => !v)}
+              aria-expanded={showCompletedRows}
+              className="flex w-full items-center justify-between gap-2 border-b-2 border-light-outline bg-[#D1FAE5]/80 px-4 py-3 text-left transition-colors hover:bg-[#D1FAE5] dark:border-dark-outline dark:bg-[#164639]/70 dark:hover:bg-[#164639]"
+            >
+              <div className="flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4 text-[#059669] dark:text-[#34D399]" aria-hidden="true" />
+                <h2 className="font-display text-sm font-bold text-[#064E3B] dark:text-[#A7F3D0]">
+                  Tugas Sudah Selesai
+                </h2>
+                <span className="tabular-nums rounded-full border border-[#059669]/40 bg-white/90 px-2.5 py-0.5 font-mono text-xs font-bold text-[#064E3B] dark:border-[#34D399]/40 dark:bg-[#0C2921] dark:text-[#A7F3D0]">
+                  {completedTasks.length} selesai
+                </span>
+              </div>
+              <span className="text-xs font-bold text-[#064E3B] dark:text-[#A7F3D0]">
+                {showCompletedRows ? 'Sembunyikan' : 'Tampilkan'}
+              </span>
+            </button>
+
+            {showCompletedRows && (
+              <>
+                {/* Desktop Completed Table */}
+                <div className="hidden overflow-x-auto md:block">
+                  <table className="w-full border-collapse text-left">
+                    <tbody className="divide-y divide-light-surface-variant dark:divide-dark-outline">
+                      {completedTasks.map((t) => {
+                        const assigneeDisplay = t.assignee_name || t.assignee_email || 'Belum ditentukan';
+                        const av = getMemberAvatarStyle(assigneeDisplay);
+                        const isMine = isTaskAssignedToUser(t, user.full_name, user.email);
+                        const docsUrl = String(t.gdocs_url || '').trim() || extractGoogleDocsUrl(t.description);
+                        return (
+                          <tr
+                            key={t.id}
+                            onClick={() => onSelectTask(t)}
+                            className={`cursor-pointer border-l-[4px] bg-[#ECFDF5]/40 transition-colors hover:bg-[#D1FAE5]/50 dark:bg-[#102B24]/35 dark:hover:bg-[#164639]/45 ${av.borderLeftClass}`}
+                          >
+                            {visibleCols.personel && (
+                              <td className="whitespace-nowrap px-4 py-2.5">
+                                <div className="flex items-center gap-2">
+                                  <MemberAvatar name={assigneeDisplay} email={t.assignee_email} size="sm" />
+                                  <span className="text-xs font-bold text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                                    {assigneeDisplay}
+                                  </span>
+                                  {isMine && (
+                                    <span className="rounded-full border border-light-outline bg-accent px-1.5 py-0.2 text-[9px] font-extrabold text-on-accent">
+                                      Saya
+                                    </span>
+                                  )}
+                                </div>
+                              </td>
+                            )}
+                            {visibleCols.nama && (
+                              <td className="px-4 py-2.5">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="text-sm font-bold text-light-on-surface-variant line-through decoration-emerald-600/60 dark:text-dark-on-surface-variant">
+                                    {t.title}
+                                  </span>
+                                  {docsUrl && (
+                                    <a
+                                      href={docsUrl}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      onClick={(e) => e.stopPropagation()}
+                                      className="inline-flex items-center gap-1 rounded-full border border-light-outline bg-light-accent-soft px-2 py-0.5 text-[10px] font-bold text-light-on-surface dark:border-dark-outline dark:bg-dark-accent-soft dark:text-accent"
+                                    >
+                                      <FileText className="h-2.5 w-2.5" />
+                                      <span>Docs</span>
+                                    </a>
+                                  )}
+                                </div>
+                              </td>
+                            )}
+                            {visibleCols.jenis && (
+                              <td className="whitespace-nowrap px-4 py-2.5">
+                                <span
+                                  className={`inline-flex rounded-full border border-light-outline px-2.5 py-0.5 text-[11px] font-bold text-light-on-surface opacity-85 ${getJenisChipClass(
+                                    t.jenis_tugas
+                                  )}`}
+                                >
+                                  {t.jenis_tugas || 'Produksi'}
+                                </span>
+                              </td>
+                            )}
+                            {visibleCols.progress && (
+                              <td className="whitespace-nowrap px-4 py-2.5">
+                                <span className="inline-flex items-center gap-1 rounded-full border border-[#059669]/40 bg-[#D1FAE5] px-2.5 py-0.5 font-mono text-[11px] font-bold text-[#064E3B] dark:border-[#34D399]/40 dark:bg-[#164639] dark:text-[#A7F3D0]">
+                                  <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                                  100%
+                                </span>
+                              </td>
+                            )}
+                            {visibleCols.tenggat && (
+                              <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono text-xs font-semibold text-light-helper dark:text-dark-helper">
+                                {formatDateOnly(t.due_date || t.tanggal_digunakan)}
+                              </td>
+                            )}
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Mobile Completed Cards */}
+                <div className="flex flex-col divide-y divide-light-surface-variant dark:divide-dark-outline md:hidden">
+                  {completedTasks.map((t) => {
+                    const assigneeDisplay = t.assignee_name || t.assignee_email || 'Belum ditentukan';
+                    const av = getMemberAvatarStyle(assigneeDisplay);
+                    return (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => onSelectTask(t)}
+                        className={`flex flex-col gap-1.5 border-l-[5px] bg-[#ECFDF5]/40 px-4 py-3 text-left dark:bg-[#102B24]/35 ${av.borderLeftClass}`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex min-w-0 items-center gap-1.5">
+                            <MemberAvatar name={assigneeDisplay} email={t.assignee_email} size="xs" />
+                            <span className="truncate text-xs font-bold text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                              {assigneeDisplay}
+                            </span>
+                          </div>
+                          <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#059669]/40 bg-[#D1FAE5] px-2 py-0.5 font-mono text-[10px] font-bold text-[#064E3B] dark:border-[#34D399]/40 dark:bg-[#164639] dark:text-[#A7F3D0]">
+                            <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                            Selesai
+                          </span>
+                        </div>
+                        <span className="text-sm font-bold text-light-on-surface-variant line-through decoration-emerald-600/60 dark:text-dark-on-surface-variant">
+                          {t.title}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+          </section>
+        )}
+        </div>
       )}
 
       {/* 4. VIEW MODE B — COMPACT KANBAN VIEW (4 COLUMNS ONLY, FIXED HEIGHT) */}
