@@ -123,6 +123,20 @@ function syncSubProjectEnvelope<T>(
         if (!item.gdocs_url && norm) item.gdocs_url = norm;
         dirty = true;
       }
+      if (typeof payload.mulai_hold === 'string') {
+        const mh = payload.mulai_hold.trim().slice(0, 10);
+        meta.tasks[`mhold:${item.id}`] = mh;
+        if (!item.mulai_hold && mh) item.mulai_hold = mh;
+        else if (item.mulai_hold) item.mulai_hold = String(item.mulai_hold).trim().slice(0, 10);
+        dirty = true;
+      }
+      if (typeof payload.selesai_hold === 'string') {
+        const sh = payload.selesai_hold.trim().slice(0, 10);
+        meta.tasks[`shold:${item.id}`] = sh;
+        if (!item.selesai_hold && sh) item.selesai_hold = sh;
+        else if (item.selesai_hold) item.selesai_hold = String(item.selesai_hold).trim().slice(0, 10);
+        dirty = true;
+      }
       if (dirty) writeSubProjectMeta(meta);
     }
   } else if (action === 'tasks.get') {
@@ -130,11 +144,19 @@ function syncSubProjectEnvelope<T>(
     if (item?.id) {
       if (!item.sub_project && meta.tasks[item.id]) item.sub_project = meta.tasks[item.id];
       if (!item.gdocs_url && meta.tasks[`doc:${item.id}`]) item.gdocs_url = meta.tasks[`doc:${item.id}`];
+      if (item.mulai_hold) item.mulai_hold = String(item.mulai_hold).trim().slice(0, 10);
+      else if (meta.tasks[`mhold:${item.id}`]) item.mulai_hold = meta.tasks[`mhold:${item.id}`];
+      if (item.selesai_hold) item.selesai_hold = String(item.selesai_hold).trim().slice(0, 10);
+      else if (meta.tasks[`shold:${item.id}`]) item.selesai_hold = meta.tasks[`shold:${item.id}`];
     }
   } else if (action === 'tasks.list' && Array.isArray(data.items)) {
     for (const t of data.items as TaskRecord[]) {
       if (!t.sub_project && meta.tasks[t.id]) t.sub_project = meta.tasks[t.id];
       if (!t.gdocs_url && meta.tasks[`doc:${t.id}`]) t.gdocs_url = meta.tasks[`doc:${t.id}`];
+      if (t.mulai_hold) t.mulai_hold = String(t.mulai_hold).trim().slice(0, 10);
+      else if (meta.tasks[`mhold:${t.id}`]) t.mulai_hold = meta.tasks[`mhold:${t.id}`];
+      if (t.selesai_hold) t.selesai_hold = String(t.selesai_hold).trim().slice(0, 10);
+      else if (meta.tasks[`shold:${t.id}`]) t.selesai_hold = meta.tasks[`shold:${t.id}`];
     }
   } else if (action === 'docs.create' || action === 'docs.update') {
     const item = data.item as DocumentRecord | undefined;

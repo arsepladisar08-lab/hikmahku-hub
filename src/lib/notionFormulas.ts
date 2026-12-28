@@ -353,18 +353,102 @@ export function computeAutoKanbanStatus(input: AutoKanbanInput): TaskStatus {
  * Maps any task into the canonical 4-column Hikmahku Hub Kanban board (`TaskStatus`):
  * TODO (termasuk Hold), IN_PROGRESS, IN_REVIEW (Finishing / Revisi), DONE (Leader ACC).
  */
+/**
+ * Canonical completion check matching real-world team workflow:
+ * - Any task NOT in status 'DONE' (e.g. IN_PROGRESS, IN_REVIEW, TODO) is NEVER done, even if progress_pct === 100.
+ * - Active Hold or active Revisi stage is NEVER done.
+ * - A task with durasi_revisi > 0 whose deadline is still today or in the future (>= today) is still In Progress (unfinished).
+ */
+export function isTaskEffectivelyDone(
+  task: Pick<
+    TaskRecord,
+    'status' | 'status_stages' | 'mulai_hold' | 'selesai_hold' | 'durasi_revisi' | 'due_date' | 'tanggal_digunakan'
+  >,
+  todayIso?: string
+): boolean {
+  const today = (todayIso || new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10)).slice(0, 10);
+  const stages = String(task.status_stages || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const mulaiHold = String(task.mulai_hold || '').trim().slice(0, 10);
+  const selesaiHold = String(task.selesai_hold || '').trim().slice(0, 10);
+  const hasActiveHold = stages.includes('Hold') || (Boolean(mulaiHold) && !selesaiHold);
+  if (hasActiveHold) return false;
+  if (stages.includes('Revisi')) return false;
+  if (task.status !== 'DONE') return false;
+
+  const due = String(task.due_date || '').trim().slice(0, 10);
+  if (Number(task.durasi_revisi || 0) > 0 && due && due >= today) {
+    return false;
+  }
+  return true;
+}
+
+/**
+ * Returns the task's current progress stage ("Progres Hari Ini") for the Tracker table:
+ * prioritizes active Hold / Revisi / Done, then the latest checked production stage,
+ * and falls back to Kanban status label when no stage is checked yet.
+ */
+export function getCurrentProgressLabel(
+  task: Pick<
+    TaskRecord,
+    'status' | 'jenis_tugas' | 'status_stages' | 'mulai_hold' | 'selesai_hold' | 'durasi_revisi' | 'due_date' | 'tanggal_digunakan' | 'progress_pct'
+  >,
+  todayIso?: string
+): string {
+  const stages = String(task.status_stages || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const mulaiHold = String(task.mulai_hold || '').trim().slice(0, 10);
+  const selesaiHold = String(task.selesai_hold || '').trim().slice(0, 10);
+  const hasActiveHold = stages.includes('Hold') || (Boolean(mulaiHold) && !selesaiHold);
+
+  if (hasActiveHold) return 'Hold';
+  if (isTaskEffectivelyDone(task, todayIso)) return 'Selesai';
+  if (stages.includes('Revisi') || (Number(task.durasi_revisi || 0) > 0 && task.status !== 'DONE')) {
+    return 'Revisi';
+  }
+
+  const pipeline = getPipelineForJenis(task.jenis_tugas);
+  if (pipeline.length > 0) {
+    const checkedInOrder = pipeline.filter((st) => stages.includes(st));
+    if (checkedInOrder.length > 0) {
+      return checkedInOrder[checkedInOrder.length - 1];
+    }
+  } else {
+    const nonMod = stages.filter((st) => !(STAGE_MODIFIERS as readonly string[]).includes(st));
+    if (nonMod.length > 0) {
+      return nonMod[nonMod.length - 1];
+    }
+  }
+
+  if (task.status === 'IN_REVIEW') return 'In Review';
+  if (task.status === 'IN_PROGRESS') return 'In Progress';
+  return 'Belum Mulai';
+}
+
 export function getKanbanColumn(
   task: Pick<
     TaskRecord,
-    'status' | 'progress_pct' | 'status_stages' | 'mulai_hold' | 'selesai_hold' | 'durasi_revisi'
+    'status' | 'progress_pct' | 'status_stages' | 'mulai_hold' | 'selesai_hold' | 'durasi_revisi' | 'due_date' | 'tanggal_digunakan'
   >
 ): TaskStatus {
+  const effectivelyDone = isTaskEffectivelyDone(task);
+  if (task.status === 'DONE' && !effectivelyDone) {
+    const stages = String(task.status_stages || '').split(',').map((s) => s.trim()).filter(Boolean);
+    const mulaiHold = String(task.mulai_hold || '').trim().slice(0, 10);
+    const selesaiHold = String(task.selesai_hold || '').trim().slice(0, 10);
+    if (stages.includes('Hold') || (Boolean(mulaiHold) && !selesaiHold)) return 'TODO';
+    return 'IN_PROGRESS';
+  }
   return computeAutoKanbanStatus({
     status: task.status,
     status_stages: task.status_stages,
     mulai_hold: task.mulai_hold,
     selesai_hold: task.selesai_hold,
-    leader_approved: task.status === 'DONE'
+    leader_approved: effectivelyDone
   });
 }
 
@@ -539,8 +623,8 @@ export function computeNotionTaskMetrics(input: NotionFormulaInput): NotionFormu
         .filter(Boolean);
 
   const pipeline = getPipelineForJenis(input.jenis_tugas);
-  const mulaiHold = String(input.mulai_hold || '').trim();
-  const selesaiHold = String(input.selesai_hold || '').trim();
+  const mulaiHold = String(input.mulai_hold || '').trim().slice(0, 10);
+  const selesaiHold = String(input.selesai_hold || '').trim().slice(0, 10);
   const rawDurasiPengerjaan = Math.max(0, Math.floor(Number(input.durasi_pengerjaan || 0)));
   const rawDurasiRevisi = Math.max(0, Math.floor(Number(input.durasi_revisi || 0)));
   const durasiRevisi = stages.includes('Revisi') && rawDurasiRevisi <= 0 ? 1 : rawDurasiRevisi;

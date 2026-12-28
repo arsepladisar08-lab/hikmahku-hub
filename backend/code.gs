@@ -1124,8 +1124,10 @@ function applyNotionTaskFormulas_(rec, preserveStatus) {
   var hasHold = stages.indexOf('Hold') !== -1 || (Boolean(rec.mulai_hold) && !rec.selesai_hold);
   var hasRevisi = stages.indexOf('Revisi') !== -1 || Number(rec.durasi_revisi || 0) > 0;
 
-  var mulaiHoldStr = String(rec.mulai_hold || '').trim();
-  var selesaiHoldStr = String(rec.selesai_hold || '').trim();
+  var mulaiHoldStr = String(rec.mulai_hold || '').trim().slice(0, 10);
+  var selesaiHoldStr = String(rec.selesai_hold || '').trim().slice(0, 10);
+  rec.mulai_hold = mulaiHoldStr;
+  rec.selesai_hold = selesaiHoldStr;
   var holdDays = 0;
   if (mulaiHoldStr) {
     holdDays = calcBusinessDaysBetween_(mulaiHoldStr, selesaiHoldStr || todayStr);
@@ -1149,16 +1151,21 @@ function applyNotionTaskFormulas_(rec, preserveStatus) {
   if (String(rec.auto_deadline_rule || '').toUpperCase() !== 'MANUAL' && rec.tanggal_mulai && totalDays > 0) {
     rec.due_date = addBusinessDaysFromDate_(rec.tanggal_mulai, totalDays);
   }
-  var warn = 'On Progress';
-  if (pct === 100 || String(rec.status) === 'DONE') {
-    warn = 'Done';
-  } else if (rec.due_date) {
-    if (String(rec.due_date).slice(0, 10) < todayStr) warn = 'Terlambat';
-    else if (String(rec.due_date).slice(0, 10) === todayStr) warn = 'Hari Ini!';
-  }
-
   if (!preserveStatus) {
     rec.status = computeAutoKanbanStatus_(rec, pct, stages, hasHold, hasRevisi);
+  }
+  var dueIso10 = String(rec.due_date || '').trim().slice(0, 10);
+  var isRevisionStillActive = stages.indexOf('Revisi') !== -1 || (revisi > 0 && dueIso10 && dueIso10 >= todayStr);
+  if (String(rec.status) === 'DONE' && (hasHold || isRevisionStillActive)) {
+    rec.status = hasHold ? 'TODO' : 'IN_PROGRESS';
+  }
+
+  var warn = 'On Progress';
+  if (String(rec.status) === 'DONE') {
+    warn = 'Done';
+  } else if (dueIso10) {
+    if (dueIso10 < todayStr) warn = 'Terlambat';
+    else if (dueIso10 === todayStr) warn = 'Hari Ini!';
   }
   rec.priority = computeAutoPriority_(rec, todayStr, pct, hasHold, hasRevisi);
   rec.hold_hari_kerja = holdDays;
@@ -1802,8 +1809,8 @@ function handleTasksUpdate_(req) {
         rec.durasi_revisi = newRev;
       }
     }
-    if (p.mulai_hold !== undefined) rec.mulai_hold = String(p.mulai_hold || '');
-    if (p.selesai_hold !== undefined) rec.selesai_hold = String(p.selesai_hold || '');
+    if (p.mulai_hold !== undefined) rec.mulai_hold = String(p.mulai_hold || '').trim().slice(0, 10);
+    if (p.selesai_hold !== undefined) rec.selesai_hold = String(p.selesai_hold || '').trim().slice(0, 10);
     if (p.hold_hari_kerja !== undefined) rec.hold_hari_kerja = Number(p.hold_hari_kerja || 0);
     if (p.tanggal_digunakan !== undefined) {
       var newTglDig = String(p.tanggal_digunakan || '').trim();
@@ -1871,6 +1878,9 @@ function handleTasksUpdate_(req) {
 
     ensureSheetColumn_(ctx, 'sub_project');
     ensureSheetColumn_(ctx, 'gdocs_url');
+    ensureSheetColumn_(ctx, 'mulai_hold');
+    ensureSheetColumn_(ctx, 'selesai_hold');
+    ensureSheetColumn_(ctx, 'hold_hari_kerja');
     var linkedDocUrl = extractTaskDocUrl_(rec.gdocs_url, rec.description);
     if (linkedDocUrl && !rec.gdocs_url) {
       rec.gdocs_url = linkedDocUrl;

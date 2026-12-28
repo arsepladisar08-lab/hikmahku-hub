@@ -560,6 +560,33 @@ const NotionWorkflowPanel: React.FC<NotionWorkflowPanelProps> = ({
         </div>
       )}
 
+      {/* Riwayat Tanggal Hold (selalu tampil jelas bila tanggal hold sudah terisi) */}
+      {(mulaiHold || selesaiHold) && (
+        <div
+          className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border px-2.5 py-1.5 text-[11px]"
+          style={{
+            backgroundColor: 'var(--warning-soft-bg)',
+            borderColor: 'var(--border-subtle)',
+            color: 'var(--warning-soft-text)'
+          }}
+        >
+          <span className="inline-flex items-center gap-1.5 font-bold">
+            <PauseCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>
+              Riwayat Hold:{' '}
+              <strong className="font-mono">{mulaiHold ? formatDateOnly(mulaiHold) : '—'}</strong>
+              {' → '}
+              <strong className="font-mono">{selesaiHold ? formatDateOnly(selesaiHold) : 'Masih berjalan'}</strong>
+            </span>
+          </span>
+          {metrics.hold_hari_kerja > 0 && (
+            <span className="tabular-nums rounded-full border border-current/25 px-2 py-0.5 font-mono text-[10px] font-extrabold">
+              +{metrics.hold_hari_kerja} hari kerja
+            </span>
+          )}
+        </div>
+      )}
+
       {/* Live Formula Summary for Create Task modal */}
       {!hideStartDate && tanggalMulai && metrics.total_hari_kerja > 0 && (
         <div
@@ -907,9 +934,13 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
     setEditTanggalDigunakan(String(t.tanggal_digunakan || '').slice(0, 10));
     setEditDurasi(Number(t.durasi_pengerjaan ?? getDefaultDurationForJenis(jenis)));
     setEditRevisi(Number(t.durasi_revisi || 0));
-    setEditMulaiHold(String(t.mulai_hold || ''));
-    setEditSelesaiHold(String(t.selesai_hold || ''));
-    setEditLeaderApproved(t.status === 'DONE');
+    setEditMulaiHold(String(t.mulai_hold || '').trim().slice(0, 10));
+    setEditSelesaiHold(String(t.selesai_hold || '').trim().slice(0, 10));
+    const taskStagesList = String(t.status_stages || '').split(',').map((s) => s.trim()).filter(Boolean);
+    const taskDueIso = String(t.due_date || '').trim().slice(0, 10);
+    const hasOngoingRevision = taskStagesList.includes('Revisi') || (Number(t.durasi_revisi || 0) > 0 && Boolean(taskDueIso) && taskDueIso >= getTodayIso());
+    const hasOngoingHold = taskStagesList.includes('Hold') || (Boolean(String(t.mulai_hold || '').trim()) && !String(t.selesai_hold || '').trim());
+    setEditLeaderApproved(t.status === 'DONE' && !hasOngoingRevision && !hasOngoingHold);
     setTaskPreviewFullscreen(false);
   }
 
@@ -974,6 +1005,9 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
     setEditStages(nextStages);
     if (stage === 'Revisi' || stage === 'Hold') {
       enableAutoDeadlineForEdit();
+      if (!active) {
+        setEditLeaderApproved(false);
+      }
     }
     if (!active && stage === 'Revisi' && editRevisi === 0) {
       setEditRevisi(1);
@@ -1950,8 +1984,12 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
                     type="date"
                     value={editDueManual ? editDueDate : (editTaskMetrics.computed_due_date || editDueDate)}
                     onChange={(e) => {
-                      setEditDueDate(e.target.value);
-                      setEditDueManual(Boolean(e.target.value));
+                      const nextVal = e.target.value;
+                      setEditDueDate(nextVal);
+                      setEditDueManual(Boolean(nextVal));
+                      if (nextVal && nextVal >= getTodayIso() && editRevisi > 0) {
+                        setEditLeaderApproved(false);
+                      }
                     }}
                     className="tabular-nums min-h-[40px] w-full rounded-[10px] border-2 px-2.5 font-mono text-xs font-semibold"
                     style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
@@ -1997,6 +2035,31 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
                   <span className="tabular-nums font-mono font-bold" style={{ color: 'var(--text-primary)' }}>
                     {editDueManual ? 'Manual' : `→ ${formatDateOnly(editTaskMetrics.computed_due_date)}`}
                   </span>
+                </div>
+              )}
+
+              {(editMulaiHold || editSelesaiHold) && (
+                <div
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border px-2.5 py-1.5 text-[11px]"
+                  style={{
+                    backgroundColor: 'var(--warning-soft-bg)',
+                    borderColor: 'var(--border-subtle)',
+                    color: 'var(--warning-soft-text)'
+                  }}
+                >
+                  <span className="inline-flex items-center gap-1.5 font-bold">
+                    <PauseCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>
+                      Hold: <strong className="font-mono">{editMulaiHold ? formatDateOnly(editMulaiHold) : '—'}</strong>
+                      {' → '}
+                      <strong className="font-mono">{editSelesaiHold ? formatDateOnly(editSelesaiHold) : 'Belum selesai'}</strong>
+                    </span>
+                  </span>
+                  {editTaskMetrics.hold_hari_kerja > 0 && (
+                    <span className="tabular-nums font-mono font-extrabold">
+                      {editTaskMetrics.hold_hari_kerja} hari kerja
+                    </span>
+                  )}
                 </div>
               )}
             </div>
@@ -2124,6 +2187,7 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
               onChangeDurasiRevisi={(val) => {
                 setEditRevisi(val);
                 enableAutoDeadlineForEdit();
+                if (val > 0) setEditLeaderApproved(false);
               }}
               mulaiHold={editMulaiHold}
               onChangeMulaiHold={(val) => {

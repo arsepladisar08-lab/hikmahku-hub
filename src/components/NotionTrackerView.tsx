@@ -49,7 +49,9 @@ import {
   extractGoogleDocsUrl,
   filterAndSortTrackerTasks,
   formatDateOnly,
+  getCurrentProgressLabel,
   getKanbanColumn,
+  isTaskEffectivelyDone,
   type TrackerSortOption
 } from '../lib/notionFormulas';
 
@@ -1333,8 +1335,7 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
     const active: TaskRecord[] = [];
     const done: TaskRecord[] = [];
     for (const t of filtered) {
-      const pct = Number(t.progress_pct ?? (t.status === 'DONE' ? 100 : 0));
-      if (pct >= 100 || t.status === 'DONE') {
+      if (isTaskEffectivelyDone(t)) {
         done.push(t);
       } else {
         active.push(t);
@@ -1394,7 +1395,7 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
   }, [tasks, filtered, onlyActive, search, filterJenis, filterSubProject, filterAssignee, filterPriority, filterModul, filterWarn, sortBy]);
 
   const handleCsvExport = () => {
-    const headers = ['Personel', 'Nama Tugas', 'Jenis', 'Sub Project', 'Progress %', 'Tahap Berikutnya', 'Tenggat', 'Prioritas'];
+    const headers = ['Personel', 'Nama Tugas', 'Jenis', 'Sub Project', 'Progress %', 'Progres Hari Ini', 'Tenggat', 'Prioritas'];
     const escapeCell = (val: unknown) => `"${String(val ?? '').replace(/"/g, '""')}"`;
     const rows = filtered.map((t) => [
       t.assignee_name || t.assignee_email || '',
@@ -1402,7 +1403,7 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
       t.jenis_tugas || '',
       t.sub_project || '',
       String(t.progress_pct ?? 0),
-      t.tahap_berikutnya || '',
+      getCurrentProgressLabel(t),
       formatDateOnly(t.due_date),
       computeAutoPriority(t)
     ]);
@@ -1521,7 +1522,7 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
         {kanbanDensity === 'detail' && (
           <div className="flex flex-col gap-1.5 text-xs text-light-helper dark:text-dark-helper">
             {task.sub_project && <span className="font-semibold">{task.sub_project}</span>}
-            <span>Tahap: {task.tahap_berikutnya || 'Mulai'}</span>
+            <span>Progres: {getCurrentProgressLabel(task)}</span>
             <div className="flex items-center gap-2">
               <div className="h-2 flex-1 overflow-hidden rounded-full border border-light-outline bg-light-surface dark:border-dark-outline dark:bg-dark-surface">
                 <div className="h-full bg-accent" style={{ width: `${pct}%` }} />
@@ -1774,7 +1775,7 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
               ['nama', 'Nama Tugas'],
               ['jenis', 'Jenis'],
               ['progress', 'Progress'],
-              ['tahap', 'Tahap Berikutnya'],
+              ['tahap', 'Progres Hari Ini'],
               ['tenggat', 'Tenggat'],
               ['prioritas', 'Prioritas']
             ] as Array<[keyof VisibleColumns, string]>
@@ -1992,7 +1993,7 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
                   {visibleCols.nama && renderSortHeader('title', 'Nama Tugas')}
                   {visibleCols.jenis && renderSortHeader('jenis', 'Jenis')}
                   {visibleCols.progress && renderSortHeader('progress', 'Progress')}
-                  {visibleCols.tahap && renderSortHeader('tahap', 'Tahap Berikutnya')}
+                  {visibleCols.tahap && renderSortHeader('tahap', 'Progres Hari Ini')}
                   {visibleCols.tenggat && renderSortHeader('due', 'Tenggat')}
                   {visibleCols.prioritas && renderSortHeader('priority', 'Prioritas')}
                   <th className="px-3 py-3 text-right text-xs font-bold text-light-on-surface dark:text-dark-on-surface">
@@ -2033,7 +2034,7 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
                       const docsUrl = String(t.gdocs_url || '').trim() || extractGoogleDocsUrl(t.description);
                       const dlMeta = getDeadlinePillMeta(
                         t.due_date || t.tanggal_digunakan,
-                        pct >= 100 || t.status === 'DONE',
+                        isTaskEffectivelyDone(t),
                         t.peringatan_deadline
                       );
                       const groupKey =
@@ -2140,7 +2141,7 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
                             {visibleCols.tahap && (
                               <td className="whitespace-nowrap px-4 py-3">
                                 <span className="inline-flex rounded-full border border-light-outline/25 bg-light-surface-variant px-2.5 py-0.5 text-[11px] font-bold text-light-on-surface dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface">
-                                  {t.tahap_berikutnya || (pct >= 100 ? 'Tugas selesai' : 'Mulai')}
+                                  {getCurrentProgressLabel(t)}
                                 </span>
                               </td>
                             )}
@@ -2225,7 +2226,7 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
                 const docsUrl = String(t.gdocs_url || '').trim() || extractGoogleDocsUrl(t.description);
                 const dlMeta = getDeadlinePillMeta(
                   t.due_date || t.tanggal_digunakan,
-                  pct >= 100 || t.status === 'DONE',
+                  isTaskEffectivelyDone(t),
                   t.peringatan_deadline
                 );
                 return (
