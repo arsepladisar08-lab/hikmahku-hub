@@ -362,7 +362,7 @@ export function computeAutoKanbanStatus(input: AutoKanbanInput): TaskStatus {
 export function isTaskEffectivelyDone(
   task: Pick<
     TaskRecord,
-    'status' | 'status_stages' | 'mulai_hold' | 'selesai_hold' | 'durasi_revisi' | 'due_date' | 'tanggal_digunakan'
+    'status' | 'status_stages' | 'mulai_hold' | 'selesai_hold' | 'durasi_revisi' | 'due_date' | 'tanggal_digunakan' | 'peringatan_deadline'
   >,
   todayIso?: string
 ): boolean {
@@ -377,6 +377,12 @@ export function isTaskEffectivelyDone(
   if (hasActiveHold) return false;
   if (stages.includes('Revisi')) return false;
   if (task.status !== 'DONE') return false;
+
+  // Jika sudah resmi di-ACC Leader (status DONE & peringatan_deadline = Done tanpa flag Revisi/Hold),
+  // langsung masuk Tugas Sudah Selesai meski pernah punya riwayat durasi_revisi.
+  if (String(task.peringatan_deadline || '').toLowerCase() === 'done') {
+    return true;
+  }
 
   const due = String(task.due_date || '').trim().slice(0, 10);
   if (Number(task.durasi_revisi || 0) > 0 && due && due >= today) {
@@ -397,7 +403,7 @@ export function isTaskEffectivelyDone(
 export function isTaskWaitingLeaderAcc(
   task: Pick<
     TaskRecord,
-    'status' | 'status_stages' | 'mulai_hold' | 'selesai_hold' | 'durasi_revisi' | 'due_date' | 'tanggal_digunakan' | 'progress_pct'
+    'status' | 'status_stages' | 'mulai_hold' | 'selesai_hold' | 'durasi_revisi' | 'due_date' | 'tanggal_digunakan' | 'progress_pct' | 'peringatan_deadline'
   >,
   todayIso?: string
 ): boolean {
@@ -425,7 +431,7 @@ export function isTaskWaitingLeaderAcc(
 export function getOverdueInfo(
   task: Pick<
     TaskRecord,
-    'status' | 'status_stages' | 'mulai_hold' | 'selesai_hold' | 'durasi_revisi' | 'due_date' | 'tanggal_digunakan' | 'progress_pct'
+    'status' | 'status_stages' | 'mulai_hold' | 'selesai_hold' | 'durasi_revisi' | 'due_date' | 'tanggal_digunakan' | 'progress_pct' | 'peringatan_deadline'
   >,
   todayIso?: string
 ): { isOverdue: boolean; overdueDays: number; isDueToday: boolean } {
@@ -450,7 +456,7 @@ export function getOverdueInfo(
 export function getCurrentProgressLabel(
   task: Pick<
     TaskRecord,
-    'status' | 'jenis_tugas' | 'status_stages' | 'mulai_hold' | 'selesai_hold' | 'durasi_revisi' | 'due_date' | 'tanggal_digunakan' | 'progress_pct'
+    'status' | 'jenis_tugas' | 'status_stages' | 'mulai_hold' | 'selesai_hold' | 'durasi_revisi' | 'due_date' | 'tanggal_digunakan' | 'progress_pct' | 'peringatan_deadline'
   >,
   todayIso?: string
 ): string {
@@ -490,7 +496,7 @@ export function getCurrentProgressLabel(
 export function getKanbanColumn(
   task: Pick<
     TaskRecord,
-    'status' | 'progress_pct' | 'status_stages' | 'mulai_hold' | 'selesai_hold' | 'durasi_revisi' | 'due_date' | 'tanggal_digunakan'
+    'status' | 'progress_pct' | 'status_stages' | 'mulai_hold' | 'selesai_hold' | 'durasi_revisi' | 'due_date' | 'tanggal_digunakan' | 'peringatan_deadline'
   >
 ): TaskStatus {
   const effectivelyDone = isTaskEffectivelyDone(task);

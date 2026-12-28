@@ -540,7 +540,12 @@ export default function App() {
       expected_updated_at: task.updated_at
     });
     if (isEnvelopeOk(res)) {
-      notify({ variant: 'success', title: `Status diperbarui ke ${targetStatus.replace('_', ' ')}` });
+      notify({
+        variant: 'success',
+        title: targetStatus === 'DONE'
+          ? `ACC Leader berhasil — "${task.title}" pindah ke Tugas Sudah Selesai`
+          : `Status diperbarui ke ${targetStatus.replace('_', ' ')}`
+      });
       await refreshAll();
     } else if (res.code === 'CONFLICT') {
       handleConflict(
@@ -1063,6 +1068,8 @@ export default function App() {
                 onCreateTaskClick={() => setAutoOpenCreateTask(true)}
                 onRefreshActivity={refreshActivityOnly}
                 onNotify={notify}
+                onMoveTaskStatus={handleMoveTaskStatus}
+                onLeaderRequestRevision={handleLeaderRequestRevision}
                 onOpenSidebar={() => setSidebarOpen(true)}
                 onOpenInspiration={() => setActiveTab('inspiration')}
                 onStartTour={() => setShowTour(true)}

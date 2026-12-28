@@ -1276,7 +1276,7 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
         jenis_tugas: editJenisTugas,
         sub_project: editSubProject.trim(),
         modul: editModul,
-        status_stages: editStages.join(', '),
+        status_stages: (editLeaderApproved ? editStages.filter((s) => s !== 'Revisi' && s !== 'Hold') : editStages).join(', '),
         tanggal_mulai: editTanggalMulai,
         tanggal_digunakan: editTanggalDigunakan,
         durasi_pengerjaan: editDurasi,

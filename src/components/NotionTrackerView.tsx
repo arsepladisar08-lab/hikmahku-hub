@@ -206,6 +206,8 @@ interface NotionHeroOverviewProps {
   onCreateTaskClick: () => void;
   onRefreshActivity?: () => Promise<void>;
   onNotify?: (toast: Omit<import('../types/contract').ToastItem, 'id'>) => void;
+  onMoveTaskStatus?: (task: TaskRecord, targetStatus: TaskStatus) => Promise<void> | void;
+  onLeaderRequestRevision?: (task: TaskRecord) => Promise<void> | void;
   onOpenInspiration?: () => void;
   onOpenSidebar?: () => void;
   onStartTour?: () => void;
@@ -220,8 +222,11 @@ export const NotionHeroOverview: React.FC<NotionHeroOverviewProps> = ({
   onOpenTrackerFilter,
   onSelectTask,
   onCreateTaskClick,
+  onMoveTaskStatus,
+  onLeaderRequestRevision,
   onOpenInspiration
 }) => {
+  const [approvingHeroTaskId, setApprovingHeroTaskId] = useState<string | null>(null);
   const greetingLabel = useMemo(() => getTimeGreeting(), []);
   const isLeaderOrAdmin = user.role === 'LEAD' || user.role === 'ADMIN';
   const waitingLeaderAccTasks = useMemo(
@@ -458,12 +463,12 @@ export const NotionHeroOverview: React.FC<NotionHeroOverviewProps> = ({
           <div className="grid grid-cols-1 gap-2 p-3 sm:grid-cols-2">
             {waitingLeaderAccTasks.slice(0, 4).map((wt) => {
               const wName = wt.assignee_name || wt.assignee_email || 'Tim';
+              const isBusy = approvingHeroTaskId === wt.id;
               return (
-                <button
+                <div
                   key={wt.id}
-                  type="button"
                   onClick={() => onSelectTask(wt)}
-                  className="flex items-center justify-between gap-2.5 rounded-[12px] border border-[#7C3AED]/30 bg-white/90 px-3 py-2 text-left transition-all hover:-translate-y-0.5 hover:border-[#7C3AED] hover:shadow-sm dark:border-[#C084FC]/30 dark:bg-[#160D26]/80 dark:hover:border-[#C084FC]"
+                  className="flex cursor-pointer items-center justify-between gap-2 rounded-[12px] border border-[#7C3AED]/30 bg-white/95 px-3 py-2 text-left transition-all hover:border-[#7C3AED] hover:shadow-sm dark:border-[#C084FC]/30 dark:bg-[#160D26]/85 dark:hover:border-[#C084FC]"
                 >
                   <div className="flex min-w-0 items-center gap-2.5">
                     <MemberAvatar name={wName} email={wt.assignee_email} size="sm" />
@@ -472,14 +477,51 @@ export const NotionHeroOverview: React.FC<NotionHeroOverviewProps> = ({
                         {wt.title}
                       </p>
                       <p className="truncate text-[11px] font-semibold text-[#6D28D9] dark:text-[#C4B5FD]">
-                        {wName} • {wt.jenis_tugas || 'Produksi'} • Tenggat {formatDateOnly(wt.due_date || wt.tanggal_digunakan)}
+                        {wName} • {wt.jenis_tugas || 'Produksi'} • {formatDateOnly(wt.due_date || wt.tanggal_digunakan)}
                       </p>
                     </div>
                   </div>
-                  <span className="shrink-0 rounded-full border border-[#7C3AED]/40 bg-[#F3E8FF] px-2.5 py-1 text-[10px] font-extrabold text-[#5B21B6] dark:border-[#C084FC]/40 dark:bg-[#3B1F5C] dark:text-[#E9D5FF]">
-                    Tinjau & ACC
-                  </span>
-                </button>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    {onMoveTaskStatus && (
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={async (e) => {
+                          e.stopPropagation();
+                          setApprovingHeroTaskId(wt.id);
+                          try {
+                            await onMoveTaskStatus(wt, 'DONE');
+                          } finally {
+                            setApprovingHeroTaskId(null);
+                          }
+                        }}
+                        className="inline-flex min-h-[30px] items-center gap-1 rounded-full border border-[#059669] bg-[#059669] px-2.5 text-[11px] font-extrabold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+                      >
+                        <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                        <span>{isBusy ? '...' : 'ACC → Done'}</span>
+                      </button>
+                    )}
+                    {onLeaderRequestRevision && (
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={async (e) => {
+                          e.stopPropagation();
+                          setApprovingHeroTaskId(wt.id);
+                          try {
+                            await onLeaderRequestRevision(wt);
+                          } finally {
+                            setApprovingHeroTaskId(null);
+                          }
+                        }}
+                        title="Tolak ACC & minta revisi (+1 hari kerja)"
+                        className="inline-flex min-h-[30px] items-center rounded-full border border-[#E11D48]/40 bg-[#FFF1F2] px-2 text-[10px] font-extrabold text-[#9F1239] hover:bg-[#FFE4E6] disabled:opacity-50 dark:border-[#FB7185]/40 dark:bg-[#4C0519]/60 dark:text-[#FECDD3]"
+                      >
+                        Revisi
+                      </button>
+                    )}
+                  </div>
+                </div>
               );
             })}
           </div>
@@ -2587,23 +2629,44 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
                             )}
                             <td className="whitespace-nowrap px-4 py-3 text-right" colSpan={visibleCols.prioritas ? 2 : 1}>
                               {canLeaderApprove && onMoveTaskStatus ? (
-                                <button
-                                  type="button"
-                                  disabled={movingTaskId === t.id}
-                                  onClick={async (e) => {
-                                    e.stopPropagation();
-                                    setMovingTaskId(t.id);
-                                    try {
-                                      await onMoveTaskStatus(t, 'DONE');
-                                    } finally {
-                                      setMovingTaskId(null);
-                                    }
-                                  }}
-                                  className="inline-flex min-h-[32px] items-center gap-1 rounded-full border-2 border-[#059669] bg-[#059669] px-3 text-[11px] font-extrabold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
-                                >
-                                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                                  {movingTaskId === t.id ? 'Menyimpan...' : 'ACC → Done'}
-                                </button>
+                                <div className="inline-flex items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    disabled={movingTaskId === t.id}
+                                    onClick={async (e) => {
+                                      e.stopPropagation();
+                                      setMovingTaskId(t.id);
+                                      try {
+                                        await onMoveTaskStatus(t, 'DONE');
+                                      } finally {
+                                        setMovingTaskId(null);
+                                      }
+                                    }}
+                                    className="inline-flex min-h-[32px] items-center gap-1 rounded-full border-2 border-[#059669] bg-[#059669] px-3 text-[11px] font-extrabold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+                                  >
+                                    <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                    {movingTaskId === t.id ? 'Menyimpan...' : 'ACC → Done'}
+                                  </button>
+                                  {onLeaderRequestRevision && (
+                                    <button
+                                      type="button"
+                                      disabled={movingTaskId === t.id}
+                                      onClick={async (e) => {
+                                        e.stopPropagation();
+                                        setMovingTaskId(t.id);
+                                        try {
+                                          await onLeaderRequestRevision(t);
+                                        } finally {
+                                          setMovingTaskId(null);
+                                        }
+                                      }}
+                                      title="Minta revisi (+1 hari kerja)"
+                                      className="inline-flex min-h-[32px] items-center rounded-full border border-[#E11D48]/45 bg-[#FFF1F2] px-2.5 text-[11px] font-extrabold text-[#9F1239] hover:bg-[#FFE4E6] disabled:opacity-50 dark:border-[#FB7185]/45 dark:bg-[#4C0519]/60 dark:text-[#FECDD3]"
+                                    >
+                                      Revisi
+                                    </button>
+                                  )}
+                                </div>
                               ) : (
                                 <span className="text-[11px] font-bold text-[#6D28D9] dark:text-[#C4B5FD]">
                                   Menunggu Leader

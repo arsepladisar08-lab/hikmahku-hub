@@ -1935,6 +1935,21 @@ function handleTasksMoveStatus_(req) {
 
     var oldStatus = rec.status;
     rec.status = newStatus;
+    if (newStatus === 'DONE') {
+      // ACC Leader -> bersihkan flag Revisi/Hold agar otomatis pindah ke Tugas Sudah Selesai
+      var stageList = String(rec.status_stages || '')
+        .split(',')
+        .map(function(s) { return s.trim(); })
+        .filter(function(s) { return Boolean(s) && s !== 'Revisi' && s !== 'Hold'; });
+      rec.status_stages = stageList.join(', ');
+      if (String(rec.mulai_hold || '').trim() && !String(rec.selesai_hold || '').trim()) {
+        var tzNow = Session.getScriptTimeZone() || 'Asia/Jakarta';
+        rec.selesai_hold = Utilities.formatDate(new Date(), tzNow, 'yyyy-MM-dd');
+      }
+      rec.progress_pct = 100;
+      rec.tahap_berikutnya = 'Selesai';
+      rec.peringatan_deadline = 'Done';
+    }
     if (p.board_order !== undefined && !isNaN(Number(p.board_order))) {
       rec.board_order = Number(p.board_order);
     }
@@ -1947,7 +1962,9 @@ function handleTasksMoveStatus_(req) {
       entity_id: rec.id,
       project_id: rec.project_id,
       entry_type: 'SYSTEM_EVENT',
-      body: 'Memindahkan ' + rec.task_key + ' dari ' + oldStatus + ' ke ' + newStatus + '.',
+      body: newStatus === 'DONE'
+        ? 'ACC Leader: Menyetujui ' + rec.task_key + ' sebagai Selesai (DONE).'
+        : 'Memindahkan ' + rec.task_key + ' dari ' + oldStatus + ' ke ' + newStatus + '.',
       field_changed: 'status',
       old_value: oldStatus,
       new_value: newStatus,
