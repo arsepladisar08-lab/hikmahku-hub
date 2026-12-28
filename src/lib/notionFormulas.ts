@@ -390,6 +390,63 @@ export function isTaskEffectivelyDone(
  * prioritizes active Hold / Revisi / Done, then the latest checked production stage,
  * and falls back to Kanban status label when no stage is checked yet.
  */
+/**
+ * Returns true when a task has finished production work (Finishing / 100% / IN_REVIEW)
+ * and is currently waiting for Leader ACC (not yet approved DONE, not Hold, not active Revisi).
+ */
+export function isTaskWaitingLeaderAcc(
+  task: Pick<
+    TaskRecord,
+    'status' | 'status_stages' | 'mulai_hold' | 'selesai_hold' | 'durasi_revisi' | 'due_date' | 'tanggal_digunakan' | 'progress_pct'
+  >,
+  todayIso?: string
+): boolean {
+  if (isTaskEffectivelyDone(task, todayIso)) return false;
+  const stages = String(task.status_stages || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const mulaiHold = String(task.mulai_hold || '').trim().slice(0, 10);
+  const selesaiHold = String(task.selesai_hold || '').trim().slice(0, 10);
+  const hasActiveHold = stages.includes('Hold') || (Boolean(mulaiHold) && !selesaiHold);
+  if (hasActiveHold) return false;
+  if (stages.includes('Revisi')) return false;
+
+  const pct = Number(task.progress_pct ?? 0);
+  return task.status === 'IN_REVIEW' || stages.includes('Finishing') || pct >= 100;
+}
+
+/**
+ * Returns overdue state relative to today (WIB):
+ * - NEVER overdue if task is Done OR Waiting Leader ACC.
+ * - NEVER overdue on the exact deadline date (due === today -> still in progress / Hari Ini!).
+ * - Overdue ONLY when due < today on an active unfinished task.
+ */
+export function getOverdueInfo(
+  task: Pick<
+    TaskRecord,
+    'status' | 'status_stages' | 'mulai_hold' | 'selesai_hold' | 'durasi_revisi' | 'due_date' | 'tanggal_digunakan' | 'progress_pct'
+  >,
+  todayIso?: string
+): { isOverdue: boolean; overdueDays: number; isDueToday: boolean } {
+  if (isTaskEffectivelyDone(task, todayIso) || isTaskWaitingLeaderAcc(task, todayIso)) {
+    return { isOverdue: false, overdueDays: 0, isDueToday: false };
+  }
+  const due = String(task.due_date || task.tanggal_digunakan || '').trim().slice(0, 10);
+  if (!due) return { isOverdue: false, overdueDays: 0, isDueToday: false };
+  const today = (todayIso || new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10)).slice(0, 10);
+  if (due === today) {
+    return { isOverdue: false, overdueDays: 0, isDueToday: true };
+  }
+  if (due < today) {
+    const dueMs = new Date(`${due}T00:00:00Z`).getTime();
+    const todayMs = new Date(`${today}T00:00:00Z`).getTime();
+    const diff = Number.isNaN(dueMs) || Number.isNaN(todayMs) ? 1 : Math.max(1, Math.round((todayMs - dueMs) / 86400000));
+    return { isOverdue: true, overdueDays: diff, isDueToday: false };
+  }
+  return { isOverdue: false, overdueDays: 0, isDueToday: false };
+}
+
 export function getCurrentProgressLabel(
   task: Pick<
     TaskRecord,
@@ -407,6 +464,7 @@ export function getCurrentProgressLabel(
 
   if (hasActiveHold) return 'Hold';
   if (isTaskEffectivelyDone(task, todayIso)) return 'Selesai';
+  if (isTaskWaitingLeaderAcc(task, todayIso)) return 'Menunggu ACC Leader';
   if (stages.includes('Revisi') || (Number(task.durasi_revisi || 0) > 0 && task.status !== 'DONE')) {
     return 'Revisi';
   }

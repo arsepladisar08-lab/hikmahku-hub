@@ -113,8 +113,9 @@ export function getProgressBarClass(pct: number): string {
 export function getDeadlinePillMeta(
   dueDate?: string,
   isDone?: boolean,
-  warn?: string
-): { className: string; tag?: string } {
+  warn?: string,
+  isWaitingLeaderAcc?: boolean
+): { className: string; tag?: string; isOverdue?: boolean; overdueDays?: number } {
   if (isDone) {
     return {
       className:
@@ -122,12 +123,11 @@ export function getDeadlinePillMeta(
       tag: 'Selesai'
     };
   }
-  const w = String(warn || '').toLowerCase();
-  if (w.includes('terlambat') || w.includes('lewat') || w.includes('overdue')) {
+  if (isWaitingLeaderAcc) {
     return {
       className:
-        'border-[#E11D48]/50 bg-[#FFE4E6] text-[#881337] dark:border-[#FB7185]/45 dark:bg-[#52182A] dark:text-[#FECDD3]',
-      tag: 'Telat'
+        'border-[#7C3AED]/50 bg-[#F3E8FF] text-[#581C87] dark:border-[#C084FC]/45 dark:bg-[#3B1F5C] dark:text-[#E9D5FF]',
+      tag: 'Menunggu ACC'
     };
   }
   if (dueDate) {
@@ -138,10 +138,13 @@ export function getDeadlinePillMeta(
       today.setHours(0, 0, 0, 0);
       const diffDays = Math.round((parsed.getTime() - today.getTime()) / 86400000);
       if (diffDays < 0) {
+        const overdueDays = Math.abs(diffDays);
         return {
           className:
-            'border-[#E11D48]/50 bg-[#FFE4E6] text-[#881337] dark:border-[#FB7185]/45 dark:bg-[#52182A] dark:text-[#FECDD3]',
-          tag: 'Telat'
+            'border-[#BE123C] bg-[#E11D48] text-white shadow-sm dark:border-[#FB7185] dark:bg-[#BE123C] dark:text-white',
+          tag: `TERLAMBAT +${overdueDays}h`,
+          isOverdue: true,
+          overdueDays
         };
       }
       if (diffDays <= 2) {
@@ -151,7 +154,20 @@ export function getDeadlinePillMeta(
           tag: diffDays === 0 ? 'Hari ini' : `H-${diffDays}`
         };
       }
+      return {
+        className:
+          'border-light-outline/25 bg-light-surface-variant text-light-on-surface-variant dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface-variant'
+      };
     }
+  }
+  const w = String(warn || '').toLowerCase();
+  if (w.includes('terlambat') || w.includes('lewat') || w.includes('overdue')) {
+    return {
+      className:
+        'border-[#BE123C] bg-[#E11D48] text-white shadow-sm dark:border-[#FB7185] dark:bg-[#BE123C] dark:text-white',
+      tag: 'TERLAMBAT',
+      isOverdue: true
+    };
   }
   return {
     className:

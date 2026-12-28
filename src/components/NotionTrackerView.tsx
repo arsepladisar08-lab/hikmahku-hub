@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowDown,
   ArrowRight,
   ArrowUp,
@@ -18,6 +19,7 @@ import {
   MessageSquare,
   Plus,
   Search,
+  ShieldCheck,
   SlidersHorizontal,
   Sparkles,
   Table2,
@@ -51,7 +53,9 @@ import {
   formatDateOnly,
   getCurrentProgressLabel,
   getKanbanColumn,
+  getOverdueInfo,
   isTaskEffectivelyDone,
+  isTaskWaitingLeaderAcc,
   type TrackerSortOption
 } from '../lib/notionFormulas';
 
@@ -219,6 +223,11 @@ export const NotionHeroOverview: React.FC<NotionHeroOverviewProps> = ({
   onOpenInspiration
 }) => {
   const greetingLabel = useMemo(() => getTimeGreeting(), []);
+  const isLeaderOrAdmin = user.role === 'LEAD' || user.role === 'ADMIN';
+  const waitingLeaderAccTasks = useMemo(
+    () => tasks.filter((t) => isTaskWaitingLeaderAcc(t)),
+    [tasks]
+  );
   const [focusScope, setFocusScope] = useState<'mine' | 'team'>('mine');
   const [focusViewMode, setFocusViewMode] = useState<'stack' | 'list'>('stack');
   const [stackIndex, setStackIndex] = useState(0);
@@ -248,8 +257,7 @@ export const NotionHeroOverview: React.FC<NotionHeroOverviewProps> = ({
     const activeQueue: TaskRecord[] = [];
 
     for (const t of tasks) {
-      const pct = Number(t.progress_pct ?? (t.status === 'DONE' ? 100 : 0));
-      const isDone = pct >= 100 || t.status === 'DONE';
+      const isDone = isTaskEffectivelyDone(t);
 
       if (isDone) {
         done += 1;
@@ -412,6 +420,83 @@ export const NotionHeroOverview: React.FC<NotionHeroOverviewProps> = ({
       />
 
       {/* 2. Full-Width (12-col) Featured Card — Fokus Produksi Saat Ini */}
+      {/* Pengingat Khusus Tim Leader/Admin: Tugas Selesai Menunggu ACC Leader */}
+      {isLeaderOrAdmin && waitingLeaderAccTasks.length > 0 && (
+        <section
+          aria-label="Pengingat Tugas Menunggu ACC Leader"
+          className="overflow-hidden rounded-[18px] border-2 border-[#7C3AED] bg-gradient-to-r from-[#F3E8FF] via-[#FAF5FF] to-[#EDE9FE] nb-shadow-sm dark:border-[#C084FC]/70 dark:from-[#2E1065]/80 dark:via-[#231436]/90 dark:to-[#1E1B4B]/80"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#7C3AED]/25 px-4 py-3 dark:border-[#C084FC]/25">
+            <div className="flex items-center gap-2.5">
+              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border-2 border-[#7C3AED] bg-[#7C3AED] text-white dark:border-[#C084FC] dark:bg-[#9333EA]">
+                <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="font-display text-sm font-extrabold text-[#4C1D95] dark:text-[#F3E8FF]">
+                    Pengingat ACC Leader
+                  </h2>
+                  <span className="tabular-nums rounded-full border border-[#7C3AED]/40 bg-white px-2.5 py-0.5 font-mono text-[11px] font-extrabold text-[#6D28D9] dark:border-[#C084FC]/40 dark:bg-[#1E1033] dark:text-[#E9D5FF]">
+                    {waitingLeaderAccTasks.length} tugas menunggu persetujuan
+                  </span>
+                </div>
+                <p className="text-[11px] font-semibold text-[#6D28D9]/85 dark:text-[#DDD6FE]/80">
+                  Tugas berikut sudah selesai dikerjakan tim dan menunggu peninjauan atau ACC Anda agar resmi Done.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => onOpenTrackerFilter({})}
+              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border-2 border-[#7C3AED] bg-white px-3 text-xs font-extrabold text-[#5B21B6] transition-colors hover:bg-[#7C3AED] hover:text-white dark:border-[#C084FC] dark:bg-[#1E1033] dark:text-[#E9D5FF] dark:hover:bg-[#7C3AED]"
+            >
+              <span>Buka Task Tracker</span>
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 gap-2 p-3 sm:grid-cols-2">
+            {waitingLeaderAccTasks.slice(0, 4).map((wt) => {
+              const wName = wt.assignee_name || wt.assignee_email || 'Tim';
+              return (
+                <button
+                  key={wt.id}
+                  type="button"
+                  onClick={() => onSelectTask(wt)}
+                  className="flex items-center justify-between gap-2.5 rounded-[12px] border border-[#7C3AED]/30 bg-white/90 px-3 py-2 text-left transition-all hover:-translate-y-0.5 hover:border-[#7C3AED] hover:shadow-sm dark:border-[#C084FC]/30 dark:bg-[#160D26]/80 dark:hover:border-[#C084FC]"
+                >
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <MemberAvatar name={wName} email={wt.assignee_email} size="sm" />
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-extrabold text-light-on-surface dark:text-dark-on-surface">
+                        {wt.title}
+                      </p>
+                      <p className="truncate text-[11px] font-semibold text-[#6D28D9] dark:text-[#C4B5FD]">
+                        {wName} • {wt.jenis_tugas || 'Produksi'} • Tenggat {formatDateOnly(wt.due_date || wt.tanggal_digunakan)}
+                      </p>
+                    </div>
+                  </div>
+                  <span className="shrink-0 rounded-full border border-[#7C3AED]/40 bg-[#F3E8FF] px-2.5 py-1 text-[10px] font-extrabold text-[#5B21B6] dark:border-[#C084FC]/40 dark:bg-[#3B1F5C] dark:text-[#E9D5FF]">
+                    Tinjau & ACC
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          {waitingLeaderAccTasks.length > 4 && (
+            <div className="border-t border-[#7C3AED]/15 px-4 py-2 text-right dark:border-[#C084FC]/15">
+              <button
+                type="button"
+                onClick={() => onOpenTrackerFilter({})}
+                className="text-[11px] font-extrabold text-[#6D28D9] underline dark:text-[#DDD6FE]"
+              >
+                +{waitingLeaderAccTasks.length - 4} tugas lainnya menunggu ACC Leader →
+              </button>
+            </div>
+          )}
+        </section>
+      )}
+
       <article
         data-tour="progress-ring"
         aria-label="Fokus Produksi Saat Ini"
@@ -1185,6 +1270,7 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
   const [filterWarn, setFilterWarn] = useState(initialWarn);
   const [sortBy, setSortBy] = useState<TrackerSortOption>('start_desc');
   const [groupBy, setGroupBy] = useState<'none' | 'personel' | 'jenis'>('none');
+  const [showWaitingAccRows, setShowWaitingAccRows] = useState(true);
   const [showCompletedRows, setShowCompletedRows] = useState(false);
 
 
@@ -1330,18 +1416,22 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
     );
   };
 
-  // Separate unfinished (active) tasks from completed (DONE) tasks in Tracker Table & Mobile List
-  const { unfinishedTasks, completedTasks } = useMemo(() => {
+  // Separate tasks into 3 clear Tracker sections:
+  // 1) Tugas Belum Selesai (active), 2) Menunggu ACC Leader, 3) Tugas Sudah Selesai (approved DONE)
+  const { unfinishedTasks, waitingAccTasks, completedTasks } = useMemo(() => {
     const active: TaskRecord[] = [];
+    const waitingAcc: TaskRecord[] = [];
     const done: TaskRecord[] = [];
     for (const t of filtered) {
       if (isTaskEffectivelyDone(t)) {
         done.push(t);
+      } else if (isTaskWaitingLeaderAcc(t)) {
+        waitingAcc.push(t);
       } else {
         active.push(t);
       }
     }
-    return { unfinishedTasks: active, completedTasks: done };
+    return { unfinishedTasks: active, waitingAccTasks: waitingAcc, completedTasks: done };
   }, [filtered]);
 
   // Pagination calculations (applied to unfinished tasks; completed tasks rendered in their own separated section below)
@@ -1543,10 +1633,12 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
             {task.jenis_tugas || 'Produksi'}
           </span>
           {(() => {
+            const waitingAcc = isTaskWaitingLeaderAcc(task);
             const dlMeta = getDeadlinePillMeta(
               task.due_date || task.tanggal_digunakan,
-              pct >= 100 || colId === 'DONE',
-              task.peringatan_deadline
+              colId === 'DONE' && isTaskEffectivelyDone(task),
+              task.peringatan_deadline,
+              waitingAcc
             );
             return (
               <span
@@ -2032,10 +2124,12 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
                       const pct = Number(t.progress_pct ?? (t.status === 'DONE' ? 100 : 0));
                       const autoPrio = computeAutoPriority(t);
                       const docsUrl = String(t.gdocs_url || '').trim() || extractGoogleDocsUrl(t.description);
+                      const overdueInfo = getOverdueInfo(t);
                       const dlMeta = getDeadlinePillMeta(
                         t.due_date || t.tanggal_digunakan,
-                        isTaskEffectivelyDone(t),
-                        t.peringatan_deadline
+                        false,
+                        t.peringatan_deadline,
+                        false
                       );
                       const groupKey =
                         groupBy === 'personel'
@@ -2066,8 +2160,10 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
                           )}
                           <tr
                             onClick={() => onSelectTask(t)}
-                            className={`cursor-pointer border-l-[4px] transition-colors hover:bg-light-accent-soft/60 dark:hover:bg-dark-accent-soft/40 ${av.borderLeftClass} ${
-                              isMine ? 'bg-light-accent-soft/35 dark:bg-dark-accent-soft/20' : ''
+                            className={`cursor-pointer border-l-[4px] transition-colors hover:bg-light-accent-soft/60 dark:hover:bg-dark-accent-soft/40 ${
+                              overdueInfo.isOverdue ? 'border-l-[#E11D48] bg-[#FFF1F2]/80 dark:border-l-[#FB7185] dark:bg-[#4C0519]/25' : av.borderLeftClass
+                            } ${
+                              !overdueInfo.isOverdue && isMine ? 'bg-light-accent-soft/35 dark:bg-dark-accent-soft/20' : ''
                             }`}
                           >
                             {visibleCols.personel && (
@@ -2090,9 +2186,17 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
                             {visibleCols.nama && (
                               <td className="px-4 py-3">
                                 <div className="flex flex-col gap-0.5">
-                                  <span className="text-[15px] font-bold text-light-on-surface dark:text-dark-on-surface">
-                                    {t.title}
-                                  </span>
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    <span className="text-[15px] font-bold text-light-on-surface dark:text-dark-on-surface">
+                                      {t.title}
+                                    </span>
+                                    {overdueInfo.isOverdue && (
+                                      <span className="inline-flex items-center gap-1 rounded-full border border-[#BE123C] bg-[#E11D48] px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-white shadow-sm dark:border-[#FB7185] dark:bg-[#BE123C]">
+                                        <AlertTriangle className="h-2.5 w-2.5" aria-hidden="true" />
+                                        Melewati Tenggat +{overdueInfo.overdueDays}h
+                                      </span>
+                                    )}
+                                  </div>
                                   <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-light-helper dark:text-dark-helper">
                                     <span>
                                       {t.sub_project || 'Umum'} • Modul: {t.modul ? 'Ya' : 'Tidak'}
@@ -2226,8 +2330,9 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
                 const docsUrl = String(t.gdocs_url || '').trim() || extractGoogleDocsUrl(t.description);
                 const dlMeta = getDeadlinePillMeta(
                   t.due_date || t.tanggal_digunakan,
-                  isTaskEffectivelyDone(t),
-                  t.peringatan_deadline
+                  false,
+                  t.peringatan_deadline,
+                  false
                 );
                 return (
                   <SwipeableMobileTaskRow
@@ -2356,6 +2461,221 @@ export const NotionTrackerView: React.FC<NotionTrackerViewProps> = ({
             </div>
           </footer>
         </section>
+
+        {/* Dedicated Section: Tugas Selesai Menunggu ACC Leader */}
+        {waitingAccTasks.length > 0 && (
+          <section
+            aria-label="Tabel Tugas Menunggu ACC Leader"
+            className="flex flex-col overflow-hidden rounded-[18px] border-2 border-[#7C3AED] bg-light-surface nb-shadow-sm dark:border-[#C084FC]/70 dark:bg-dark-surface"
+          >
+            <button
+              type="button"
+              onClick={() => setShowWaitingAccRows((v) => !v)}
+              aria-expanded={showWaitingAccRows}
+              className="flex w-full items-center justify-between gap-2 border-b-2 border-[#7C3AED]/30 bg-[#F3E8FF] px-4 py-3 text-left transition-colors hover:bg-[#EDE9FE] dark:border-[#C084FC]/30 dark:bg-[#3B1F5C]/75 dark:hover:bg-[#3B1F5C]"
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                <ShieldCheck className="h-4 w-4 text-[#7C3AED] dark:text-[#D8B4FE]" aria-hidden="true" />
+                <h2 className="font-display text-sm font-extrabold text-[#4C1D95] dark:text-[#F3E8FF]">
+                  Menunggu ACC Leader
+                </h2>
+                <span className="tabular-nums rounded-full border border-[#7C3AED]/40 bg-white/95 px-2.5 py-0.5 font-mono text-xs font-extrabold text-[#5B21B6] dark:border-[#C084FC]/40 dark:bg-[#1E1033] dark:text-[#E9D5FF]">
+                  {waitingAccTasks.length} siap ditinjau
+                </span>
+                <span className="hidden text-[11px] font-semibold text-[#6D28D9]/85 dark:text-[#DDD6FE]/80 sm:inline">
+                  • Selesai dikerjakan tim, menunggu persetujuan Leader (tidak dihitung terlambat)
+                </span>
+              </div>
+              <span className="text-xs font-bold text-[#5B21B6] dark:text-[#E9D5FF]">
+                {showWaitingAccRows ? 'Sembunyikan' : 'Tampilkan'}
+              </span>
+            </button>
+
+            {showWaitingAccRows && (
+              <>
+                {/* Desktop Table: Menunggu ACC Leader */}
+                <div className="hidden overflow-x-auto md:block">
+                  <table className="w-full border-collapse text-left">
+                    <tbody className="divide-y divide-[#7C3AED]/15 dark:divide-[#C084FC]/15">
+                      {waitingAccTasks.map((t) => {
+                        const assigneeDisplay = t.assignee_name || t.assignee_email || 'Belum ditentukan';
+                        const isMine = isTaskAssignedToUser(t, user.full_name, user.email);
+                        const docsUrl = String(t.gdocs_url || '').trim() || extractGoogleDocsUrl(t.description);
+                        const pct = Math.max(90, Number(t.progress_pct ?? 100));
+                        return (
+                          <tr
+                            key={t.id}
+                            onClick={() => onSelectTask(t)}
+                            className="cursor-pointer border-l-[4px] border-l-[#7C3AED] bg-[#FAF5FF]/85 transition-colors hover:bg-[#F3E8FF] dark:border-l-[#C084FC] dark:bg-[#231436]/60 dark:hover:bg-[#3B1F5C]/50"
+                          >
+                            {visibleCols.personel && (
+                              <td className="whitespace-nowrap px-4 py-3">
+                                <div className="flex items-center gap-2">
+                                  <MemberAvatar name={assigneeDisplay} email={t.assignee_email} size="sm" />
+                                  <span className="text-xs font-bold text-light-on-surface dark:text-dark-on-surface">
+                                    {assigneeDisplay}
+                                  </span>
+                                  {isMine && (
+                                    <span className="rounded-full border border-light-outline bg-accent px-1.5 py-0.2 text-[9px] font-extrabold text-on-accent">
+                                      Saya
+                                    </span>
+                                  )}
+                                </div>
+                              </td>
+                            )}
+                            {visibleCols.nama && (
+                              <td className="px-4 py-3">
+                                <div className="flex flex-col gap-0.5">
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <span className="text-[15px] font-bold text-[#3B0764] dark:text-[#F5F3FF]">
+                                      {t.title}
+                                    </span>
+                                    <span className="inline-flex items-center gap-1 rounded-full border border-[#7C3AED]/45 bg-[#EDE9FE] px-2 py-0.5 text-[10px] font-extrabold text-[#5B21B6] dark:border-[#C084FC]/45 dark:bg-[#4C1D95]/70 dark:text-[#F3E8FF]">
+                                      <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                                      Selesai • Menunggu ACC
+                                    </span>
+                                    {docsUrl && (
+                                      <a
+                                        href={docsUrl}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        onClick={(e) => e.stopPropagation()}
+                                        className="inline-flex items-center gap-1 rounded-full border border-light-outline bg-light-accent-soft px-2 py-0.5 text-[10px] font-bold text-light-on-surface dark:border-dark-outline dark:bg-dark-accent-soft dark:text-accent"
+                                      >
+                                        <FileText className="h-2.5 w-2.5" />
+                                        <span>Docs</span>
+                                      </a>
+                                    )}
+                                  </div>
+                                  <span className="text-xs font-semibold text-light-helper dark:text-dark-helper">
+                                    {t.sub_project || 'Umum'} • Modul: {t.modul ? 'Ya' : 'Tidak'}
+                                  </span>
+                                </div>
+                              </td>
+                            )}
+                            {visibleCols.jenis && (
+                              <td className="whitespace-nowrap px-4 py-3">
+                                <span
+                                  className={`inline-flex rounded-full border border-light-outline px-2.5 py-0.5 text-[11px] font-bold text-light-on-surface ${getJenisChipClass(
+                                    t.jenis_tugas
+                                  )}`}
+                                >
+                                  {t.jenis_tugas || 'Produksi'}
+                                </span>
+                              </td>
+                            )}
+                            {visibleCols.progress && (
+                              <td className="whitespace-nowrap px-4 py-3">
+                                <span className="inline-flex items-center gap-1 rounded-full border border-[#7C3AED]/40 bg-[#F3E8FF] px-2.5 py-0.5 font-mono text-[11px] font-bold text-[#5B21B6] dark:border-[#C084FC]/40 dark:bg-[#3B1F5C] dark:text-[#E9D5FF]">
+                                  {pct}%
+                                </span>
+                              </td>
+                            )}
+                            {visibleCols.tahap && (
+                              <td className="whitespace-nowrap px-4 py-3">
+                                <span className="inline-flex items-center gap-1 rounded-full border border-[#7C3AED]/40 bg-white px-2.5 py-0.5 text-[11px] font-extrabold text-[#5B21B6] dark:border-[#C084FC]/40 dark:bg-[#1E1033] dark:text-[#E9D5FF]">
+                                  Menunggu ACC Leader
+                                </span>
+                              </td>
+                            )}
+                            {visibleCols.tenggat && (
+                              <td className="whitespace-nowrap px-4 py-3">
+                                <span className="tabular-nums inline-flex items-center gap-1 rounded-full border border-[#7C3AED]/40 bg-[#F3E8FF] px-2.5 py-0.5 font-mono text-[11px] font-bold text-[#5B21B6] dark:border-[#C084FC]/40 dark:bg-[#3B1F5C] dark:text-[#E9D5FF]">
+                                  {formatDateOnly(t.due_date || t.tanggal_digunakan)} • Menunggu ACC
+                                </span>
+                              </td>
+                            )}
+                            <td className="whitespace-nowrap px-4 py-3 text-right" colSpan={visibleCols.prioritas ? 2 : 1}>
+                              {canLeaderApprove && onMoveTaskStatus ? (
+                                <button
+                                  type="button"
+                                  disabled={movingTaskId === t.id}
+                                  onClick={async (e) => {
+                                    e.stopPropagation();
+                                    setMovingTaskId(t.id);
+                                    try {
+                                      await onMoveTaskStatus(t, 'DONE');
+                                    } finally {
+                                      setMovingTaskId(null);
+                                    }
+                                  }}
+                                  className="inline-flex min-h-[32px] items-center gap-1 rounded-full border-2 border-[#059669] bg-[#059669] px-3 text-[11px] font-extrabold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+                                >
+                                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                  {movingTaskId === t.id ? 'Menyimpan...' : 'ACC → Done'}
+                                </button>
+                              ) : (
+                                <span className="text-[11px] font-bold text-[#6D28D9] dark:text-[#C4B5FD]">
+                                  Menunggu Leader
+                                </span>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Mobile Cards: Menunggu ACC Leader */}
+                <div className="flex flex-col divide-y divide-[#7C3AED]/20 md:hidden dark:divide-[#C084FC]/20">
+                  {waitingAccTasks.map((t) => {
+                    const assigneeDisplay = t.assignee_name || t.assignee_email || 'Belum ditentukan';
+                    return (
+                      <div
+                        key={t.id}
+                        onClick={() => onSelectTask(t)}
+                        className="flex cursor-pointer flex-col gap-2 border-l-[4px] border-l-[#7C3AED] bg-[#FAF5FF]/85 p-3.5 dark:border-l-[#C084FC] dark:bg-[#231436]/60"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <span className="mb-1 inline-flex items-center gap-1 rounded-full border border-[#7C3AED]/40 bg-[#EDE9FE] px-2 py-0.5 text-[10px] font-extrabold text-[#5B21B6] dark:border-[#C084FC]/40 dark:bg-[#4C1D95]/70 dark:text-[#F3E8FF]">
+                              <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                              Selesai • Menunggu ACC Leader
+                            </span>
+                            <h3 className="text-sm font-extrabold text-[#3B0764] dark:text-[#F5F3FF]">
+                              {t.title}
+                            </h3>
+                          </div>
+                        </div>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <MemberAvatar name={assigneeDisplay} email={t.assignee_email} size="sm" />
+                            <span className="text-xs font-bold text-light-on-surface dark:text-dark-on-surface">
+                              {assigneeDisplay}
+                            </span>
+                            <span className="font-mono text-[11px] font-semibold text-[#6D28D9] dark:text-[#C4B5FD]">
+                              • {formatDateOnly(t.due_date || t.tanggal_digunakan)}
+                            </span>
+                          </div>
+                          {canLeaderApprove && onMoveTaskStatus && (
+                            <button
+                              type="button"
+                              disabled={movingTaskId === t.id}
+                              onClick={async (e) => {
+                                e.stopPropagation();
+                                setMovingTaskId(t.id);
+                                try {
+                                  await onMoveTaskStatus(t, 'DONE');
+                                } finally {
+                                  setMovingTaskId(null);
+                                }
+                              }}
+                              className="inline-flex min-h-[30px] items-center gap-1 rounded-full border border-[#059669] bg-[#059669] px-3 text-[11px] font-extrabold text-white disabled:opacity-50"
+                            >
+                              <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                              {movingTaskId === t.id ? '...' : 'ACC → Done'}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+          </section>
+        )}
 
         {/* Separated Completed Tasks Section (Tugas Sudah Selesai) */}
         {completedTasks.length > 0 && (
