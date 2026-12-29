@@ -1,281 +1,323 @@
-/**
- * Canonical Types & Enums synchronized 100% with GASLY_CONTRACT.json & BACKEND_HANDOFF_SUMMARY
- */
-
-export type Role = 'MEMBER' | 'LEAD' | 'ADMIN';
-export type ProjectStatus = 'ACTIVE' | 'ON_HOLD' | 'COMPLETED' | 'ARCHIVED';
-export type TaskStatus = 'BACKLOG' | 'TODO' | 'IN_PROGRESS' | 'IN_REVIEW' | 'DONE';
-export type TaskPriority = 'URGENT' | 'HIGH' | 'MEDIUM' | 'LOW';
-export type AutoDeadlineRule = 'PRIORITY_SLA' | 'CUSTOM_SLA' | 'MANUAL';
-export type DocStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
-export type ActivityEntityType = 'PROJECTS' | 'TASKS' | 'DOCUMENTS';
-export type ActivityEntryType = 'COMMENT' | 'SYSTEM_EVENT';
-export type AllowlistStatus = 'ACTIVE' | 'INACTIVE';
-export type JenisTugas = 'Animasi' | 'Footage' | 'Gambar' | 'Simulasi Interaktif' | '';
-export type PeringatanDeadline = 'Done' | 'On Progress' | 'Hari Ini!' | 'Terlambat';
-
-export type EnvelopeStatus = 'success' | 'error';
-export type EnvelopeCode =
-  | 'OK'
-  | 'VALIDATION_ERROR'
-  | 'NOT_FOUND'
-  | 'FORBIDDEN'
-  | 'CONFLICT'
-  | 'LOCK_TIMEOUT'
-  | 'INTERNAL_ERROR';
+export type UserRole = 'ADMIN' | 'MEMBER';
+export type PlatformRole = 'SUPER_ADMIN' | 'USER';
+export type FamilyRole = 'PENDING' | 'KEPALA_KELUARGA' | 'ISTRI' | 'ANAK';
+export type StorageMode = 'TRIAL' | 'BYO_SHEETS' | 'BYO_OAUTH_DRIVE';
+export type UserStatus = 'ACTIVE' | 'DISABLED';
+export type OwnershipType = 'SHARED' | 'PERSONAL';
+export type WalletVisibility = 'SHARED' | 'TRANSPARENT' | 'PERSONAL';
+export type ScopeFilter = 'ALL' | OwnershipType;
+export type WalletStatus = 'ACTIVE' | 'ARCHIVED';
+export type GoalStatus = 'ACTIVE' | 'COMPLETED' | 'ARCHIVED';
+export type TransactionType =
+  | 'EXPENSE'
+  | 'INCOME'
+  | 'TRANSFER'
+  | 'GOAL_CONTRIBUTION'
+  | 'GOAL_WITHDRAWAL';
+export type CategoryKind = 'EXPENSE' | 'INCOME';
 
 export type GasAction =
-  | 'auth.login'
-  | 'auth.google'
-  | 'auth.confirmAlternateEmail'
-  | 'auth.logout'
+  | 'health.ping'
+  | 'app.bootstrap'
+  | 'auth.login_passphrase'
+  | 'auth.login_google'
   | 'auth.me'
-  | 'auth.verifyPin'
-  | 'auth.setCredentials'
-  | 'projects.list'
-  | 'projects.get'
-  | 'projects.create'
-  | 'projects.update'
-  | 'projects.delete'
-  | 'tasks.list'
-  | 'tasks.get'
-  | 'tasks.create'
-  | 'tasks.update'
-  | 'tasks.moveStatus'
-  | 'tasks.delete'
-  | 'docs.list'
-  | 'docs.get'
-  | 'docs.create'
-  | 'docs.update'
-  | 'docs.delete'
-  | 'activity.list'
-  | 'comments.create'
-  | 'file.ticket'
-  | 'file.upload'
-  | 'file.replace'
-  | 'file.delete'
-  | 'team.list'
-  | 'team.upsert'
-  | 'profile.update'
-  | 'admin.diagnostics'
-  | 'admin.purgeSeed'
-  | 'admin.syncSupabase';
+  | 'auth.logout'
+  | 'auth.verify_pin'
+  | 'dashboard.summary'
+  | 'wallet.list'
+  | 'wallet.create'
+  | 'wallet.update_meta'
+  | 'wallet.archive'
+  | 'tx.list'
+  | 'tx.create'
+  | 'tx.archive'
+  | 'receipt.upload'
+  | 'goal.list'
+  | 'goal.create'
+  | 'goal.update_meta'
+  | 'goal.archive'
+  | 'config.get'
+  | 'config.upsert_category'
+  | 'config.upsert_budget'
+  | 'user.list'
+  | 'user.create'
+  | 'user.disable'
+  | 'checkin.list'
+  | 'checkin.create'
+  | 'checkin.ack'
+  | 'roulette.list'
+  | 'roulette.spin'
+  | 'milestone.list'
+  | 'family.daily_state'
+  | 'family.daily_answer'
+  | 'family.favorites_get'
+  | 'family.favorite_toggle'
+  | 'draft.list'
+  | 'draft.create'
+  | 'draft.approve'
+  | 'draft.ignore'
+  | 'obligation.list'
+  | 'obligation.upsert'
+  | 'obligation.toggle_paid'
+  | 'obligation.delete'
+  | 'couple.memory_read'
+  | 'couple.memory_write'
+  | 'couple.memory_verify';
 
-export type StepUpAction =
-  | 'projects.delete'
-  | 'tasks.delete'
-  | 'docs.delete'
-  | 'file.delete'
-  | 'admin.purgeSeed'
-  | 'auth.setCredentials';
+export interface GasRequestEnvelope<TPayload = Record<string, unknown>> {
+  action: GasAction;
+  token: string | null;
+  idempotencyKey?: string | null;
+  pin?: string | null;
+  payload: TPayload;
+}
 
-export const ENUMS = {
-  ROLES: ['MEMBER', 'LEAD', 'ADMIN'] as const,
-  PROJECT_STATUS: ['ACTIVE', 'ON_HOLD', 'COMPLETED', 'ARCHIVED'] as const,
-  TASK_STATUS: ['BACKLOG', 'TODO', 'IN_PROGRESS', 'IN_REVIEW', 'DONE'] as const,
-  TASK_PRIORITY: ['URGENT', 'HIGH', 'MEDIUM', 'LOW'] as const,
-  SLA_DAYS_BY_PRIORITY: { URGENT: 1, HIGH: 3, MEDIUM: 5, LOW: 10 } as Record<TaskPriority, number>,
-  AUTO_DEADLINE_RULE: ['PRIORITY_SLA', 'CUSTOM_SLA', 'MANUAL'] as const,
-  DOC_STATUS: ['DRAFT', 'PUBLISHED', 'ARCHIVED'] as const,
-  ACTIVITY_ENTITY_TYPE: ['PROJECTS', 'TASKS', 'DOCUMENTS'] as const,
-  ACTIVITY_ENTRY_TYPE: ['COMMENT', 'SYSTEM_EVENT'] as const,
-  ALLOWLIST_STATUS: ['ACTIVE', 'INACTIVE'] as const,
-  ALLOWED_UPLOAD_MIME: ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'] as const,
-  JENIS_TUGAS: ['Animasi', 'Footage', 'Gambar', 'Simulasi Interaktif'] as const,
-  STAGE_PIPELINES: {
-    Animasi: ['Asetting', 'Asetting & Editing', 'Editing', 'Finishing'],
-    Footage: ['Asetting', 'Asetting & Editing', 'Editing', 'Finishing'],
-    Gambar: ['Asetting'],
-    'Simulasi Interaktif': ['Analisis & Desain', 'Asetting', 'Coding', 'Finishing']
-  } as Record<string, string[]>,
-  SUB_PROJECT_DEFAULTS: {
-    Animasi: ['Motion 2D', 'Explainer Modul', 'Karakter & Rigging', 'Intro & Bumper'],
-    Footage: ['Syuting Studio', 'B-Roll & Lapangan', 'Color Grading', 'Audio & VO'],
-    Gambar: ['Ilustrasi Konsep', 'Infografis', 'Thumbnail & Cover', 'Aset Ikon'],
-    'Simulasi Interaktif': ['Lab Virtual', 'Kuis Interaktif', 'Visualisasi Rumus', 'UI Prototype']
-  } as Record<string, string[]>,
-  ALL_STAGES: ['Analisis & Desain', 'Asetting', 'Asetting & Editing', 'Editing', 'Coding', 'Finishing', 'Revisi', 'Hold'] as const
-};
+export interface GasResponseMeta {
+  serverTime?: string;
+  schemaVersion?: string;
+  sessionExpired?: boolean;
+  remainingAttempts?: number;
+  lockoutMinutes?: number;
+}
 
-export const TASK_STATUS_LABELS: Record<TaskStatus, string> = {
-  BACKLOG: 'Backlog',
-  TODO: 'To Do',
-  IN_PROGRESS: 'In Progress',
-  IN_REVIEW: 'In Review',
-  DONE: 'Done'
-};
-
-export interface GasEnvelope<T = unknown> {
-  status: EnvelopeStatus;
-  data: T;
+export interface GasResponseEnvelope<TData = unknown> {
+  status: 'success' | 'error';
+  code: string;
   message: string;
-  code: EnvelopeCode;
-  meta: {
-    schemaVersion: string;
-    timestamp: string;
-    idempotentReplay?: boolean;
-    retryAfterSeconds?: number;
-    sessionExpired?: boolean;
-    requiresAlternateConfirm?: boolean;
-    source?: 'supabase-mirror' | 'gas';
-    syncedAt?: string;
-  };
+  data: TData | null;
+  meta?: GasResponseMeta;
 }
 
-export interface SessionUser {
+export interface UserProfile {
+  user_id: string;
   email: string;
-  alt_emails?: string;
-  full_name: string;
-  role: Role;
-  department: string;
+  display_name: string;
+  role: UserRole;
+  status: UserStatus;
+  created_at: string;
+  last_login_at: string | null;
+  platform_role?: PlatformRole;
+  family_role?: FamilyRole;
+  family_id?: string | null;
+  family_name?: string | null;
+  invite_code?: string | null;
+  storage_mode?: StorageMode;
+  gas_webapp_url?: string | null;
+  spreadsheet_id?: string | null;
+  trial_tx_limit?: number;
 }
 
-export interface ProjectRecord {
-  id: string;
-  project_code: string;
+export interface WalletRecord {
+  wallet_id: string;
   name: string;
-  description: string;
-  lead_email: string;
-  status: ProjectStatus;
-  start_date: string;
-  target_end_date: string;
-  task_count: number;
-  completed_task_count: number;
+  ownership_type: OwnershipType;
+  /** TAHAP 4.1: SHARED (bersama), TRANSPARENT (pasangan lihat saja), PERSONAL (pasangan hanya lihat total alokasi) */
+  visibility?: WalletVisibility;
+  /** True jika dompet ini TRANSPARENT milik pasangan (hanya-baca untuk pengguna saat ini) */
+  is_read_only?: boolean;
+  owner_user_id: string;
+  currency: 'IDR';
+  initial_balance: number;
+  current_balance: number;
+  status: WalletStatus;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PartnerPersonalAllocationSummary {
+  wallet_count: number;
+  total_allocated_balance: number;
+  monthly_allocation_inflow: number;
+}
+
+export interface TransactionRecord {
+  tx_id: string;
+  idempotency_key: string;
+  tx_type: TransactionType;
+  wallet_id: string;
+  to_wallet_id: string | null;
+  goal_id: string | null;
+  category_key: string;
+  amount: number;
+  occurred_at: string;
+  month_key: string;
+  note: string;
+  receipt_file_id: string | null;
+  receipt_url: string | null;
+  created_by: string;
+  created_by_name?: string;
+  created_at: string;
   is_archived: boolean;
+  archived_at: string | null;
+  archived_by: string | null;
+}
+
+export interface GoalRecord {
+  goal_id: string;
+  title: string;
+  target_amount: number;
+  current_amount: number;
+  default_wallet_id: string | null;
+  status: GoalStatus;
   created_by: string;
   created_at: string;
   updated_at: string;
-  is_seed: boolean;
-  sub_projects?: string;
+  target_date_hint?: string | null;
 }
 
-export interface TaskRecord {
-  id: string;
-  project_id: string;
-  task_key: string;
-  title: string;
-  description: string;
-  status: TaskStatus;
-  priority: TaskPriority;
-  assignee_email: string;
-  assignee_name: string;
-  due_date: string;
-  auto_deadline_rule: AutoDeadlineRule;
-  sla_days: number;
-  board_order: number;
-  file_id: string;
-  file_url: string;
+export interface CategoryConfig {
+  category_key: string;
+  label: string;
+  kind: CategoryKind;
+  ownership_scope?: OwnershipType;
+  is_active: boolean;
+}
+
+export interface BudgetConfig {
+  category_key: string;
+  month_key: string;
+  monthly_limit: number;
+}
+
+export interface AppConfigData {
+  schema_version: string;
+  app_name: string;
+  currency: 'IDR';
+  google_signin_enabled: boolean;
+  categories: CategoryConfig[];
+  budgets: BudgetConfig[];
+}
+
+export interface BudgetUsageRow {
+  category_key: string;
+  label: string;
+  monthly_limit: number;
+  spent_amount: number;
+  remaining_amount: number;
+  usage_percent: number;
+}
+
+export interface DashboardSummaryData {
+  month_key: string;
+  total_active_balance: number;
+  total_income: number;
+  total_expense: number;
+  net_cashflow: number;
+  total_budget_limit: number;
+  total_budget_spent: number;
+  total_budget_remaining: number;
+  wallets: WalletRecord[];
+  budgets: BudgetUsageRow[];
+  goals: GoalRecord[];
+  recent_transactions: TransactionRecord[];
+  partner_personal_allocation?: PartnerPersonalAllocationSummary;
+}
+
+export interface ReceiptUploadResult {
+  receipt_file_id: string;
+  receipt_url: string;
   file_name: string;
-  comment_count: number;
-  is_archived: boolean;
-  created_by: string;
-  created_at: string;
-  updated_at: string;
-  is_seed: boolean;
-  jenis_tugas?: JenisTugas;
-  sub_project?: string;
-  modul?: boolean;
-  status_stages?: string;
-  durasi_pengerjaan?: number;
-  durasi_revisi?: number;
-  mulai_hold?: string;
-  selesai_hold?: string;
-  hold_hari_kerja?: number;
-  tanggal_mulai?: string;
-  tanggal_digunakan?: string;
-  progress_pct?: number;
-  tahap_berikutnya?: string;
-  validasi_status?: string;
-  peringatan_deadline?: PeringatanDeadline;
-  gdocs_url?: string;
+  mime_type: string;
 }
 
-export interface DocumentRecord {
-  id: string;
-  project_id: string;
-  parent_doc_id: string;
+export interface AppBootstrapData {
+  user: UserProfile;
+  month_key: string;
+  dashboard: DashboardSummaryData;
+  wallets: WalletRecord[];
+  goals: GoalRecord[];
+  config: AppConfigData;
+  transactions: TransactionRecord[];
+}
+
+export interface CheckinRecord {
+  checkin_id: string;
+  week_key: string;
+  author_user_id: string;
+  author_name?: string;
+  mood_score: number;
+  highlight_note: string;
+  concern_note: string;
+  action_item: string;
+  partner_ack_by: string | null;
+  partner_ack_name?: string | null;
+  partner_ack_at: string | null;
+  created_at: string;
+}
+
+export interface RouletteRoundRecord {
+  round_id: string;
+  month_key: string;
+  budget_cap: number;
+  candidates: string[];
+  seed_uuid: string;
+  selected_index: number;
+  selected_option: string;
+  spun_by: string;
+  spun_by_name?: string;
+  created_at: string;
+}
+
+export interface MilestoneItem {
+  milestone_id: string;
+  goal_id: string;
   title: string;
-  category: string;
-  content_markdown: string;
-  gdocs_url?: string;
-  tags: string;
-  status: DocStatus;
-  file_id: string;
-  file_url: string;
-  file_name: string;
-  author_email: string;
-  last_editor_email: string;
-  is_archived: boolean;
+  target_percent: number;
+  achieved_at: string | null;
+  badge_key: string;
+}
+
+export interface GoalMilestoneSummary {
+  goal_id: string;
+  progress_percent: number;
+  achieved_count: number;
+  target_date_hint: string | null;
+  projection_disclaimer: string | null;
+  milestones: MilestoneItem[];
+}
+
+export type DraftStatus = 'PENDING' | 'APPROVED' | 'IGNORED';
+
+export interface InboxDraftRecord {
+  draft_id: string;
+  source_type: string;
+  source_ref: string;
+  detected_wallet_id: string;
+  detected_to_wallet_id?: string;
+  tx_type: 'EXPENSE' | 'INCOME' | 'TRANSFER';
+  amount: number;
+  occurred_at: string;
+  merchant_or_note: string;
+  suggested_category_key: string;
+  raw_snippet: string;
+  status: DraftStatus;
   created_at: string;
-  updated_at: string;
-  is_seed: boolean;
 }
 
-export interface ActivityCommentRecord {
-  id: string;
-  entity_type: ActivityEntityType;
-  entity_id: string;
-  project_id: string;
-  entry_type: ActivityEntryType;
-  body: string;
-  field_changed: string;
-  old_value: string;
-  new_value: string;
-  actor_email: string;
-  actor_name: string;
-  created_at: string;
-  is_seed: boolean;
-}
+export type ObligationKind = 'BILL' | 'GOAL_DEPOSIT' | 'SHARING';
 
-export interface AllowlistMember {
-  id: string;
-  email: string;
-  full_name: string;
-  role: Role;
-  department: string;
-  status: AllowlistStatus;
-  avatar_url?: string;
-  avatar_style?: string;
-  tagline?: string;
-  created_at: string;
-  updated_at: string;
-  is_seed: boolean;
-}
-
-export interface DiagnosticsReport {
-  ok: boolean;
-  appName: string;
-  kbVersion: string;
-  schemaVersion: string;
-  accessProfile: string;
-  timeZone: string;
-  spreadsheetId: string;
-  driveRootReady: boolean;
-  googleClientIdSet: boolean;
-  adminPassphraseReady: boolean;
-  adminPinReady: boolean;
-  supabaseMirrorConfigured?: boolean;
-  totalSeedRows: number;
-  sheets: Record<
-    string,
-    {
-      exists: boolean;
-      rows: number;
-      seedRows: number;
-      classification?: string;
-      concurrencyMode?: string;
-    }
-  >;
-}
-
-export type UiState = 'INITIAL' | 'LOADING' | 'EMPTY' | 'ERROR' | 'SAVING' | 'RECOVERY';
-export type NavTab = 'overview' | 'tracker' | 'inspiration' | 'docs' | 'activity' | 'admin';
-export type TrackerViewMode = 'table' | 'kanban';
-export type KanbanColumnId = 'TODO' | 'IN_PROGRESS' | 'IN_REVIEW' | 'DONE';
-
-export interface ToastItem {
-  id: string;
-  variant: 'success' | 'error' | 'warning' | 'info';
+export interface ObligationRecord {
+  obligation_id: string;
+  kind: ObligationKind;
   title: string;
-  description?: string;
+  amount: number;
+  /** Tanggal jatuh tempo dalam bulan (1..31) */
+  due_day: number;
+  /** Bulan berlaku YYYY-MM */
+  month_key: string;
+  /** true bila kewajiban bulan ini sudah lunas/dibayarkan */
+  is_paid: boolean;
+  paid_at: string | null;
+  /** true bila uang kewajiban ini masih terhitung di dasar Uang Aman (mis. masuk pos anggaran) */
+  included_in_budget: boolean;
+  goal_id?: string | null;
+  category_key?: string | null;
+  /** Penanda sinking fund otomatis biaya tahunan/berkala */
+  is_sinking_fund?: boolean;
+  sinking_target_amount?: number | null;
+  sinking_target_date?: string | null;
+  note?: string;
+  created_at: string;
+  updated_at: string;
 }
